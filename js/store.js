@@ -157,6 +157,57 @@ export function resetTrip() {
   saveTrip();
 }
 
+// ---------- 🗺 Mes voyages ----------
+// Le voyage ouvert est dans TRIP_KEY ; les autres attendent dans TRIPS_KEY ({ id: voyage }).
+// Le voyage principal (sans « local ») est le seul synchronisé avec le compte. Les voyages créés ici
+// (local: true) restent sur cet appareil : on y fait des essais sans toucher au voyage principal.
+// Après openTrip / addTrip, l'appelant recharge la page.
+const TRIPS_KEY = 'capouest.trips.v1';
+const otherTrips = () => read(TRIPS_KEY) || {};
+const stashActive = o => { o[trip.id] = JSON.parse(JSON.stringify(trip)); };
+const activate = (t, o) => { write(TRIPS_KEY, o); write(TRIP_KEY, t); };
+
+export function listTrips() {
+  return [{ ...trip, active: true }, ...Object.values(otherTrips())]
+    .map(t => ({ id: t.id, name: t.name || 'Sans nom', startIso: t.startIso, steps: t.steps.length,
+      from: t.steps[0]?.name || '', to: t.steps[t.steps.length - 1]?.name || '', local: !!t.local, active: !!t.active }))
+    .sort((a, b) => (b.active - a.active) || (a.local - b.local) || a.name.localeCompare(b.name, 'fr'));
+}
+
+export function openTrip(id) {
+  const o = otherTrips(), t = o[id];
+  if (!t || id === trip.id) return false;
+  delete o[id];
+  stashActive(o);
+  activate(t, o);
+  return true;
+}
+
+// kind : 'blank' (2 étapes à changer) ou 'copy' (copie du voyage ouvert, nouvelles étapes)
+export function addTrip(kind, name) {
+  const o = otherTrips();
+  stashActive(o);
+  const steps = kind === 'copy'
+    ? trip.steps.map(s => ({ ...JSON.parse(JSON.stringify(s)), id: uid() }))
+    : blankSteps().map(newStep);
+  activate({ id: uid(), name, startIso: kind === 'copy' ? trip.startIso : inDays(30), steps, updatedAt: Date.now(), syncedAt: 0, local: true }, o);
+}
+
+export function renameTrip(id, name) {
+  if (id === trip.id) { trip.name = name; saveTrip(); return; }
+  const o = otherTrips();
+  if (o[id]) { o[id].name = name; write(TRIPS_KEY, o); }
+}
+
+// Seuls les voyages de cet appareil se suppriment, et jamais celui qui est ouvert
+export function deleteTrip(id) {
+  const o = otherTrips();
+  if (!o[id]?.local) return false;
+  delete o[id];
+  write(TRIPS_KEY, o);
+  return true;
+}
+
 export function exportTrip() {
   return JSON.stringify({ app: 'cap-ouest', version: 2, trip }, null, 2);
 }

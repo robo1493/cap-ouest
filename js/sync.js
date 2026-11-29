@@ -103,25 +103,28 @@ export async function syncNow() {
   busy = true;
   setStatus('syncing');
   try {
-    const { data: rows, error } = await sb.from('trips')
-      .select('id, name, start_date, updated_at')
-      .order('updated_at', { ascending: false })
-      .limit(1);
-    if (error) throw error;
-    const remote = rows[0];
-    const dirty = trip.updatedAt > trip.syncedAt;
+    // Un voyage d'essai (🗺 Mes voyages, local) reste sur cet appareil : seul le voyage principal est synchronisé
+    if (!trip.local) {
+      const { data: rows, error } = await sb.from('trips')
+        .select('id, name, start_date, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(1);
+      if (error) throw error;
+      const remote = rows[0];
+      const dirty = trip.updatedAt > trip.syncedAt;
 
-    if (!remote) {
-      await push();                                   // premier appareil : le compte reçoit ce voyage
-    } else {
-      const remoteTs = Date.parse(remote.updated_at);
-      const firstSyncHere = trip.id !== remote.id;    // cet appareil n'a jamais été synchronisé
-      // Le serveur a changé depuis notre dernière synchro si sa date diffère de celle qu'on a notée
-      // (comparer avec « plus grand que » échouait quand les horloges des appareils ne sont pas à la même heure)
-      const remoteChanged = remoteTs !== trip.syncedAt;
-      const remoteNewer = remoteChanged && !(dirty && trip.updatedAt > remoteTs);
-      if (firstSyncHere || remoteNewer) await pull(remote);
-      else if (dirty) await push();
+      if (!remote) {
+        await push();                                   // premier appareil : le compte reçoit ce voyage
+      } else {
+        const remoteTs = Date.parse(remote.updated_at);
+        const firstSyncHere = trip.id !== remote.id;    // cet appareil n'a jamais été synchronisé
+        // Le serveur a changé depuis notre dernière synchro si sa date diffère de celle qu'on a notée
+        // (comparer avec « plus grand que » échouait quand les horloges des appareils ne sont pas à la même heure)
+        const remoteChanged = remoteTs !== trip.syncedAt;
+        const remoteNewer = remoteChanged && !(dirty && trip.updatedAt > remoteTs);
+        if (firstSyncHere || remoteNewer) await pull(remote);
+        else if (dirty) await push();
+      }
     }
     // Lieux de « Mes guides » : une erreur ici (table absente) ne bloque pas le voyage
     try {
@@ -136,7 +139,8 @@ export async function syncNow() {
       setStatus('synced', 'Lieux des guides non synchronisés : exécuter la mise à jour SQL (table places)');
       return;
     }
-    setStatus('synced', 'Dernière synchro : ' + new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }));
+    setStatus('synced', (trip.local ? 'Voyage ouvert : sur cet appareil seulement (non synchronisé) · ' : '')
+      + 'Dernière synchro : ' + new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }));
   } catch (e) {
     console.warn('Synchronisation', e);
     setStatus('error', e.message || String(e));

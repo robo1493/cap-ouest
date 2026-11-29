@@ -1,6 +1,6 @@
 /* global L */
 import { YELLOWSTONE_BY, PHASE2, FUEL, TYPE_LABEL, DEFAULT_VEHICLE } from './data.js';
-import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile } from './store.js';
+import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile, listTrips, openTrip, addTrip, renameTrip, deleteTrip } from './store.js';
 import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, providerOf, testOrs, clearRouteCache, PROVIDER_LABEL, nearestRoad } from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
 import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
@@ -2277,7 +2277,8 @@ function renderTripTitle() {
   const el = $('tripTitle');
   el.textContent = '';
   // Nom du voyage (celui du fichier importé), pour savoir quelle version est chargée
-  if (trip.name) { const n = document.createElement('b'); n.className = 'tripName'; n.textContent = trip.name; el.append(n, ' · '); }
+  if (trip.name) { const n = document.createElement('b'); n.className = 'tripName'; n.textContent = (trip.local ? '📱 ' : '') + trip.name; el.append(n, ' · '); }
+  el.title = trip.local ? 'Voyage sur cet appareil seulement (non synchronisé) · toucher pour changer de voyage' : 'Toucher pour voir Mes voyages';
   el.append(`${city(st[0])} → ${city(st[st.length - 1])} · ${mo(a)} → ${mo(b)} (${months} mois)`);
 }
 
@@ -2595,6 +2596,46 @@ $('lockBtn').onclick = () => {
   undoToast(settings.lockSteps ? '🔒 Étapes verrouillées' : '🔓 Étapes déplaçables : glissez un point, puis touchez 🔒', false);
 };
 renderLock();
+
+// ---------- 🗺 Mes voyages (⚙ Paramètres) ----------
+// Changer de voyage recharge l'application : tout (carte, calendrier, budget…) repart du voyage choisi
+function renderTrips() {
+  const city = n => esc((n || '').split(/[,(–]/)[0].trim());
+  $('tripsList').innerHTML = listTrips().map(t => `<div class="tr${t.active ? ' on' : ''}">
+      <div><b>${esc(t.name)}</b> <span class="chip">${t.local ? '📱 cet appareil' : '🔄 principal'}</span>${t.active ? ' <span class="chip c">ouvert</span>' : ''}</div>
+      <div class="src">${city(t.from)} → ${city(t.to)} · ${t.steps} étapes · départ ${esc(t.startIso || '')}</div>
+      <div class="row">
+        ${t.active ? '' : `<button class="btn sm pri" onclick="tripAct('open', '${t.id}')">Ouvrir</button>`}
+        <button class="btn sm" onclick="tripAct('rename', '${t.id}')">✏ Renommer</button>
+        ${t.local && !t.active ? `<button class="btn sm" onclick="tripAct('delete', '${t.id}')">🗑 Supprimer</button>` : ''}
+      </div>
+    </div>`).join('');
+}
+const tripsReload = msg => { $('tripsMsg').textContent = msg; setTimeout(() => location.reload(), 300); };
+window.tripAct = (what, id) => {
+  const t = listTrips().find(x => x.id === id);
+  if (!t) return;
+  if (what === 'open' && openTrip(id)) tripsReload(`Ouverture de « ${t.name} »…`);
+  if (what === 'rename') {
+    const n = prompt('Nouveau nom du voyage :', t.name)?.trim();
+    if (n) { renameTrip(id, n); renderTrips(); if (t.active) renderTripTitle(); }
+  }
+  if (what === 'delete' && confirm(`Supprimer le voyage « ${t.name} » de cet appareil ? (On ne peut pas l’annuler.)`) && deleteTrip(id)) renderTrips();
+};
+$('tripNew').onclick = () => {
+  const n = prompt('Nom du nouveau voyage (ex. Essais Montréal) :', 'Essais')?.trim();
+  if (!n) return;
+  addTrip('blank', n);
+  tripsReload(`Création de « ${n} »… Placez ensuite le départ et la destination (glisser, ou clic droit › Déplacer).`);
+};
+$('tripCopy').onclick = () => {
+  const n = prompt('Nom de la copie :', 'Copie de ' + trip.name)?.trim();
+  if (!n) return;
+  addTrip('copy', n);
+  tripsReload(`Création de « ${n} »…`);
+};
+$('tripTitle').onclick = () => { openView('params', true); renderTrips(); setTimeout(() => $('tripsBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
+renderTrips();
 
 $('resetBtn').onclick = () => {
   if (!confirm('Revenir à l\'itinéraire par défaut ?')) return;

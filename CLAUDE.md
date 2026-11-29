@@ -29,6 +29,7 @@ L'utilisateur travaille avec Claude tantôt sur son portable, tantôt depuis sa 
 - [ ] Découper `main.js` en modules
 - [x] Écran toujours allumé et GPS fiable en mode conduite (v1.6.3 à v1.7.1)
 - [x] « ↩ Retour au trajet » (v1.77) : rejoint le trajet prévu (point le plus proche devant le dernier point suivi, + 1 km, `rejoinPoint`) au lieu d'aller à l'étape par une autre route ; recalcul sur bouton seulement (choix de l'utilisateur)
+- [x] 🗺 Mes voyages (v1.79) : plusieurs itinéraires par appareil ; le principal (sans `local`) est le seul synchronisé, les voyages créés / copiés (`local: true`) restent sur l'appareil (store.js `listTrips`/`openTrip`/`addTrip`/`renameTrip`/`deleteTrip`, localStorage `capouest.trips.v1` = voyages non ouverts ; sync.js saute le voyage si `trip.local`). Changer de voyage recharge la page. Boîte `#tripsBox` de ⚙ Paramètres, ouverte aussi en touchant `#tripTitle`.
 - [x] Application installable (v1.13) : icônes PNG 192/512/maskable dans le manifeste (Chrome Android n'installe pas avec la seule icône SVG), bouton « 📲 Installer l'application » (en-tête et ⚙ Paramètres) sur `beforeinstallprompt` ; iPad (v1.13.1) : pas de bouton chez Apple, aide Partager › Sur l'écran d'accueil (l'appli installée sur iPad a sa propre mémoire : resynchroniser, ressaisir la clé ORS)
 
 ## Architecture

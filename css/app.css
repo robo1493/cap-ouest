@@ -357,3 +357,10 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 #daysAck p { margin: 6px 0; }
 #daysBox.locked > #daysAck { display: block; }
 #daysBox.locked > :not(h2):not(#daysAck) { display: none; }
+
+/* 🗺 Mes voyages (⚙ Paramètres) */
+.trips { display: grid; gap: 8px; margin-top: 8px; }
+.trips .tr { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.trips .tr.on { border-color: var(--ink); border-width: 2px; }
+.trips .tr .row { gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+#tripTitle { cursor: pointer; }

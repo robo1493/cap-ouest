@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v1.78</small></div>
+  <div class="logo">CapRoute RV <small>v1.79</small></div>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
     <button data-t="map" class="on">🗺 Carte</button>
@@ -629,6 +629,17 @@
           <a class="btn pri mt" href="guide.html" style="display:inline-block;text-decoration:none">Ouvrir le guide</a>
           <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a>
           <div class="src mt">✉️ Une question, un problème, une idée ? Écrivez-nous : <a href="mailto:commentaires@caprouterv.com?subject=CapRoute%20RV%20%E2%80%93%20commentaires">commentaires@caprouterv.com</a></div>
+        </div>
+
+        <div class="box real" id="tripsBox">
+          <h2>🗺 Mes voyages</h2>
+          <div class="src">Le voyage <b>🔄 principal</b> est synchronisé avec vos autres appareils. Les autres (<b>📱 cet appareil</b>) restent ici : idéal pour des essais, ils ne touchent jamais au voyage principal.</div>
+          <div id="tripsList" class="trips"></div>
+          <div class="row mt">
+            <button class="btn pri" id="tripNew">＋ Nouveau voyage</button>
+            <button class="btn" id="tripCopy">⧉ Copier le voyage ouvert</button>
+          </div>
+          <div class="src" id="tripsMsg"></div>
         </div>
 
         <div class="box real">
