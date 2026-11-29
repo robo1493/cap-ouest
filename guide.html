@@ -41,6 +41,7 @@
   <nav class="toc">
     <a href="#params">⚙ Paramètres</a>
     <a href="#carte">☰ Calques de la carte</a>
+    <a href="#conduite">🚐 En route : mode conduite</a>
     <a href="#etape">📍 Fiche d’une étape</a>
     <a href="#tableau">📊 Tableau de bord</a>
     <a href="#carburant">⛽ Carburant</a>
@@ -124,6 +125,41 @@
       <li><b>iOverlander</b> : nuits, services, avertissements ; option « Nuits pour gros équipement seulement » 🚛.</li>
       <li><b>Chaînes</b> : Walmart, Pilot / Flying J, relais routiers, Cabela’s, Cracker Barrel, Camping World, Canadian Tire.</li>
       <li><b>Corps of Engineers</b>, <b>BC Rec</b> (Colombie-Britannique), <b>parcs VR</b> et <b>campings</b>.</li>
+    </ul>
+  </div>
+
+  <h2 id="conduite">🚐 En route : mode conduite</h2>
+  <p class="lead">Touchez <b>◎</b> sur la carte pour suivre votre position. Touchez-le de nouveau pour arrêter.</p>
+  <div class="item">
+    <h3>Suivi GPS <span class="dev">cet appareil</span></h3>
+    <ul>
+      <li>Le camion 🛻 apparaît sur la carte et la carte le suit. La première position peut prendre jusqu’à une minute.</li>
+      <li>La carte passe en plein écran (étapes et calendrier cachés) et l’écran de la tablette reste allumé. Gardez la tablette branchée.</li>
+      <li><b>🧭 Route devant</b> (orange) : la carte tourne pour garder la route vers le haut ; touchez 🧭 pour mettre le nord en haut. Le camion est placé au tiers du bas pour voir plus loin devant.</li>
+      <li><b>Zoom selon la vitesse</b> : rapproché en ville, plus loin sur l’autoroute. Après un zoom à la main, le zoom automatique attend une minute.</li>
+      <li>Le bandeau du haut donne la prochaine étape (distance, durée, arrivée), la prochaine station diesel facile, le prochain plein prévu, un passage bas dans les 30 km et les km parcourus.</li>
+      <li>Si le suivi était allumé, l’application s’ouvre directement sur votre position.</li>
+    </ul>
+  </div>
+  <div class="item">
+    <h3>↩ Retour au trajet après un détour</h3>
+    <p>L’application privilégie toujours la route déjà prévue. Le recalcul se fait seulement quand vous le demandez.</p>
+    <ol style="margin:6px 0 0; padding-left: 20px">
+      <li>À plus de 3 km du trajet prévu, le bandeau affiche <b>⚠ Hors du trajet prévu</b> et le bouton <b>↩ Retour au trajet</b>.</li>
+      <li>Touchez le bouton : un chemin <b>bleu</b> vous ramène au point du trajet prévu le plus proche, <b>devant vous</b> (pas de demi-tour vers un endroit déjà passé).</li>
+      <li>Le bandeau indique « Retour au trajet prévu dans … km », puis la distance et l’heure d’arrivée à la prochaine étape par la route prévue.</li>
+      <li>Revenu sur le trajet prévu, la ligne bleue disparaît d’elle-même. Touchez ✕ pour l’effacer plus tôt.</li>
+      <li>Nouveau détour ? Touchez le bouton de nouveau.</li>
+    </ol>
+    <p class="tip">Avec la clé OpenRouteService, le chemin bleu respecte votre gabarit (profil poids lourd). Sans la clé, le calcul est « auto », sans restrictions VR : suivez la signalisation.</p>
+    <p class="where">Le calcul demande Internet. Il n’y a pas de guidage vocal : pour être guidé virage par virage, utilisez 🧭 Y aller ou Google Maps ↗ dans les fiches, ou le fichier GPX dans votre appli de navigation VR.</p>
+  </div>
+  <div class="item">
+    <h3>Bon à savoir</h3>
+    <ul>
+      <li><b>Satellite par erreur ?</b> Touchez « ← Retour à la vue normale » en bas de la carte, ou ☰ Calques › Plan.</li>
+      <li><b>Chemin parcouru</b> : ligne violette gardée sur cet appareil ; à effacer après les essais (💾 Données).</li>
+      <li><b>Mode nuit</b> : la carte s’assombrit au coucher du soleil (☰ Calques › Mode nuit : Auto, Oui, Non).</li>
     </ul>
   </div>
 
