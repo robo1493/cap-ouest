@@ -2627,15 +2627,22 @@ function renderDrive(pos) {
     kmBefore += leg.km;
   });
   const myKm = best.km, leg = legs[best.li];
-  // De retour sur le trajet prévu : le chemin de retour n'est plus utile
+  // Sur le trajet prévu : on retient où on en est (point de départ du retour en cas de détour) ;
+  // de retour sur le trajet, le chemin de retour n'est plus utile
+  if (best.off < 0.5) onKm = myKm;
   if (detour && best.off < 0.5) clearDetour();
   const next = detour ? trip.steps.find(s => s.id === detour.toId) || trip.steps[best.li + 1] : trip.steps[best.li + 1];
   let nextKm = legs.slice(0, best.li + 1).reduce((t, l) => t + l.km, 0) - myKm;
   let hours = (leg.h || leg.km / 80) * (1 - best.frac);
+  let backKm = 0;
   if (detour) {
-    // Distance restante le long du chemin de retour
+    // Reste du chemin de retour, puis le trajet prévu depuis le point où on le rejoint jusqu'à l'étape
     const pr = project(pos, detour.coords), left = 1 - pr.along / (pr.total || 1);
-    nextKm = detour.km * left; hours = detour.h * left;
+    const dl = legs[detour.li], legEnd = legs.slice(0, detour.li + 1).reduce((t, l) => t + l.km, 0);
+    const rest = Math.max(0, legEnd - detour.rejoinKm);
+    backKm = detour.km * left;
+    nextKm = backKm + rest;
+    hours = detour.h * left + (dl.h || dl.km / 80) * rest / (dl.km || 1);
   }
   const eta = new Date(Date.now() + hours * 36e5).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
 
@@ -2661,7 +2668,7 @@ function renderDrive(pos) {
   const low = clearances.find(c => c.km > myKm - 0.2 && c.km < myKm + 30);
   const tk = trailKm();
   box.innerHTML = `
-    ${detour ? `<div class="back">↩ Chemin de retour vers ${esc(next.name.split(',')[0])}${detour.provider === 'osrm' || detour.provider === 'ors-car' ? ' <small>(calcul auto, sans restrictions VR)</small>' : ''}
+    ${detour ? `<div class="back">↩ Retour au trajet prévu dans ${d(backKm)}${detour.provider === 'osrm' || detour.provider === 'ors-car' ? ' <small>(calcul auto, sans restrictions VR)</small>' : ''}
         <button class="btn sm" onclick="clearDetour()">✕</button></div>`
       : best.off > 3 ? `<div class="warn">⚠ Hors du trajet prévu (${d(best.off)})
         <button class="btn sm" id="backBtn" onclick="backToRoute()">↩ Retour au trajet</button></div>` : ''}
@@ -2675,16 +2682,46 @@ function renderDrive(pos) {
   lastPos = pos; lastNext = next;
 }
 
-// Retour au trajet : chemin (poids lourd avec la clé ORS) de la position actuelle à la prochaine étape
-let detour = null, lastPos = null, lastNext = null;
+// Retour au trajet : chemin (poids lourd avec la clé ORS) de la position actuelle jusqu'au trajet prévu,
+// qu'on reprend ensuite jusqu'à l'étape (la route déjà choisie reste privilégiée)
+let detour = null, lastPos = null, lastNext = null, onKm = null;
+// Point du trajet prévu le plus proche de la position, devant le dernier endroit où l'on était sur le trajet
+// (dans les 150 km suivants), avancé de 1 km pour reprendre la route dans le bon sens, sans demi-tour
+function rejoinPoint(pos, fromKm) {
+  let best = null, kmBefore = 0;
+  const walk = fn => {
+    kmBefore = 0;
+    for (let li = 0; li < legs.length; li++) {
+      const c = legs[li].coords, scale = legs[li].km / (lineKm(c) || 1);
+      let along = 0;
+      for (let i = 0; i < c.length; i++) {
+        if (i) along += hav(c[i - 1], c[i]) * scale;
+        if (fn(kmBefore + along, c[i], li) === false) return;
+      }
+      kmBefore += legs[li].km;
+    }
+  };
+  walk((km, p) => {
+    if (km < fromKm) return;
+    if (km > fromKm + 150) return false;
+    const d = hav(pos, p);
+    if (!best || d < best.d) best = { d, km };
+  });
+  if (!best) return null;
+  let target = null;
+  walk((km, p, li) => { target = { lat: p[0], lng: p[1], km, li }; if (km >= best.km + 1) return false; });
+  return target;
+}
 window.clearDetour = () => { detour = null; layers.detour.clearLayers(); if (lastPos) renderDrive(lastPos); };
 window.backToRoute = async () => {
   if (!lastPos || !lastNext) return;
   const btn = $('backBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Calcul…'; }
   try {
-    const r = await routeOnce(lastPos, lastNext, routeOpts());
-    detour = { ...r, toId: lastNext.id };
+    const back = rejoinPoint(lastPos, onKm ?? 0);
+    if (!back) throw new Error('trajet prévu introuvable');
+    const r = await routeOnce(lastPos, back, routeOpts());
+    detour = { ...r, rejoinKm: back.km, li: back.li, toId: trip.steps[back.li + 1]?.id };
     layers.detour.clearLayers();
     L.polyline(r.coords, { color: '#2a7de1', weight: 6, opacity: .85 }).addTo(layers.detour);
     renderDrive(lastPos);
