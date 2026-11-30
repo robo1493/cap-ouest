@@ -1,10 +1,6 @@
 // Service worker : garde l'application (fichiers et Leaflet) pour l'ouvrir sans réseau.
 // Augmenter VERSION à chaque publication pour forcer la mise à jour.
-<<<<<<< Updated upstream
-const VERSION = 'cap-ouest-v1.84';
-=======
-const VERSION = 'cap-ouest-v1.77';
->>>>>>> Stashed changes
+const VERSION = 'cap-ouest-v1.85';
 const SHELL = [
   './',
   'index.html',
