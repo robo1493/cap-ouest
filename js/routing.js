@@ -132,7 +132,7 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
       profile_params: { restrictions: { height: v.heightM, length: v.lengthM, width: v.widthM, weight: v.weightT } },
     };
   }
-  const r = await fetch(`https://api.openrouteservice.org/v2/directions/${profile}/json`, {
+  const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
     method: 'POST',
     headers: { 'Authorization': opts.orsKey, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
