@@ -378,3 +378,9 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .ntDlg { border: 0; border-radius: 12px; width: min(460px, calc(100% - 32px)); padding: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
 .ntDlg::backdrop { background: rgba(0,0,0,.4); }
 .ntDlg .row .inp { flex: 1; }
+
+/* Création d'un voyage : carte vierge (voyage ouvert caché : étapes, trajet, marques, liste, calendrier) */
+.stage.drafting { grid-template-columns: 0 minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 0; }
+.stage.drafting .steps, .stage.drafting .timeline, .stage.drafting .hud, .stage.drafting #stepsGrip, .stage.drafting .drive,
+.stage.drafting .leaflet-overlay-pane, .stage.drafting .leaflet-marker-pane, .stage.drafting .leaflet-shadow-pane,
+.stage.drafting .leaflet-popup-pane, .stage.drafting .leaflet-tooltip-pane { display: none; }

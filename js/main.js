@@ -2637,7 +2637,16 @@ async function placeFromLatLng(lat, lng) {
   } catch {}
   return { name: `Point ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
 }
+// Pendant la création, carte vierge : le voyage ouvert (étapes, trajet, marques, liste) est caché,
+// et revient si on annule (créer recharge l'application sur le nouveau voyage)
+map.createPane('pickPane').style.zIndex = 650;
+const blankMap = on => {
+  $('stage').classList.toggle('drafting', on);
+  if (on) { map.closePopup(); openView('map'); setTimeout(() => map.invalidateSize(), 50); $('tripTitle').textContent = '🗺 Nouveau voyage en préparation…'; }
+  else renderTripTitle();
+};
 function newTripFlow() {
+  blankMap(true);
   ntPick.from = ntPick.to = null;
   $('ntName').value = 'Essais'; $('ntFrom').value = 'Montréal'; $('ntTo').value = '';
   $('ntFromOk').textContent = $('ntToOk').textContent = $('ntMsg').textContent = '';
@@ -2663,7 +2672,7 @@ map.on('click', async e => {
   const k = picking, K = k === 'from' ? 'From' : 'To';
   pickEnd();
   if (pickMark) map.removeLayer(pickMark);
-  pickMark = L.circleMarker(e.latlng, { radius: 12, color: '#e53935', weight: 3, fill: false, interactive: false }).addTo(map);
+  pickMark = L.circleMarker(e.latlng, { pane: 'pickPane', radius: 12, color: '#e53935', weight: 3, fill: false, interactive: false }).addTo(map);
   $('nt' + K + 'Ok').textContent = 'Recherche du nom de l’endroit…';
   $('ntDlg').showModal();
   const pl = await placeFromLatLng(e.latlng.lat, e.latlng.lng);
@@ -2672,7 +2681,8 @@ map.on('click', async e => {
   $('nt' + K + 'Ok').textContent = '✔ Placé sur la carte';
   if (pickMark) { map.removeLayer(pickMark); pickMark = null; }
 });
-$('ntCancel').onclick = () => $('ntDlg').close();
+$('ntCancel').onclick = () => { $('ntDlg').close(); blankMap(false); };
+$('ntDlg').addEventListener('cancel', () => blankMap(false));   // touche Échap
 $('ntGo').onclick = async () => {
   const n = $('ntName').value.trim(), from = $('ntFrom').value.trim(), to = $('ntTo').value.trim(), msg = $('ntMsg');
   if (!n) { msg.textContent = 'Donnez un nom au voyage.'; return; }
