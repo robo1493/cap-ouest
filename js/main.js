@@ -2717,7 +2717,7 @@ function renameTripFlow() { tripAct('rename', trip.id); }
 // Supprime le voyage 📱 ouvert et revient au voyage principal (le principal ne se supprime jamais)
 function deleteTripFlow() {
   if (!trip.local) return;
-  if (!confirm(`Supprimer le voyage « ${trip.name} » de cet appareil ? (On ne peut pas l’annuler.)\nVous reviendrez à votre voyage principal ; pour un nouvel essai : 🗺 Voyages › ＋ Nouveau voyage.`)) return;
+  if (!confirm(`Supprimer le voyage « ${trip.name} » de cet appareil ? (On ne peut pas l’annuler.)\nVous reviendrez à votre voyage principal ; pour un nouvel essai : 🗺 Gestion des voyages › ＋ Nouveau voyage.`)) return;
   const gone = trip.name, goneId = trip.id, next = deleteActiveTrip();
   try { localStorage.removeItem('capouest.layers.v1.' + goneId); } catch {}
   if (next) tripsReload(`« ${gone} » supprimé. Ouverture de « ${next} »…`);
@@ -2753,7 +2753,7 @@ $('tripMenu').addEventListener('toggle', () => {
   renderTripMenu();
   // S'ouvre du côté où il y a de la place (bouton à gauche sur tablette en portrait, à droite sur grand écran)
   const r = $('tripMenu').getBoundingClientRect(), box = $('tripMenuBox').style;
-  if (r.right < 280) { box.left = '0'; box.right = 'auto'; } else { box.left = 'auto'; box.right = '0'; }
+  if (r.left < innerWidth / 2) { box.left = '0'; box.right = 'auto'; } else { box.left = 'auto'; box.right = '0'; }
 });
 $('tripMenuBox').onclick = e => {
   const btn = e.target.closest('button');
