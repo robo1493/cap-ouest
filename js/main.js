@@ -2648,10 +2648,10 @@ const blankMap = on => {
 function newTripFlow() {
   blankMap(true);
   ntPick.from = ntPick.to = null;
-  $('ntName').value = 'Essais'; $('ntFrom').value = 'Montréal'; $('ntTo').value = '';
+  $('ntName').value = $('ntFrom').value = $('ntTo').value = '';
   $('ntFromOk').textContent = $('ntToOk').textContent = $('ntMsg').textContent = '';
   $('ntDlg').showModal();
-  $('ntTo').focus();
+  $('ntName').focus();
 }
 ['from', 'to'].forEach(k => {
   const K = k === 'from' ? 'From' : 'To';
