@@ -2638,10 +2638,12 @@ const ntPick = { from: null, to: null };
 let picking = null, pickMark = null;
 async function placeFromLatLng(lat, lng) {
   try {
-    const u = 'https://nominatim.openstreetmap.org/reverse?' + new URLSearchParams({ lat, lon: lng, format: 'jsonv2', zoom: 12, addressdetails: 1, 'accept-language': 'fr' });
+    // v1.87 : niveau de la rue (zoom 18) : « 1790 Rue Joliette, Montréal, QC » au lieu de « Montréal, QC » seulement
+    const u = 'https://nominatim.openstreetmap.org/reverse?' + new URLSearchParams({ lat, lon: lng, format: 'jsonv2', zoom: 18, addressdetails: 1, 'accept-language': 'fr' });
     const a = (await fetch(u).then(r => r.json())).address || {}, code = (a['ISO3166-2-lvl4'] || '').split('-')[1];
     const city = a.city || a.town || a.village || a.hamlet || a.municipality || a.county;
-    if (city) return { name: city + (code ? ', ' + code : ''), lat, lng };
+    const road = a.road || a.pedestrian || a.highway || '', street = road ? (a.house_number ? a.house_number + ' ' : '') + road : '';
+    if (city) return { name: [street, city].filter(Boolean).join(', ') + (code ? ', ' + code : ''), lat, lng };
   } catch {}
   return { name: `Point ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
 }
@@ -2686,7 +2688,7 @@ map.on('click', async e => {
   const pl = await placeFromLatLng(e.latlng.lat, e.latlng.lng);
   ntPick[k] = pl;
   $('nt' + K).value = pl.name;
-  $('nt' + K + 'Ok').textContent = '✔ Placé sur la carte';
+  $('nt' + K + 'Ok').textContent = `✔ Placé sur la carte (GPS ${pl.lat.toFixed(5)}, ${pl.lng.toFixed(5)})`;
   if (pickMark) { map.removeLayer(pickMark); pickMark = null; }
 });
 $('ntCancel').onclick = () => { $('ntDlg').close(); blankMap(false); };
