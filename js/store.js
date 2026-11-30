@@ -183,14 +183,19 @@ export function openTrip(id) {
   return true;
 }
 
-// kind : 'blank' (2 étapes à changer) ou 'copy' (copie du voyage ouvert, nouvelles étapes)
-export function addTrip(kind, name) {
+// kind : 'blank' (départ et destination donnés, départ aujourd'hui) ou 'copy' (copie du voyage ouvert,
+// nouvelles étapes) ; ends : [{ name, lat, lng }, { name, lat, lng }]. Renvoie l'id du nouveau voyage.
+export function addTrip(kind, name, ends) {
   const o = otherTrips();
   stashActive(o);
   const steps = kind === 'copy'
     ? trip.steps.map(s => ({ ...JSON.parse(JSON.stringify(s)), id: uid() }))
-    : blankSteps().map(newStep);
-  activate({ id: uid(), name, startIso: kind === 'copy' ? trip.startIso : inDays(30), steps, updatedAt: Date.now(), syncedAt: 0, local: true }, o);
+    : ends
+      ? [{ ...ends[0], type: 'start', nights: 0 }, { ...ends[1], type: 'dest', nights: 0 }].map(newStep)
+      : blankSteps().map(newStep);
+  const id = uid();
+  activate({ id, name, startIso: kind === 'copy' ? trip.startIso : inDays(0), steps, updatedAt: Date.now(), syncedAt: 0, local: true }, o);
+  return id;
 }
 
 export function renameTrip(id, name) {

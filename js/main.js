@@ -2003,7 +2003,7 @@ function renderList() {
     </div>`;
   });
   $('stepList').innerHTML = html;
-  $('phase2Box').hidden = profile !== 'perso' || trip.steps.some(s => /calgary/i.test(s.name));
+  $('phase2Box').hidden = profile !== 'perso' || !!trip.local || trip.steps.some(s => /calgary/i.test(s.name));
 }
 
 // Ajoute la suite proposée (data.js PHASE2) après la destination actuelle (Yellowstone),
@@ -2611,7 +2611,42 @@ function renderTrips() {
       </div>
     </div>`).join('');
 }
-const tripsReload = msg => { $('tripsMsg').textContent = msg; setTimeout(() => location.reload(), 300); };
+const tripsReload = msg => { $('tripsMsg').textContent = msg; undoToast(msg, false); setTimeout(() => location.reload(), 600); };
+// Ville, adresse ou GPS → { name: « Ville, XX », lat, lng } (OpenStreetMap, Canada et États-Unis) ;
+// le code « , XX » sert aux compteurs de jours (États-Unis / hors Québec)
+async function placeFromText(q) {
+  const g = parseGps(q);
+  if (g) return { name: q, lat: g.lat, lng: g.lng };
+  const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'json', limit: 1, addressdetails: 1, countrycodes: 'us,ca', 'accept-language': 'fr' });
+  const x = (await fetch(u).then(r => r.json()))[0];
+  if (!x) return null;
+  const a = x.address || {}, code = (a['ISO3166-2-lvl4'] || '').split('-')[1];
+  const city = a.city || a.town || a.village || a.hamlet || a.municipality || x.display_name.split(',')[0];
+  return { name: city + (code ? ', ' + code : ''), lat: +x.lat, lng: +x.lon };
+}
+async function newTripFlow() {
+  const n = prompt('Nom du nouveau voyage (ex. Essais Montréal) :', 'Essais')?.trim();
+  if (!n) return;
+  const from = prompt('Ville de départ (ou adresse, ou GPS) :', 'Montréal')?.trim();
+  if (!from) return;
+  const to = prompt('Destination (ville, adresse ou GPS) :', '')?.trim();
+  if (!to) return;
+  $('tripsMsg').textContent = 'Recherche des villes…';
+  let a, b;
+  try { [a, b] = await Promise.all([placeFromText(from), placeFromText(to)]); }
+  catch { alert('Recherche des villes impossible (Internet ?). Réessayez.'); $('tripsMsg').textContent = ''; return; }
+  if (!a || !b) { alert(`Ville introuvable : « ${!a ? from : to} ». Essayez avec la province ou l’État (ex. « Joliette, QC »).`); $('tripsMsg').textContent = ''; return; }
+  const id = addTrip('blank', n, [a, b]);
+  layersFor(id, { clean: true });
+  tripsReload(`Création de « ${n} » : ${a.name} → ${b.name}…`);
+}
+function copyTripFlow() {
+  const n = prompt('Nom de la copie :', 'Copie de ' + trip.name)?.trim();
+  if (!n) return;
+  layersFor(addTrip('copy', n), { copy: true });
+  tripsReload(`Création de « ${n} »…`);
+}
+function renameTripFlow() { tripAct('rename', trip.id); }
 window.tripAct = (what, id) => {
   const t = listTrips().find(x => x.id === id);
   if (!t) return;
@@ -2622,18 +2657,37 @@ window.tripAct = (what, id) => {
   }
   if (what === 'delete' && confirm(`Supprimer le voyage « ${t.name} » de cet appareil ? (On ne peut pas l’annuler.)`) && deleteTrip(id)) renderTrips();
 };
-$('tripNew').onclick = () => {
-  const n = prompt('Nom du nouveau voyage (ex. Essais Montréal) :', 'Essais')?.trim();
-  if (!n) return;
-  addTrip('blank', n);
-  tripsReload(`Création de « ${n} »… Placez ensuite le départ et la destination (glisser, ou clic droit › Déplacer).`);
+$('tripNew').onclick = newTripFlow;
+$('tripCopy').onclick = copyTripFlow;
+// Menu « 🗺 Voyages » de l'en-tête : nouveau, copie, renommer, ouvrir un autre voyage
+function renderTripMenu() {
+  const others = listTrips().filter(t => !t.active);
+  $('tripMenuBox').innerHTML = `<button data-m="new">＋ Nouveau voyage</button>
+    <button data-m="copy">⧉ Enregistrer une copie</button>
+    <button data-m="rename">✏ Renommer ce voyage</button>
+    ${others.length ? '<div class="sep">Ouvrir :</div>' + others.map(t => `<button data-open="${t.id}">${t.local ? '📱' : '🔄'} ${esc(t.name)}</button>`).join('') : ''}
+    <div class="sep"></div><button data-m="manage">⚙ Gérer mes voyages</button>`;
+}
+$('tripMenu').addEventListener('toggle', () => {
+  if (!$('tripMenu').open) return;
+  renderTripMenu();
+  // S'ouvre du côté où il y a de la place (bouton à gauche sur tablette en portrait, à droite sur grand écran)
+  const r = $('tripMenu').getBoundingClientRect(), box = $('tripMenuBox').style;
+  if (r.right < 280) { box.left = '0'; box.right = 'auto'; } else { box.left = 'auto'; box.right = '0'; }
+});
+$('tripMenuBox').onclick = e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  e.preventDefault(); e.stopPropagation();
+  $('tripMenu').open = false;
+  const m = btn.dataset.m;
+  if (btn.dataset.open) tripAct('open', btn.dataset.open);
+  else if (m === 'new') newTripFlow();
+  else if (m === 'copy') copyTripFlow();
+  else if (m === 'rename') renameTripFlow();
+  else if (m === 'manage') $('tripTitle').onclick();
 };
-$('tripCopy').onclick = () => {
-  const n = prompt('Nom de la copie :', 'Copie de ' + trip.name)?.trim();
-  if (!n) return;
-  addTrip('copy', n);
-  tripsReload(`Création de « ${n} »…`);
-};
+document.addEventListener('click', e => { if ($('tripMenu').open && !$('tripMenu').contains(e.target)) $('tripMenu').open = false; });
 $('tripTitle').onclick = () => { openView('params', true); renderTrips(); setTimeout(() => $('tripsBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 renderTrips();
 
@@ -3272,7 +3326,16 @@ document.addEventListener('pointerdown', keepAwake);
 // ---------- 👁 Vues de la carte : ensembles de calques prêts à choisir (menu Calques) ----------
 // Chaque case à cocher du menu a une clé ; une vue dit lesquelles sont ouvertes (les autres sont fermées).
 // Les cases cochées à la main sont retenues sur l'appareil (localStorage) et remises au démarrage.
-const LYR_KEY = 'capouest.layers.v1';
+// Voyage principal : clé d'origine ; voyage 📱 (Mes voyages) : ses propres cases, épurées au départ
+const lyrKeyOf = id => id === trip.id && !trip.local ? 'capouest.layers.v1' : 'capouest.layers.v1.' + id;
+const LYR_KEY = lyrKeyOf(trip.id);
+// Nouveau voyage : vue épurée ; copie : mêmes cases que le voyage ouvert
+function layersFor(id, { clean, copy }) {
+  try {
+    if (copy) localStorage.setItem('capouest.layers.v1.' + id, localStorage.getItem(LYR_KEY) || 'null');
+    if (clean) localStorage.setItem('capouest.layers.v1.' + id, JSON.stringify({ __view: 'clean' }));
+  } catch {}
+}
 const lyrBoxes = () => [...document.querySelectorAll('.layers input[type=checkbox]')].filter(cb => lyrKey(cb));
 const lyrKey = cb => cb.id === 'publicLands' || cb.id === 'favShow' || cb.id === 'coeShow' || cb.id === 'bcrShow' ? cb.id
   : cb.dataset.lyr ? 'lyr:' + cb.dataset.lyr : cb.dataset.poi ? 'poi:' + cb.dataset.poi
@@ -3280,6 +3343,7 @@ const lyrKey = cb => cb.id === 'publicLands' || cb.id === 'favShow' || cb.id ===
   : cb.dataset.camp ? 'camp:' + cb.dataset.camp : '';
 const BASE = ['lyr:lines', 'lyr:b', 'lyr:c', 'favShow'];
 const MAP_VIEWS = [
+  ['clean', '🧹 Épurée', 'Trajet et étapes seulement', ['lyr:lines', 'lyr:b', 'lyr:c']],
   ['plan', '🗺 Planifier', 'Étapes, trajet et favoris seulement', [...BASE, 'lyr:trail']],
   ['boon', '🏜 Boondock', 'Terres publiques, nuits iOverlander, Walmart et relais routiers',
     [...BASE, 'publicLands', 'bcrShow', 'io:night', 'io:warn', 'chain:w', 'chain:t', 'chain:c', 'chain:p']],
@@ -3326,7 +3390,10 @@ lyrBoxes().forEach(cb => cb.addEventListener('change', lyrSave));
 // Au démarrage : remettre les cases comme la dernière fois (après le chargement des calques)
 setTimeout(() => {
   let st = null; try { st = JSON.parse(localStorage.getItem(LYR_KEY)); } catch {}
-  if (st) lyrSet(st); else lyrMark();
+  if (st?.__view) mapView(st.__view);
+  else if (st) lyrSet(st);
+  else if (trip.local) mapView('clean');
+  else lyrMark();
 }, 0);
 
 // ---------- Fiches (popups) : défilement si trop hautes + poignée pour les déplacer à l'écran ----------
@@ -3422,7 +3489,7 @@ document.querySelector('nav [data-t=outils]').addEventListener('click', () => { 
 // Profil de l'appareil : fiche d'équipement d'origine (perso) ou vierge (ami)
 function renderProfile() {
   const perso = profile === 'perso';
-  $('rigMine').hidden = !perso; $('rigBlank').hidden = perso; $('profPerso').checked = perso; $('phase2Hint').hidden = !perso; $('alertsMine').hidden = !perso;
+  $('rigMine').hidden = !perso; $('rigBlank').hidden = perso; $('profPerso').checked = perso; $('phase2Hint').hidden = !perso || !!trip.local; $('alertsMine').hidden = !perso;
 }
 $('profPerso').onchange = e => { setProfile(e.target.checked ? 'perso' : 'vierge'); renderProfile(); recompute(); };
 renderProfile();
