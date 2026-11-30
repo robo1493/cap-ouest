@@ -204,6 +204,18 @@ export function renameTrip(id, name) {
   if (o[id]) { o[id].name = name; write(TRIPS_KEY, o); }
 }
 
+// Supprime le voyage ouvert (voyage 📱 seulement) et ouvre le voyage principal (sinon un autre) ;
+// renvoie le nom du voyage ouvert à la place, ou null. L'appelant recharge la page.
+export function deleteActiveTrip() {
+  if (!trip.local) return null;
+  const o = otherTrips(), list = Object.values(o);
+  const next = list.find(t => !t.local) || list[0];
+  if (!next) return null;
+  delete o[next.id];
+  activate(next, o);
+  return next.name;
+}
+
 // Seuls les voyages de cet appareil se suppriment, et jamais celui qui est ouvert
 export function deleteTrip(id) {
   const o = otherTrips();

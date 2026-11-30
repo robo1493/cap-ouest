@@ -1,6 +1,6 @@
 /* global L */
 import { YELLOWSTONE_BY, PHASE2, FUEL, TYPE_LABEL, DEFAULT_VEHICLE } from './data.js';
-import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile, listTrips, openTrip, addTrip, renameTrip, deleteTrip } from './store.js';
+import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile, listTrips, openTrip, addTrip, renameTrip, deleteTrip, deleteActiveTrip } from './store.js';
 import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, providerOf, testOrs, clearRouteCache, PROVIDER_LABEL, nearestRoad } from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
 import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
@@ -2607,7 +2607,7 @@ function renderTrips() {
       <div class="row">
         ${t.active ? '' : `<button class="btn sm pri" onclick="tripAct('open', '${t.id}')">Ouvrir</button>`}
         <button class="btn sm" onclick="tripAct('rename', '${t.id}')">✏ Renommer</button>
-        ${t.local && !t.active ? `<button class="btn sm" onclick="tripAct('delete', '${t.id}')">🗑 Supprimer</button>` : ''}
+        ${t.local ? `<button class="btn sm" onclick="tripAct('delete', '${t.id}')">🗑 Supprimer</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -2647,6 +2647,14 @@ function copyTripFlow() {
   tripsReload(`Création de « ${n} »…`);
 }
 function renameTripFlow() { tripAct('rename', trip.id); }
+// Supprime le voyage 📱 ouvert et revient au voyage principal (le principal ne se supprime jamais)
+function deleteTripFlow() {
+  if (!trip.local) return;
+  if (!confirm(`Supprimer le voyage « ${trip.name} » de cet appareil ? (On ne peut pas l’annuler.)\nVous reviendrez à votre voyage principal ; pour un nouvel essai : 🗺 Voyages › ＋ Nouveau voyage.`)) return;
+  const gone = trip.name, goneId = trip.id, next = deleteActiveTrip();
+  try { localStorage.removeItem('capouest.layers.v1.' + goneId); } catch {}
+  if (next) tripsReload(`« ${gone} » supprimé. Ouverture de « ${next} »…`);
+}
 window.tripAct = (what, id) => {
   const t = listTrips().find(x => x.id === id);
   if (!t) return;
@@ -2655,7 +2663,11 @@ window.tripAct = (what, id) => {
     const n = prompt('Nouveau nom du voyage :', t.name)?.trim();
     if (n) { renameTrip(id, n); renderTrips(); if (t.active) renderTripTitle(); }
   }
-  if (what === 'delete' && confirm(`Supprimer le voyage « ${t.name} » de cet appareil ? (On ne peut pas l’annuler.)`) && deleteTrip(id)) renderTrips();
+  if (what === 'delete' && t.active) deleteTripFlow();
+  else if (what === 'delete' && confirm(`Supprimer le voyage « ${t.name} » de cet appareil ? (On ne peut pas l’annuler.)`) && deleteTrip(id)) {
+    try { localStorage.removeItem('capouest.layers.v1.' + id); } catch {}
+    renderTrips();
+  }
 };
 $('tripNew').onclick = newTripFlow;
 $('tripCopy').onclick = copyTripFlow;
@@ -2665,6 +2677,7 @@ function renderTripMenu() {
   $('tripMenuBox').innerHTML = `<button data-m="new">＋ Nouveau voyage</button>
     <button data-m="copy">⧉ Enregistrer une copie</button>
     <button data-m="rename">✏ Renommer ce voyage</button>
+    ${trip.local ? '<button data-m="delete">🗑 Supprimer ce voyage</button>' : ''}
     ${others.length ? '<div class="sep">Ouvrir :</div>' + others.map(t => `<button data-open="${t.id}">${t.local ? '📱' : '🔄'} ${esc(t.name)}</button>`).join('') : ''}
     <div class="sep"></div><button data-m="manage">⚙ Gérer mes voyages</button>`;
 }
@@ -2685,6 +2698,7 @@ $('tripMenuBox').onclick = e => {
   else if (m === 'new') newTripFlow();
   else if (m === 'copy') copyTripFlow();
   else if (m === 'rename') renameTripFlow();
+  else if (m === 'delete') deleteTripFlow();
   else if (m === 'manage') $('tripTitle').onclick();
 };
 document.addEventListener('click', e => { if ($('tripMenu').open && !$('tripMenu').contains(e.target)) $('tripMenu').open = false; });
