@@ -183,6 +183,10 @@ async function orsWithSnap(a, b, opts) {
 
 // Calcule les tronçons absents du cache, un à la fois (le serveur OSRM public demande ~1 requête/s).
 // onLeg(i, leg) est appelé pour chaque tronçon i (de steps[i] à steps[i+1]).
+// v1.77 : dernier refus d'ORS (clé invalide, quota…) ; main.js l'affiche puis le remet à ''
+export let lastOrsError = '';
+export const clearOrsError = () => { lastOrsError = ''; };
+
 // isStale() permet d'abandonner si l'itinéraire a changé entre-temps.
 export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
   const p = providerOf(opts);
@@ -190,12 +194,22 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
   // Calcule et met en cache un tronçon routier a → b ; false s'il était déjà en cache
   async function road(a, b, o) {
     const k = keyFor(a, b, o), p = providerOf(o);
-    if (cache[k]) return false;
-    let res = p === 'ors' ? await orsWithSnap(a, b, o) : await osrm(a, b);
+    // v1.77 : un tracé de secours (OSRM après un refus d'ORS) est recalculé avec ORS après une heure
+    if (cache[k] && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
+    let res, fb = 0;
+    if (p === 'ors') {
+      try { res = await orsWithSnap(a, b, o); }
+      catch (e) {
+        // v1.77 : clé refusée, quota dépassé, serveur ORS en panne… → tracé OSRM plutôt que des pointillés
+        if (e.unroutable) throw e;
+        lastOrsError = e.message || String(e);
+        res = { ...(await osrm(a, b)), provider: 'osrm' }; fb = Date.now();
+      }
+    } else res = await osrm(a, b);
     // Tracé ORS qui n'arrive pas à l'étape : refaire avec OSRM
     if (!endsOk(decodePolyline(res.poly), a, b) && p === 'ors') res = { ...(await osrm(a, b)), provider: 'osrm' };
     if (!endsOk(decodePolyline(res.poly), a, b)) throw new Error('Tracé qui n’arrive pas à l’étape');
-    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p };
+    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, ...(fb ? { fb } : {}) };
     persist();
     return true;
   }

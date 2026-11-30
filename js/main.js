@@ -1,7 +1,13 @@
 /* global L */
 import { YELLOWSTONE_BY, PHASE2, FUEL, TYPE_LABEL, DEFAULT_VEHICLE } from './data.js';
+<<<<<<< Updated upstream
 import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile, listTrips, openTrip, addTrip, renameTrip, deleteTrip, deleteActiveTrip } from './store.js';
 import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, providerOf, testOrs, clearRouteCache, PROVIDER_LABEL, nearestRoad } from './routing.js';
+=======
+import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile } from './store.js';
+import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, providerOf, testOrs, clearRouteCache, PROVIDER_LABEL, nearestRoad, clearOrsError } from './routing.js';
+import * as routing from './routing.js';
+>>>>>>> Stashed changes
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
 import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
 import { initSync, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, syncNow } from './sync.js';
@@ -320,7 +326,7 @@ function queueRenderLines() {
 }
 
 // ---------- Calcul des tronçons ----------
-let routeGen = 0, routeErrors = 0;
+let routeGen = 0, routeErrors = 0, orsWarned = false;
 function recompute() {
   const gen = ++routeGen;
   routeErrors = 0;
@@ -334,6 +340,13 @@ function recompute() {
   }).then(() => {
     // Tronçons refusés (limite de débit, réseau) : nouvel essai une minute plus tard
     if (routeErrors && gen === routeGen) setTimeout(() => { if (gen === routeGen) recompute(); }, 65000);
+    // v1.77 : ORS a refusé (clé, quota…) : tracé OSRM de secours, on le dit une fois par ouverture
+    if (routing.lastOrsError && !orsWarned) {
+      orsWarned = true;
+      const why = /fetch|network/i.test(routing.lastOrsError) ? 'clé invalide ou pas de réseau' : routing.lastOrsError.slice(0, 80);
+      undoToast(`Clé ORS refusée (${why}) : route tracée sans le gabarit VR. Vérifiez la clé dans ⚙ Paramètres.`, false);
+    }
+    clearOrsError();
   });
 }
 
