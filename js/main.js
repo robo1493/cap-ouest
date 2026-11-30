@@ -2624,22 +2624,69 @@ async function placeFromText(q) {
   const city = a.city || a.town || a.village || a.hamlet || a.municipality || x.display_name.split(',')[0];
   return { name: city + (code ? ', ' + code : ''), lat: +x.lat, lng: +x.lon };
 }
-async function newTripFlow() {
-  const n = prompt('Nom du nouveau voyage (ex. Essais Montréal) :', 'Essais')?.trim();
-  if (!n) return;
-  const from = prompt('Ville de départ (ou adresse, ou GPS) :', 'Montréal')?.trim();
-  if (!from) return;
-  const to = prompt('Destination (ville, adresse ou GPS) :', '')?.trim();
-  if (!to) return;
-  $('tripsMsg').textContent = 'Recherche des villes…';
+// Nouveau voyage : fenêtre avec le nom, le départ et la destination ; chaque endroit se tape
+// (ville, adresse, GPS) ou se touche sur la carte (« 📍 Sur la carte », nom trouvé par OpenStreetMap)
+const ntPick = { from: null, to: null };
+let picking = null, pickMark = null;
+async function placeFromLatLng(lat, lng) {
+  try {
+    const u = 'https://nominatim.openstreetmap.org/reverse?' + new URLSearchParams({ lat, lon: lng, format: 'jsonv2', zoom: 12, addressdetails: 1, 'accept-language': 'fr' });
+    const a = (await fetch(u).then(r => r.json())).address || {}, code = (a['ISO3166-2-lvl4'] || '').split('-')[1];
+    const city = a.city || a.town || a.village || a.hamlet || a.municipality || a.county;
+    if (city) return { name: city + (code ? ', ' + code : ''), lat, lng };
+  } catch {}
+  return { name: `Point ${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
+}
+function newTripFlow() {
+  ntPick.from = ntPick.to = null;
+  $('ntName').value = 'Essais'; $('ntFrom').value = 'Montréal'; $('ntTo').value = '';
+  $('ntFromOk').textContent = $('ntToOk').textContent = $('ntMsg').textContent = '';
+  $('ntDlg').showModal();
+  $('ntTo').focus();
+}
+['from', 'to'].forEach(k => {
+  const K = k === 'from' ? 'From' : 'To';
+  $('nt' + K).oninput = () => { ntPick[k] = null; $('nt' + K + 'Ok').textContent = ''; };
+  $('nt' + K + 'Map').onclick = () => {
+    picking = k;
+    $('ntDlg').close();
+    openView('map');
+    $('pickHintTxt').textContent = `Touchez la carte pour placer ${k === 'from' ? 'le départ' : 'la destination'}`;
+    $('pickHint').classList.add('on');
+    $('map').classList.add('adding');
+  };
+});
+const pickEnd = () => { picking = null; $('pickHint').classList.remove('on'); $('map').classList.remove('adding'); };
+$('pickCancel').onclick = e => { e.stopPropagation(); pickEnd(); $('ntDlg').showModal(); };
+map.on('click', async e => {
+  if (!picking) return;
+  const k = picking, K = k === 'from' ? 'From' : 'To';
+  pickEnd();
+  if (pickMark) map.removeLayer(pickMark);
+  pickMark = L.circleMarker(e.latlng, { radius: 12, color: '#e53935', weight: 3, fill: false, interactive: false }).addTo(map);
+  $('nt' + K + 'Ok').textContent = 'Recherche du nom de l’endroit…';
+  $('ntDlg').showModal();
+  const pl = await placeFromLatLng(e.latlng.lat, e.latlng.lng);
+  ntPick[k] = pl;
+  $('nt' + K).value = pl.name;
+  $('nt' + K + 'Ok').textContent = '✔ Placé sur la carte';
+  if (pickMark) { map.removeLayer(pickMark); pickMark = null; }
+});
+$('ntCancel').onclick = () => $('ntDlg').close();
+$('ntGo').onclick = async () => {
+  const n = $('ntName').value.trim(), from = $('ntFrom').value.trim(), to = $('ntTo').value.trim(), msg = $('ntMsg');
+  if (!n) { msg.textContent = 'Donnez un nom au voyage.'; return; }
+  if (!from || !to) { msg.textContent = 'Indiquez le départ et la destination (tapez un endroit ou touchez « 📍 Sur la carte »).'; return; }
+  msg.textContent = 'Recherche des endroits…';
   let a, b;
-  try { [a, b] = await Promise.all([placeFromText(from), placeFromText(to)]); }
-  catch { alert('Recherche des villes impossible (Internet ?). Réessayez.'); $('tripsMsg').textContent = ''; return; }
-  if (!a || !b) { alert(`Ville introuvable : « ${!a ? from : to} ». Essayez avec la province ou l’État (ex. « Joliette, QC »).`); $('tripsMsg').textContent = ''; return; }
+  try { [a, b] = await Promise.all([ntPick.from || placeFromText(from), ntPick.to || placeFromText(to)]); }
+  catch { msg.textContent = 'Recherche impossible (Internet ?). Réessayez, ou touchez « 📍 Sur la carte ».'; return; }
+  if (!a || !b) { msg.textContent = `Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».`; return; }
+  $('ntDlg').close();
   const id = addTrip('blank', n, [a, b]);
   layersFor(id, { clean: true });
   tripsReload(`Création de « ${n} » : ${a.name} → ${b.name}…`);
-}
+};
 function copyTripFlow() {
   const n = prompt('Nom de la copie :', 'Copie de ' + trip.name)?.trim();
   if (!n) return;

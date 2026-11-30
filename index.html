@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v1.81</small></div>
+  <div class="logo">CapRoute RV <small>v1.82</small></div>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
     <button data-t="map" class="on">🗺 Carte</button>
@@ -104,6 +104,7 @@
   <!-- ============ CARTE (ancre) ============ -->
   <div class="mapwrap">
     <div id="map"></div>
+    <div class="hint" id="pickHint"><div class="hint-top"><span id="pickHintTxt">Touchez la carte</span><button class="btn sm" id="pickCancel">✕ Annuler</button></div></div>
     <div class="hint" id="hint"><div class="hint-top"><span>Touchez la carte pour placer la nouvelle étape <small>(astuce : clic droit ou appui long sur la carte)</small></span><button class="btn sm" id="hintCancel">✕ Annuler</button></div>
       <div class="hint-gps">ou position GPS : <input id="hintGps" placeholder="48.4284, -123.3656" autocomplete="off"><button class="btn sm" id="hintGo">Placer</button></div></div>
     <button class="btn back-view" id="backView" hidden>← Retour à la vue normale</button>
@@ -233,6 +234,22 @@
     </div>
     <div class="scroll" style="margin-top: 6px;"><div class="days" id="days"></div></div>
   </div>
+
+  <!-- ============ 🗺 NOUVEAU VOYAGE (fenêtre) ============ -->
+  <dialog id="ntDlg" class="ntDlg">
+    <h2 style="margin-top:0">🗺 Nouveau voyage</h2>
+    <label class="lbl" for="ntName">Nom du voyage</label>
+    <input id="ntName" class="inp" placeholder="ex. Essais Montréal">
+    <label class="lbl" for="ntFrom">Départ</label>
+    <div class="row"><input id="ntFrom" class="inp" placeholder="Ville, adresse ou GPS" autocomplete="off"><button class="btn sm" id="ntFromMap" type="button">📍 Sur la carte</button></div>
+    <div class="src" id="ntFromOk"></div>
+    <label class="lbl" for="ntTo">Destination</label>
+    <div class="row"><input id="ntTo" class="inp" placeholder="Ville, adresse ou GPS" autocomplete="off"><button class="btn sm" id="ntToMap" type="button">📍 Sur la carte</button></div>
+    <div class="src" id="ntToOk"></div>
+    <div class="src">Tapez un endroit, ou touchez « 📍 Sur la carte » puis l’endroit voulu.</div>
+    <div class="src" id="ntMsg" style="color:var(--warn)"></div>
+    <div class="row mt"><button class="btn pri" id="ntGo" type="button">Créer le voyage</button><button class="btn" id="ntCancel" type="button">Annuler</button></div>
+  </dialog>
 
   <!-- ============ TIROIR / PAGES ============ -->
   <div class="drawer" id="drawer">
