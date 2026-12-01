@@ -141,3 +141,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v1.88 : menu des voyages déplacé à gauche (après le logo), bouton encadré « 🗺 Gestion des voyages ▾ » (.tripMgr) ; la boîte s’ouvre vers la droite si le bouton est dans la moitié gauche.
 
 - v1.89 : l’arrivée ★ peut être supprimée (fiche « 🗑 Supprimer l’arrivée » ou clic droit) s’il reste au moins 3 étapes ; l’arrêt précédent devient l’arrivée (type 'dest', nights 0). Helper `canDel(s)` dans main.js.
+- v1.90 : guide — note sur la fenêtre Chrome « Enregistrer le mot de passe ? » (clé ORS en type=password) : cliquer Jamais.
