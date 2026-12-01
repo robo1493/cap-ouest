@@ -372,7 +372,8 @@ function renderStatus() {
     ? `⛽ Stations… ${sp.done}/${sp.total} tronçons${stationErrors ? ` · ${stationErrors} en erreur` : ''}`
     : `⛽ ${stations.filter(s => s.level).length} stations diesel · ${easy} faciles`;
   const cp = clearanceProgress(legs), danger = clearances.filter(c => c.danger).length;
-  $('hudClear').textContent = cp.done < cp.total
+  $('hudClear').textContent = !settings.vehicle.heightM ? '⚠ Passages bas : inscrire la hauteur (⚙ Paramètres)'
+    : cp.done < cp.total
     ? `⚠ Passages bas… ${cp.done}/${cp.total}${clearErrors ? ` · ${clearErrors} en erreur` : ''}`
     : `⚠ ${clearances.length} passage(s) bas${danger ? ` · ${danger} trop bas` : ''}`;
   $('hudClear').className = 'chip' + (danger ? ' x' : '');
@@ -823,13 +824,20 @@ function resvInfo(i) {
   const s = trip.steps[i], a = arrival(i);
   return { s, arr: toIso(a), dep: toIso(addDays(a, s.nights)), nights: s.nights };
 }
+// v1.98 : résumé des paramètres du RV / VR (les champs vides sont omis)
+function resvLine(p) {
+  const eq = RESV_EQUIP[p.equip]?.[0] || '', amps = RESV_AMPS[p.amps]?.[0] || '';
+  const parts = [[eq, p.trailerFt ? p.trailerFt + ' pi' : '', p.totalFt ? `(total ${p.totalFt} pi)` : ''].filter(Boolean).join(' '), amps,
+    p.adults ? `${p.adults} adulte${p.adults > 1 ? 's' : ''}` : '', p.pets ? `${p.pets} animal${p.pets > 1 ? 'aux' : ''}` : ''].filter(Boolean);
+  return parts.length ? esc(parts.join(' · ')) : 'Paramètres du RV / VR à remplir';
+}
 function resvHtml(i) {
   const { s, arr, dep, nights } = resvInfo(i), p = settings.resv;
   const sites = resvSites(s, coeAll());
   const eq = RESV_EQUIP[p.equip]?.[0] || '', amps = RESV_AMPS[p.amps]?.[0] || '';
   return `<details class="resv-help"><summary>📅 Réserver cet endroit</summary>
     <div>Du <b>${shortDate(parseIso(arr))}</b> au <b>${shortDate(parseIso(dep))}</b> (${nights} nuit${nights > 1 ? 's' : ''})</div>
-    <div class="src">${esc(eq)} ${p.trailerFt} pi (total ${p.totalFt} pi) · ${esc(amps)} · ${p.adults} adulte${p.adults > 1 ? 's' : ''}${p.pets ? ` · ${p.pets} animal${p.pets > 1 ? 'aux' : ''}` : ''} ·
+    <div class="src">${resvLine(p)} ·
       <a href="#" onclick="openResvSettings(); return false">modifier les paramètres</a></div>
     <button class="btn sm" onclick="resvCopy(${i}, this)">📋 Copier les infos de réservation</button>
     <div class="row">${sites.map(([t, u]) => `<a class="btn sm" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)} ↗</a>`).join('')}</div>
@@ -854,7 +862,7 @@ function resvPlaceHtml(pl) {
     <div>Arrivée <input type="date" id="resvA${k}" style="width:auto" value="${toIso(arrival(near))}">
       Nuits <input type="number" id="resvN${k}" min="1" max="60" style="width:56px" value="${nights}"></div>
     <div class="src">Dates proposées d'après l'étape la plus proche (${esc(st.name.split(',')[0])}).</div>
-    <div class="src">${esc(eq)} ${p.trailerFt} pi (total ${p.totalFt} pi) · ${esc(amps)} · ${p.adults} adulte${p.adults > 1 ? 's' : ''}${p.pets ? ` · ${p.pets} animal${p.pets > 1 ? 'aux' : ''}` : ''} ·
+    <div class="src">${resvLine(p)} ·
       <a href="#" onclick="openResvSettings(); return false">modifier les paramètres</a></div>
     <button class="btn sm" onclick="resvCopyPlace(${k}, this)">📋 Copier les infos de réservation</button>
     <div class="row">${sites.map(([t, u]) => `<a class="btn sm" target="_blank" rel="noopener" href="${esc(u)}">${esc(t)} ↗</a>`).join('')}</div>
@@ -880,7 +888,7 @@ document.querySelectorAll('[data-resv]').forEach(el => {
   if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
   el.onchange = () => {
     const k = el.dataset.resv;
-    settings.resv[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, parseFloat(el.value) || 0) : el.value;
+    settings.resv[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : Math.max(0, parseFloat(el.value) || 0)) : el.value;
     saveSettings();
   };
 });
@@ -3139,9 +3147,13 @@ const FT = 0.3048, IN = 0.0254, LB_PER_T = 2204.62;
 const ftIn = m => { let ft = Math.floor(m / FT + 1e-6), inch = Math.round((m - ft * FT) / IN); if (inch >= 12) { ft++; inch -= 12; } return [ft, inch]; };
 function renderVehicle() {
   const v = settings.vehicle;
-  [['height', v.heightM], ['width', v.widthM]].forEach(([k, m]) => { [$(k + 'Ft').value, $(k + 'In').value] = ftIn(m); });
-  $('lengthFt').value = Math.round(v.lengthM / FT);
-  $('weightLb').value = Math.round(v.weightT * LB_PER_T / 10) * 10;
+  [['height', v.heightM], ['width', v.widthM]].forEach(([k, m]) => { [$(k + 'Ft').value, $(k + 'In').value] = m > 0 ? ftIn(m) : ['', '']; });
+  $('lengthFt').value = v.lengthM > 0 ? Math.round(v.lengthM / FT) : '';
+  $('weightLb').value = v.weightT > 0 ? Math.round(v.weightT * LB_PER_T / 10) * 10 : '';
+  if (!(v.heightM > 0 && v.lengthM > 0 && v.widthM > 0 && v.weightT > 0)) {
+    $('vehMetric').textContent = 'Dimensions à inscrire : seules celles inscrites servent au calcul poids lourd et aux passages bas.';
+    return;
+  }
   $('vehMetric').textContent = `Envoyé au calcul poids lourd : ${v.heightM.toFixed(2).replace('.', ',')} m de haut · ${v.lengthM.toFixed(1).replace('.', ',')} m de long · ${v.widthM.toFixed(2).replace('.', ',')} m de large · ${v.weightT.toFixed(1).replace('.', ',')} t`;
 }
 document.querySelectorAll('[data-veh]').forEach(inp => inp.onchange = () => {
@@ -3150,7 +3162,7 @@ document.querySelectorAll('[data-veh]').forEach(inp => inp.onchange = () => {
     : k === 'widthM' ? n('widthFt') * FT + n('widthIn') * IN
     : k === 'lengthM' ? n('lengthFt') * FT
     : n('weightLb') / LB_PER_T;
-  settings.vehicle[k] = x > 0 ? +x.toFixed(3) : DEFAULT_VEHICLE[k];
+  settings.vehicle[k] = x > 0 ? +x.toFixed(3) : 0;   // v1.98 : champ vidé = dimension non inscrite
   saveSettings(); renderVehicle(); renderClearances();
   if (settings.orsKey) recompute();
 });

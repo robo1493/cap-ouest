@@ -55,22 +55,28 @@ export function resvSites(s, coe) {
 }
 
 const n = (v, one, many) => `${v} ${v > 1 ? many : one}`;
+const has = v => v !== '' && v != null;
+const join = (sep, ...l) => l.filter(Boolean).join(sep);
+// v1.98 : les champs vides (nouvel appareil) sont omis du texte
 export function resvText(s, arrIso, depIso, nights, p) {
-  const eq = RESV_EQUIP[p.equip] || RESV_EQUIP.fifth, a = RESV_AMPS[p.amps] || RESV_AMPS[50], h = RESV_HOOK[p.hookups] || RESV_HOOK.full;
+  const eq = RESV_EQUIP[p.equip], a = RESV_AMPS[p.amps], h = RESV_HOOK[p.hookups];
   const fr = [
     `Endroit : ${s.name}`,
     `Arrivée : ${arrIso} · Départ : ${depIso} (${n(nights, 'nuit', 'nuits')})`,
-    `Équipement : ${eq[0]} ${p.trailerFt} pi (longueur totale avec le camion : ${p.totalFt} pi)`,
-    `Électricité : ${a[0]} · Branchements : ${h[0]}${p.pull ? ' · site traversant (pull-through) de préférence' : ''}`,
-    `Personnes : ${n(p.adults, 'adulte', 'adultes')}${p.kids ? ', ' + n(p.kids, 'enfant', 'enfants') : ''} · Animaux : ${p.pets} · Véhicules : ${p.vehicles} · Extensions : ${p.slides}`,
+    (eq || p.trailerFt || p.totalFt) ? `Équipement : ${join(' ', eq?.[0], p.trailerFt ? p.trailerFt + ' pi' : '', p.totalFt ? `(longueur totale avec le camion : ${p.totalFt} pi)` : '')}` : '',
+    join(' · ', a ? `Électricité : ${a[0]}` : '', h ? `Branchements : ${h[0]}` : '', p.pull ? 'site traversant (pull-through) de préférence' : ''),
+    join(' · ', has(p.adults) ? `Personnes : ${n(p.adults, 'adulte', 'adultes')}${p.kids ? ', ' + n(p.kids, 'enfant', 'enfants') : ''}` : '',
+      has(p.pets) ? `Animaux : ${p.pets}` : '', has(p.vehicles) ? `Véhicules : ${p.vehicles}` : '', has(p.slides) ? `Extensions : ${p.slides}` : ''),
     p.note ? `Note : ${p.note}` : '',
   ];
   const en = [
     `Arrival ${arrIso} · Departure ${depIso} (${nights} night${nights > 1 ? 's' : ''})`,
-    `${eq[1]}, ${p.trailerFt} ft (total length with truck ${p.totalFt} ft) · ${a[1]} · ${h[1]}${p.pull ? ' · pull-through preferred' : ''}`,
-    `${p.adults} adult${p.adults > 1 ? 's' : ''}${p.kids ? `, ${p.kids} child${p.kids > 1 ? 'ren' : ''}` : ''} · ${p.pets} pet${p.pets !== 1 ? 's' : ''} · ${p.vehicles} vehicle${p.vehicles > 1 ? 's' : ''} · ${p.slides} slide-out${p.slides !== 1 ? 's' : ''}`,
+    join(' · ', join(', ', eq?.[1], join(' ', p.trailerFt ? `${p.trailerFt} ft` : '', p.totalFt ? `(total length with truck ${p.totalFt} ft)` : '')), a?.[1], h?.[1], p.pull ? 'pull-through preferred' : ''),
+    join(' · ', has(p.adults) ? `${p.adults} adult${p.adults > 1 ? 's' : ''}${p.kids ? `, ${p.kids} child${p.kids > 1 ? 'ren' : ''}` : ''}` : '',
+      has(p.pets) ? `${p.pets} pet${p.pets !== 1 ? 's' : ''}` : '', has(p.vehicles) ? `${p.vehicles} vehicle${p.vehicles > 1 ? 's' : ''}` : '',
+      has(p.slides) ? `${p.slides} slide-out${p.slides !== 1 ? 's' : ''}` : ''),
   ];
-  return [...fr.filter(Boolean), '', 'In English:', ...en].join('\n');
+  return [...fr.filter(Boolean), '', 'In English:', ...en.filter(Boolean)].join('\n');
 }
 
 // 📅 Ouverture des réservations : combien de temps d'avance chaque système accepte les réservations

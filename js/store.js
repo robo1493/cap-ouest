@@ -59,8 +59,17 @@ function loadTrip() {
   return t;
 }
 
+// v1.98 : nouvel appareil (profil vierge) = gabarit et paramètres du RV / VR vides. Les valeurs d'origine
+// (Ram / Chaparral) restées enregistrées sur un appareil vierge sont aussi vidées.
+const BLANK_VEHICLE = { heightM: 0, lengthM: 0, widthM: 0, weightT: 0 };
+const RESV_BLANK = { equip: '', trailerFt: '', totalFt: '', amps: '', hookups: '', adults: '', kids: '', pets: '', vehicles: '', slides: '', pull: false, note: '' };
+const sameAs = (o, d) => !!o && Object.keys(d).every(k => o[k] === d[k]);
 function loadSettings() {
   const s = read(SETTINGS_KEY) || {};
+  if (profile === 'vierge') {
+    if (!s.vehicle || sameAs(s.vehicle, DEFAULT_VEHICLE)) s.vehicle = { ...BLANK_VEHICLE };
+    if (!s.resv || sameAs(s.resv, RESV_DEFAULT)) s.resv = { ...RESV_BLANK };
+  }
   return {
     orsKey: s.orsKey || '',
     vehicle: { ...DEFAULT_VEHICLE, ...s.vehicle },

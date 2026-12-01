@@ -129,8 +129,10 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
   if (profile === 'driving-hgv') {
     body.options = {
       vehicle_type: 'hgv',
-      profile_params: { restrictions: { height: v.heightM, length: v.lengthM, width: v.widthM, weight: v.weightT } },
     };
+    // v1.98 : seules les dimensions inscrites (> 0) sont envoyées
+    const rs = Object.fromEntries([['height', v.heightM], ['length', v.lengthM], ['width', v.widthM], ['weight', v.weightT]].filter(([, x]) => x > 0));
+    if (Object.keys(rs).length) body.options.profile_params = { restrictions: rs };
   }
   const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
     method: 'POST',
