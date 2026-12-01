@@ -139,3 +139,5 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v1.86 : ORS a déménagé : api.openrouteservice.org fermé le 2026-11-24 (410 Gone, sans CORS → « Failed to fetch ») → api.heigit.org/openrouteservice/v2/directions/… ; même clé. Vraie cause des pointillés et du message « Clé ORS refusée ».
 - v1.87 : placeFromLatLng (nouveau voyage « 📍 Sur la carte ») : Nominatim zoom 18 → nom « numéro rue, ville, XX » ; GPS exact affiché sous le champ. La position était déjà exacte (ntPick), seul le nom était la ville.
 - v1.88 : menu des voyages déplacé à gauche (après le logo), bouton encadré « 🗺 Gestion des voyages ▾ » (.tripMgr) ; la boîte s’ouvre vers la droite si le bouton est dans la moitié gauche.
+
+- v1.89 : l’arrivée ★ peut être supprimée (fiche « 🗑 Supprimer l’arrivée » ou clic droit) s’il reste au moins 3 étapes ; l’arrêt précédent devient l’arrivée (type 'dest', nights 0). Helper `canDel(s)` dans main.js.

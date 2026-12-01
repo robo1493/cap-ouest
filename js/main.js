@@ -39,6 +39,8 @@ await Promise.all([routesReady, stationsReady, poisReady, clearancesReady, histo
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isNight = s => s.type === 'b' || s.type === 'c';
+// v1.89 : l'arrivée ★ peut être supprimée s'il reste un arrêt avant elle (cet arrêt devient l'arrivée)
+const canDel = s => isNight(s) || (s.type === 'dest' && trip.steps.length > 2);
 
 // ---------- Dates : départ + somme des nuits des étapes précédentes ----------
 const parseIso = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -222,6 +224,7 @@ function popupHtml(i) {
       <button class="btn sm" onclick="act('nuit', ${i})">Nuitée →</button>
       ${s.type !== 'start' ? `<button class="btn sm" onclick="openDiscover(${i})">🧭 Découvrir →</button>` : ''}
       ${canType ? `<button class="btn sm" onclick="act('del', ${i})">Supprimer</button>` : ''}
+      ${s.type === 'dest' && canDel(s) ? `<button class="btn sm" onclick="ctxDel('${s.id}')">🗑 Supprimer l’arrivée</button>` : ''}
     </div>
   </div>`;
 }
@@ -246,7 +249,7 @@ function renderMarkers() {
     // v1.76 : clic droit (ou appui long) sur une étape → Déplacer / Supprimer
     m.on('contextmenu', e => {
       L.DomEvent.stop(e);
-      const i = trip.steps.indexOf(s), del = isNight(s);
+      const i = trip.steps.indexOf(s), del = canDel(s);
       L.popup({ minWidth: 200 }).setLatLng(m.getLatLng()).setContent(`<div class="pop">
           <div><b>${esc(s.name)}</b></div>
           <button class="btn sm pri mt" onclick="ctxMove('${s.id}')">✋ Déplacer</button>
@@ -2447,7 +2450,10 @@ window.act = (what, i, v) => {
     const { [k]: _, ...rest } = s.extra || {};
     s.extra = n >= 0 ? { ...rest, [k]: Math.round(n * 100) / 100 } : rest;
   }
-  if (what === 'del') { steps.splice(i, 1); map.closePopup(); geometry = true; }
+  if (what === 'del') {
+    if (s.type === 'dest') { if (steps.length < 3) return; Object.assign(steps[i - 1], { type: 'dest', nights: 0 }); }
+    steps.splice(i, 1); map.closePopup(); geometry = true;
+  }
   if (what === 'up' && steps[i - 1].type !== 'start') { [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; geometry = true; }
   if (what === 'moveAfter' && v !== i && v !== i - 1) {
     steps.splice(i, 1);
@@ -2526,8 +2532,10 @@ window.ctxMove = id => {
 window.ctxDel = id => {
   map.closePopup();
   const i = trip.steps.findIndex(x => x.id === id), s = trip.steps[i];
-  if (!s || !isNight(s)) return;
-  if (!confirm(`Supprimer « ${s.name} » ?`)) return;
+  if (!s || !canDel(s)) return;
+  const prev = trip.steps[i - 1];
+  if (!confirm(s.type === 'dest' ? `Supprimer l’arrivée « ${s.name} » ?
+« ${prev.name} » deviendra la nouvelle arrivée.` : `Supprimer « ${s.name} » ?`)) return;
   act('del', i);
   undoToast(`Étape « ${s.name.split(',')[0]} » supprimée`);
 };
