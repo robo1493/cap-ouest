@@ -145,3 +145,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v1.91 : ⚙ Paramètres en sections déroulantes (`initParamSections` enveloppe chaque .box dans details.pSec ; état retenu dans localStorage `capouest.paramsOpen.v1` ; boutons Tout ouvrir / Tout fermer ; `openParam(id)` ouvre une section avant d’y défiler).
 - v1.92 : section « 📅 Paramètres de réservation » renommée « 🚐 Paramètres du RV / VR » (index.html, guide.html).
 - v1.93 : section « 🔔 Alertes » renommée « 🔔 Alertes météo ».
+- v1.94 : section « 💾 Données » renommée « 💾 Données (export / import) ».
