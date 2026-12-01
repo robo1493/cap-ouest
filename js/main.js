@@ -873,7 +873,7 @@ window.copyTxt = async btn => {
   try { await navigator.clipboard.writeText(txt); btn.textContent = '✔ Copié'; setTimeout(() => { btn.textContent = label; }, 1500); }
   catch { prompt('Copiez ce texte :', txt); }
 };
-window.openResvSettings = () => { openView('params'); setTimeout(() => $('resvBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
+window.openResvSettings = () => { openView('params'); openParam('resvBox'); setTimeout(() => $('resvBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
 // ⚙ Paramètres : chaque champ data-resv modifie settings.resv
 document.querySelectorAll('[data-resv]').forEach(el => {
   const v = settings.resv[el.dataset.resv];
@@ -2777,7 +2777,7 @@ $('tripMenuBox').onclick = e => {
   else if (m === 'manage') $('tripTitle').onclick();
 };
 document.addEventListener('click', e => { if ($('tripMenu').open && !$('tripMenu').contains(e.target)) $('tripMenu').open = false; });
-$('tripTitle').onclick = () => { openView('params', true); renderTrips(); setTimeout(() => $('tripsBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
+$('tripTitle').onclick = () => { openView('params', true); openParam('tripsBox'); renderTrips(); setTimeout(() => $('tripsBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 renderTrips();
 
 $('resetBtn').onclick = () => {
@@ -3799,3 +3799,33 @@ $('orgNights').onclick = proposeNights;
 
 // v1.63 : fin du démarrage, on retire l'écran de chargement
 { const s = document.getElementById('splash'); if (s) { s.classList.add('gone'); setTimeout(() => s.remove(), 400); } }
+
+// v1.91 : Paramètres en sections déroulantes (titre = menu ; état ouvert retenu sur l'appareil)
+const PARAM_KEY = 'capouest.paramsOpen.v1';
+const paramOpen = (() => { try { return JSON.parse(localStorage.getItem(PARAM_KEY)) || {}; } catch { return {}; } })();
+const paramSave = () => { try { localStorage.setItem(PARAM_KEY, JSON.stringify(paramOpen)); } catch {} };
+function initParamSections() {
+  const grid = document.querySelector('#params > .grid');
+  if (!grid) return;
+  const boxes = [...grid.children].filter(b => b.classList.contains('box'));
+  boxes.forEach((box, n) => {
+    const h = box.querySelector(':scope > h2'); if (!h) return;
+    const key = box.id || h.textContent.trim();
+    const d = document.createElement('details'), s = document.createElement('summary');
+    d.className = 'pSec'; s.appendChild(h);
+    d.appendChild(s);
+    while (box.firstChild) d.appendChild(box.firstChild);
+    box.appendChild(d); box.classList.add('pBox');
+    d.open = !!paramOpen[key];
+    d.ontoggle = () => { paramOpen[key] = d.open; paramSave(); };
+  });
+  const bar = document.createElement('div');
+  bar.className = 'pBar';
+  bar.innerHTML = '<button class="btn sm" id="pAllOpen">▾ Tout ouvrir</button> <button class="btn sm" id="pAllClose">▸ Tout fermer</button>';
+  grid.before(bar);
+  const all = v => grid.querySelectorAll('details.pSec').forEach(d => { d.open = v; });
+  $('pAllOpen').onclick = () => all(true);
+  $('pAllClose').onclick = () => all(false);
+}
+window.openParam = id => { const d = $(id)?.querySelector('details.pSec'); if (d) d.open = true; };
+initParamSections();
