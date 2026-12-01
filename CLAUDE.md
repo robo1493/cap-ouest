@@ -147,3 +147,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v1.93 : section « 🔔 Alertes » renommée « 🔔 Alertes météo ».
 - v1.94 : section « 💾 Données » renommée « 💾 Données (export / import) ».
 - v1.95 : section « 📲 Application sur la tablette » renommée « 📲 Installer l’application (mode tablette sur PC) » + texte d’intro plein écran.
+- v1.96 : 🧰 Équipement aussi en sections déroulantes : `initSections(sectionId)` remplace initParamSections (clé `sectionId:titre`, repli sur l’ancienne clé), barre Tout ouvrir / Tout fermer par section.

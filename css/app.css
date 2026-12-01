@@ -388,7 +388,8 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .stage.drafting .leaflet-popup-pane, .stage.drafting .leaflet-tooltip-pane { display: none; }
 
 /* v1.91 : Paramètres en sections déroulantes */
-#params .grid { align-items: start; }
+#params .grid, #equip .grid { align-items: start; }
+details.pSec > summary .row.between { flex: 1; }
 .pBar { margin: 0 0 8px; display: flex; gap: 6px; }
 details.pSec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
 details.pSec > summary::-webkit-details-marker { display: none; }

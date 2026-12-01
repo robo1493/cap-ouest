@@ -3804,28 +3804,31 @@ $('orgNights').onclick = proposeNights;
 const PARAM_KEY = 'capouest.paramsOpen.v1';
 const paramOpen = (() => { try { return JSON.parse(localStorage.getItem(PARAM_KEY)) || {}; } catch { return {}; } })();
 const paramSave = () => { try { localStorage.setItem(PARAM_KEY, JSON.stringify(paramOpen)); } catch {} };
-function initParamSections() {
-  const grid = document.querySelector('#params > .grid');
-  if (!grid) return;
-  const boxes = [...grid.children].filter(b => b.classList.contains('box'));
-  boxes.forEach((box, n) => {
-    const h = box.querySelector(':scope > h2'); if (!h) return;
-    const key = box.id || h.textContent.trim();
+// v1.96 : même menu pour ⚙ Paramètres et 🧰 Équipement (sectionId = id de la <section>)
+function initSections(sectionId) {
+  const sec = $(sectionId); if (!sec) return;
+  const grids = [...sec.querySelectorAll(':scope > .grid')];
+  if (!grids.length) return;
+  grids.forEach(grid => [...grid.children].filter(b => b.classList.contains('box')).forEach(box => {
+    const head = box.querySelector(':scope > h2') || [...box.children].find(c => c.querySelector(':scope > h2'));
+    if (!head) return;
+    const key = sectionId + ':' + (box.id || head.textContent.trim());
     const d = document.createElement('details'), s = document.createElement('summary');
-    d.className = 'pSec'; s.appendChild(h);
+    d.className = 'pSec'; s.appendChild(head);
     d.appendChild(s);
     while (box.firstChild) d.appendChild(box.firstChild);
     box.appendChild(d); box.classList.add('pBox');
-    d.open = !!paramOpen[key];
+    d.open = !!(paramOpen[key] ?? paramOpen[box.id || head.textContent.trim()]);
     d.ontoggle = () => { paramOpen[key] = d.open; paramSave(); };
-  });
+  }));
   const bar = document.createElement('div');
   bar.className = 'pBar';
-  bar.innerHTML = '<button class="btn sm" id="pAllOpen">▾ Tout ouvrir</button> <button class="btn sm" id="pAllClose">▸ Tout fermer</button>';
-  grid.before(bar);
-  const all = v => grid.querySelectorAll('details.pSec').forEach(d => { d.open = v; });
-  $('pAllOpen').onclick = () => all(true);
-  $('pAllClose').onclick = () => all(false);
+  bar.innerHTML = '<button class="btn sm">▾ Tout ouvrir</button> <button class="btn sm">▸ Tout fermer</button>';
+  grids[0].before(bar);
+  const all = v => sec.querySelectorAll('details.pSec').forEach(d => { d.open = v; });
+  bar.children[0].onclick = () => all(true);
+  bar.children[1].onclick = () => all(false);
 }
 window.openParam = id => { const d = $(id)?.querySelector('details.pSec'); if (d) d.open = true; };
-initParamSections();
+initSections('params');
+initSections('equip');
