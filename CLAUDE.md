@@ -146,3 +146,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v1.92 : section « 📅 Paramètres de réservation » renommée « 🚐 Paramètres du RV / VR » (index.html, guide.html).
 - v1.93 : section « 🔔 Alertes » renommée « 🔔 Alertes météo ».
 - v1.94 : section « 💾 Données » renommée « 💾 Données (export / import) ».
+- v1.95 : section « 📲 Application sur la tablette » renommée « 📲 Installer l’application (mode tablette sur PC) » + texte d’intro plein écran.
