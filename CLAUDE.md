@@ -143,3 +143,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v1.89 : l’arrivée ★ peut être supprimée (fiche « 🗑 Supprimer l’arrivée » ou clic droit) s’il reste au moins 3 étapes ; l’arrêt précédent devient l’arrivée (type 'dest', nights 0). Helper `canDel(s)` dans main.js.
 - v1.90 : guide — note sur la fenêtre Chrome « Enregistrer le mot de passe ? » (clé ORS en type=password) : cliquer Jamais.
 - v1.91 : ⚙ Paramètres en sections déroulantes (`initParamSections` enveloppe chaque .box dans details.pSec ; état retenu dans localStorage `capouest.paramsOpen.v1` ; boutons Tout ouvrir / Tout fermer ; `openParam(id)` ouvre une section avant d’y défiler).
+- v1.92 : section « 📅 Paramètres de réservation » renommée « 🚐 Paramètres du RV / VR » (index.html, guide.html).
