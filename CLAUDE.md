@@ -163,3 +163,5 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.09 : nouveau compte = Supabase envoie un LIEN (« Confirm your email address », modèle non modifiable sans SMTP perso), pas de code : messages et guide disent d’ouvrir le lien dans le même navigateur (copier l’adresse du lien).
 
 - v2.10 : retour du lien de confirmation Supabase — main.js lit `#error_code`/`#access_token`/`?code` AVANT initSync, ouvre ☁ Mon compte et affiche « lien expiré » ou « courriel confirmé ». (Cas réel : ocebl45 resté « Waiting for verification ».)
+
+- v2.11 : Mon compte sans code à 6 chiffres (Supabase sans SMTP n’envoie que des liens) : bouton « Créer mon compte », bouton « 🔑 Mot de passe oublié ? » (lien Sign in), au retour du lien on ouvre 🔑 mot de passe.

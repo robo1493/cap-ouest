@@ -3406,17 +3406,14 @@ async function sendCode() {
   $('syncMsg').textContent = 'Envoi…';
   try {
     await signIn(email);
-    $('syncCodeRow').hidden = false;
-    $('syncCode').focus();
-    $('syncMsg').textContent = acctMode === 'new'
-      ? `✔ Courriel envoyé à ${email} (vérifiez aussi les indésirables). Nouveau compte : ouvrez le lien « Confirm email address » dans CE navigateur (clic droit › Copier l’adresse du lien, puis collez-la dans la barre d’adresse). Si le courriel contient plutôt un code à 6 chiffres, tapez-le ci-dessous.`
-      : `✔ Code envoyé à ${email} (vérifiez aussi les indésirables). Il est valide une heure. Si vous recevez plutôt un lien, ouvrez-le dans ce navigateur.`;
+    // v2.11 : sans SMTP perso, Supabase envoie un lien (pas de code) ; au retour, l'appli ouvre « mot de passe »
+    $('syncMsg').textContent = `✔ Courriel envoyé à ${email} (regardez aussi dans les indésirables). Ouvrez le courriel « Supabase Auth » et cliquez « Sign in » : CapRoute RV s’ouvrira, connecté. Vous pourrez alors choisir votre mot de passe.`;
   } catch (e) {
     $('syncMsg').textContent = /rate|limit/i.test(e.message) ? '✖ Trop de courriels envoyés. Réessayez dans une heure.' : `✖ ${e.message}`;
   }
 }
 $('syncSignIn').onclick = sendCode;
-$('acctForgot').onclick = e => { e.preventDefault(); sendCode(); };
+$('acctForgot').onclick = e => { e.preventDefault(); if (!$('syncEmail').value.trim()) { $('syncMsg').textContent = 'Entrez d’abord votre courriel ci-dessus.'; $('syncEmail').focus(); return; } sendCode(); };
 $('syncVerify').onclick = async () => {
   const email = $('syncEmail').value.trim();
   const code = $('syncCode').value.replace(/\D/g, '');
@@ -3563,7 +3560,7 @@ initSync();
 if (authBack) {
   if (authBack.err) history.replaceState(null, '', location.pathname);
   const showAcct = msg => {
-    try { openView('params'); openParam('syncBox'); } catch {}
+    try { openView('params'); openParam('syncBox'); if (!authBack.err) $('acctPassBox').open = true; } catch {}
     $('syncMsg').textContent = msg;
     setTimeout(() => $('syncBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
   };
@@ -3571,7 +3568,7 @@ if (authBack) {
     ? (/expired/i.test(authBack.err + authBack.desc)
         ? '✖ Ce lien de confirmation a expiré ou a déjà servi. Votre compte existe peut-être déjà : choisissez « J’ai déjà un compte » et demandez un nouveau courriel (code ou lien), puis utilisez-le sans tarder.'
         : `✖ Lien refusé : ${authBack.desc || authBack.err}. Choisissez « J’ai déjà un compte » et demandez un code par courriel.`)
-    : '✔ Courriel confirmé, vous êtes connecté. Choisissez maintenant votre mot de passe ci-dessus : il servira sur vos autres appareils.'), 1200);
+    : '✔ Vous êtes connecté. Choisissez maintenant votre mot de passe ci-dessus (🔑) : il servira pour vous reconnecter, ici et sur vos autres appareils.'), 1200);
 }
 // La carte n'a sa taille réelle qu'après la mise en page (et parfois plus tard si l'onglet est caché) :
 // on suit sa taille et on cadre le trajet dès qu'elle est connue.
