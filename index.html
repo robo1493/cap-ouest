@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.13</small></div>
+  <div class="logo">CapRoute RV <small>v2.14</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -576,47 +576,42 @@
     </section>
 
     <section id="equip" data-title="Équipement">
-      <div class="box real" id="rigBlank" hidden>
-        <h2>🚐 Votre équipement</h2>
-        <div class="note">Inscrivez les dimensions de votre ensemble (hauteur, longueur, poids) dans ⚙ Paramètres : elles servent au calcul de trajet et aux réservations.</div>
-      </div>
+      <div class="box real" id="rigBlank" hidden></div>
+      <div class="src" style="margin:0 0 8px">Inscrivez votre équipement (gardé sur cet appareil seulement). Les dimensions qui servent au calcul du trajet se règlent dans ⚙ Paramètres › Gabarit pour le calcul poids lourd.</div>
       <div class="grid auto" id="rigMine">
         <div class="box real">
           <h2>🛻 Camion</h2>
-          <div class="field"><span>Modèle</span><b>Ram 3500 2023</b></div>
-          <div class="field"><span>Moteur</span><b>Cummins 6.7 L diesel</b></div>
-          <div class="field"><span>Roues arrière</span><b>Simples (SRW)</b></div>
-          <div class="field"><span>Réservoir</span><b>189 L</b></div>
-          <div class="field"><span>Charge utile</span><i>__ lb (étiquette portière)</i></div>
-          <div class="note">En roues simples, la charge utile est souvent le facteur limitant : pivot chargé ~2 300–2 600 lb + passagers + équipement.</div>
+          <div class="field"><span>Modèle</span><input class="inp eq" data-eq="truckModel" placeholder="ex. Ford F-350 2022"></div>
+          <div class="field"><span>Moteur</span><input class="inp eq" data-eq="truckEngine" placeholder="ex. 6.7 L diesel"></div>
+          <div class="field"><span>Roues arrière</span><input class="inp eq" data-eq="truckWheels" placeholder="simples / doubles"></div>
+          <div class="field"><span>Réservoir</span><input class="inp eq" data-eq="truckTank" placeholder="ex. 180 L"></div>
+          <div class="field"><span>Charge utile</span><input class="inp eq" data-eq="truckPayload" placeholder="étiquette portière"></div>
+          <div class="note">En roues simples, la charge utile est souvent le facteur limitant : pivot chargé + passagers + équipement.</div>
         </div>
         <div class="box real">
           <h2>🏕 Caravane à sellette / Roulotte</h2>
-          <div class="field"><span>Modèle</span><b>Coachmen Chaparral 298RLS 2019</b></div>
-          <div class="field"><span>Longueur</span><b>~34'–35'</b></div>
-          <div class="field"><span>Hauteur</span><b>12' 4"</b></div>
-          <div class="field"><span>Poids sec / GVWR</span><b>~9 575 / 12 000 lb</b></div>
-          <div class="field"><span>Poids au pivot (sec)</span><b>~1 935 lb</b></div>
-          <div class="field"><span>Eau propre</span><b>48 gal · 182 L</b></div>
-          <div class="field"><span>Eaux grises</span><b>90 gal · 341 L</b></div>
-          <div class="field"><span>Eaux noires</span><b>45 gal · 170 L</b></div>
-          <div class="src">Specs des fiches concessionnaires 298RLS — à valider sur l'étiquette de la roulotte.</div>
+          <div class="field"><span>Modèle</span><input class="inp eq" data-eq="rvModel" placeholder="marque, modèle, année"></div>
+          <div class="field"><span>Longueur</span><input class="inp eq" data-eq="rvLength" placeholder="ex. 34'"></div>
+          <div class="field"><span>Hauteur</span><input class="inp eq" data-eq="rvHeight" placeholder="ex. 12' 6&quot;"></div>
+          <div class="field"><span>Poids sec / GVWR</span><input class="inp eq" data-eq="rvWeight" placeholder="ex. 9 500 / 12 000 lb"></div>
+          <div class="field"><span>Poids au pivot (sec)</span><input class="inp eq" data-eq="rvPin" placeholder="ex. 1 900 lb"></div>
+          <div class="field"><span>Eau propre</span><input class="inp eq" data-eq="rvFresh" placeholder="ex. 48 gal"></div>
+          <div class="field"><span>Eaux grises</span><input class="inp eq" data-eq="rvGrey" placeholder="ex. 60 gal"></div>
+          <div class="field"><span>Eaux noires</span><input class="inp eq" data-eq="rvBlack" placeholder="ex. 40 gal"></div>
         </div>
         <div class="box real">
           <h2>⚡ Énergie</h2>
-          <div class="field"><span>Batteries</span><b>2 × 300 Ah lithium</b></div>
-          <div class="field"><span>Capacité</span><b>600 Ah · ~7,2 kWh</b></div>
-          <div class="field"><span>Onduleur-chargeur</span><b>Victron MultiPlus 12 V / 120 V · 70 A</b></div>
-          <div class="field"><span>Génératrice</span><b>30 A</b></div>
-          <div class="field"><span>Solaire</span><b>Aucun</b></div>
-          <div class="field"><span>Recharge 20 % → 100 %</span><i>~7 h de génératrice</i></div>
+          <div class="field"><span>Batteries</span><input class="inp eq" data-eq="batteries" placeholder="ex. 2 × 100 Ah lithium"></div>
+          <div class="field"><span>Onduleur-chargeur</span><input class="inp eq" data-eq="inverter" placeholder="ex. 2000 W"></div>
+          <div class="field"><span>Génératrice</span><input class="inp eq" data-eq="generator" placeholder="ex. 3 500 W"></div>
+          <div class="field"><span>Solaire</span><input class="inp eq" data-eq="solar" placeholder="ex. 400 W ou aucun"></div>
         </div>
         <div class="box real">
           <h2>📏 Ensemble</h2>
-          <div class="field"><span>Longueur totale</span><i>~55'</i></div>
-          <div class="field"><span>Hauteur max</span><b>12' 4"</b></div>
-          <div class="field"><span>Poids combiné</span><i>à peser (CAT scale)</i></div>
-          <div class="note">Ces valeurs sont envoyées au calcul de trajet poids lourd (⚙ Paramètres).</div>
+          <div class="field"><span>Longueur totale</span><input class="inp eq" data-eq="totLength" placeholder="ex. 55'"></div>
+          <div class="field"><span>Hauteur max</span><input class="inp eq" data-eq="totHeight" placeholder="ex. 12' 6&quot;"></div>
+          <div class="field"><span>Poids combiné</span><input class="inp eq" data-eq="totWeight" placeholder="à peser (CAT scale)"></div>
+          <div class="note">Pour le calcul du trajet, inscrivez aussi hauteur, longueur et poids dans ⚙ Paramètres › Gabarit.</div>
         </div>
       </div>
       <div class="grid auto mt">
@@ -692,12 +687,6 @@
           <h2>🔔 Alertes météo</h2>
           <label class="row"><input type="checkbox" id="blinkOn"> Faire clignoter les alertes (vent fort, gel, vidange, plein d’eau)</label>
           <div class="src">Décoché : les alertes restent affichées en rouge, mais sans clignoter.</div>
-        </div>
-
-        <div class="box real">
-          <h2>👤 Profil de cet appareil</h2>
-          <label class="row"><input type="checkbox" id="profPerso"> Afficher la fiche d’équipement d’origine</label>
-          <div class="src">Sur un nouvel appareil, l’application part d’un voyage vide, sans les données personnelles de son auteur.</div>
         </div>
 
         <div class="box real" id="resvBox">
@@ -832,6 +821,10 @@
             <button class="btn sm" id="ioClear">Retirer les lieux iOverlander</button>
             <span class="src" id="ioInfo"></span>
           </div>
+          <div class="row mt" style="border-top:1px solid var(--fill); padding-top:10px">
+            <button class="btn" id="wipeAll" style="border-color:#c0392b;color:#c0392b">🧹 Tout effacer sur cet appareil</button>
+          </div>
+          <div class="src">Remet l’application à neuf sur cet appareil : voyages, équipement, réglages, clé ORS, favoris, carnet, guides et lieux importés, chemin parcouru. Votre compte et sa sauvegarde dans le nuage ne sont pas touchés (vous serez déconnecté). Faites d’abord une copie : Exporter l’itinéraire.</div>
           <label class="src" style="display:block"><input type="checkbox" id="ioAllBig"> 🚛 Ce fichier vient d’une recherche iOverlander filtrée « Big Rig Friendly » (tous ses lieux conviennent aux gros équipements)</label>
           <div class="src">Gros équipement : sur ioverlander.com, faites la recherche avec le filtre <b>Big Rig Friendly</b> coché, téléchargez le CSV, cochez la case ci-dessus puis importez. Les lieux déjà importés sont alors marqués 🚛 ; dans ☰ Calques, cochez « Nuits pour gros équipement seulement ».</div>
           <div class="src">Seuls les lieux à 40 km ou moins du trajet sont gardés (camping, eau, vidange, propane, nuit interdite…). Plusieurs fichiers (Canada, États-Unis) s’additionnent. Réimportez si le trajet change beaucoup.</div>

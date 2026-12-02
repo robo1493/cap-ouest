@@ -3758,10 +3758,41 @@ document.querySelector('nav [data-t=outils]').addEventListener('click', () => { 
 // Profil de l'appareil : fiche d'équipement d'origine (perso) ou vierge (ami)
 function renderProfile() {
   const perso = profile === 'perso';
-  $('rigMine').hidden = !perso; $('rigBlank').hidden = perso; $('profPerso').checked = perso; $('phase2Hint').hidden = !perso || !!trip.local; $('alertsMine').hidden = !perso;
+  $('phase2Hint').hidden = !perso || !!trip.local; $('alertsMine').hidden = !perso;
 }
-$('profPerso').onchange = e => { setProfile(e.target.checked ? 'perso' : 'vierge'); renderProfile(); recompute(); };
 renderProfile();
+
+// v2.14 : fiche d'équipement modifiable, vide pour tout nouvel utilisateur (gardée sur cet appareil).
+// L'appareil de l'auteur (profil perso) reçoit une seule fois ses anciennes valeurs.
+const EQUIP_KEY = 'capouest.equip.v1';
+let equip = null;
+try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || 'null'); } catch { equip = null; }
+if (!equip) {
+  equip = profile === 'perso' ? {
+    truckModel: 'Ram 3500 2023', truckEngine: 'Cummins 6.7 L diesel', truckWheels: 'Simples (SRW)', truckTank: '189 L',
+    rvModel: 'Coachmen Chaparral 298RLS 2019', rvLength: "~34'–35'", rvHeight: "12' 4\"", rvWeight: '~9 575 / 12 000 lb', rvPin: '~1 935 lb',
+    rvFresh: '48 gal · 182 L', rvGrey: '90 gal · 341 L', rvBlack: '45 gal · 170 L',
+    batteries: '300 Ah lithium', inverter: 'Victron MultiPlus 12 V / 120 V · 70 A', generator: '30 A', solar: 'Aucun',
+    totLength: "~55'", totHeight: "12' 4\"",
+  } : {};
+  try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {}
+}
+document.querySelectorAll('input.eq').forEach(inp => {
+  inp.value = equip[inp.dataset.eq] || '';
+  inp.onchange = () => { equip[inp.dataset.eq] = inp.value.trim(); try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} };
+});
+
+// v2.14 : 🧹 Tout effacer sur cet appareil (le compte et le nuage restent)
+$('wipeAll').onclick = async () => {
+  if (!confirm('Tout effacer sur CET appareil ?\nVoyages, équipement, réglages, clé ORS, favoris, carnet, guides, lieux importés, chemin parcouru.\n\nVotre compte et sa sauvegarde dans le nuage ne sont pas touchés.')) return;
+  if ((prompt('Pour confirmer, tapez EFFACER') || '').trim().toUpperCase() !== 'EFFACER') { alert('Rien n’a été effacé.'); return; }
+  try { await signOut(); } catch {}
+  try { localStorage.clear(); } catch {}
+  try { sessionStorage.clear(); } catch {}
+  await new Promise(res => { try { const r = indexedDB.deleteDatabase('capouest'); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } setTimeout(res, 3000); });
+  try { localStorage.setItem('capouest.profile', 'vierge'); } catch {}
+  location.replace(location.pathname);
+};
 
 // ---------- 🧰 Outils : journées de route qui dépassent la limite (⚙ Distance maximale par jour) ----------
 // Une journée = les tronçons depuis la dernière nuit jusqu'à la prochaine étape où l'on dort (traversiers exclus).
