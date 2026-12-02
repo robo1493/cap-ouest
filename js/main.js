@@ -3566,7 +3566,7 @@ if (authBack) {
   };
   setTimeout(() => showAcct(authBack.err
     ? (/expired/i.test(authBack.err + authBack.desc)
-        ? '✖ Ce lien de confirmation a expiré ou a déjà servi. Votre compte existe peut-être déjà : choisissez « J’ai déjà un compte » et demandez un nouveau courriel (code ou lien), puis utilisez-le sans tarder.'
+        ? '✖ Ce lien a expiré ou a déjà servi (chaque nouveau courriel annule les liens précédents). Choisissez « J’ai déjà un compte », entrez votre courriel, touchez « 🔑 Mot de passe oublié ? », puis cliquez « Sign in » dans le courriel le PLUS RÉCENT, une seule fois.'
         : `✖ Lien refusé : ${authBack.desc || authBack.err}. Choisissez « J’ai déjà un compte » et demandez un code par courriel.`)
     : '✔ Vous êtes connecté. Choisissez maintenant votre mot de passe ci-dessus (🔑) : il servira pour vous reconnecter, ici et sur vos autres appareils.'), 1200);
 }
