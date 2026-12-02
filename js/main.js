@@ -230,9 +230,18 @@ function popupHtml(i) {
   </div>`;
 }
 
+// v2.15 : voyage vierge (départ et destination encore « à changer ») : aucun tracé ni recherche le long du trajet
+const BLANK_AT = [[45.50, -73.57], [33.66, -114.21]];   // positions de blankSteps() (store.js)
+function isBlankTrip() {
+  return trip.steps.length === 2 && trip.steps.every((s, i) => /\(à changer\)\s*$/.test(s.name || '')
+    && Math.abs(s.lat - BLANK_AT[i][0]) < 1e-4 && Math.abs(s.lng - BLANK_AT[i][1]) < 1e-4);
+}
+let markersBlank = null;   // v2.18 : état « vidé » au dernier dessin des étapes
 function renderMarkers() {
   ['ends', 'b', 'c'].forEach(k => layers[k].clearLayers());
   markers.clear();
+  // v2.18 : voyage vidé : aucun point sur la carte (les étapes se choisissent dans la liste)
+  const blank = markersBlank = isBlankTrip();
   let n = 0;
   trip.steps.forEach((s, i) => {
     if (isNight(s) && s.nights > 0) n++;
@@ -257,7 +266,7 @@ function renderMarkers() {
           ${del ? `<button class="btn sm mt" onclick="ctxDel('${s.id}')">🗑 Supprimer</button>` : ''}
         </div>`).openOn(map);
     });
-    m.addTo(isNight(s) ? layers[s.type] : layers.ends);
+    if (!blank) m.addTo(isNight(s) ? layers[s.type] : layers.ends);
     markers.set(s.id, m);
   });
 }
@@ -271,12 +280,9 @@ function previewDrag(i, ll) {
 
 // Tracé redessiné seulement s'il a changé (changer des nuits ou le type d'une étape n'y touche pas)
 let drawnKey = [];
-// v2.15 : voyage vierge (départ et destination encore « à changer ») : aucun tracé ni recherche le long du trajet
-const BLANK_AT = [[45.50, -73.57], [33.66, -114.21]];   // positions de blankSteps() (store.js)
-const isBlankTrip = () => trip.steps.length === 2 && trip.steps.every((s, i) => /\(à changer\)\s*$/.test(s.name || '')
-  && Math.abs(s.lat - BLANK_AT[i][0]) < 1e-4 && Math.abs(s.lng - BLANK_AT[i][1]) < 1e-4);
 function renderLines() {
   const blank = isBlankTrip();
+  if (blank !== markersBlank) renderMarkers();   // v2.18 : montrer ou cacher départ et destination
   const key = blank ? ['blank'] : legs.flatMap(l => [l.coords, l.provider]);
   const same = key.length === drawnKey.length && key.every((k, i) => k === drawnKey[i]);
   drawnKey = key;
