@@ -3551,7 +3551,28 @@ map.setView([47, -92], 4);
 for (const [label, fn] of [['étapes', renderMarkers], ['trajet', recompute], ['guides', renderGuides], ['iOverlander', renderIo]]) {
   try { fn(); } catch (e) { window.showStartError?.(`Affichage des ${label} : ${e.message}`, e); }
 }
+// v2.10 : retour du lien « Confirm your mail » (Supabase). On lit l'adresse AVANT initSync (qui l'efface)
+// pour ouvrir ☁ Mon compte et dire clairement si le compte est confirmé ou si le lien a expiré.
+const authBack = (() => {
+  const p = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + (location.search || '').replace(/^\?/, ''));
+  if (p.get('error_description') || p.get('error_code')) return { err: p.get('error_code') || '', desc: p.get('error_description') || '' };
+  if (p.get('access_token') || p.get('code')) return { ok: true };
+  return null;
+})();
 initSync();
+if (authBack) {
+  if (authBack.err) history.replaceState(null, '', location.pathname);
+  const showAcct = msg => {
+    try { openView('params'); openParam('syncBox'); } catch {}
+    $('syncMsg').textContent = msg;
+    setTimeout(() => $('syncBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+  };
+  setTimeout(() => showAcct(authBack.err
+    ? (/expired/i.test(authBack.err + authBack.desc)
+        ? '✖ Ce lien de confirmation a expiré ou a déjà servi. Votre compte existe peut-être déjà : choisissez « J’ai déjà un compte » et demandez un nouveau courriel (code ou lien), puis utilisez-le sans tarder.'
+        : `✖ Lien refusé : ${authBack.desc || authBack.err}. Choisissez « J’ai déjà un compte » et demandez un code par courriel.`)
+    : '✔ Courriel confirmé, vous êtes connecté. Choisissez maintenant votre mot de passe ci-dessus : il servira sur vos autres appareils.'), 1200);
+}
 // La carte n'a sa taille réelle qu'après la mise en page (et parfois plus tard si l'onglet est caché) :
 // on suit sa taille et on cadre le trajet dès qu'elle est connue.
 let framed = false;
