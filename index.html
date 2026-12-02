@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v1.98</small></div>
+  <div class="logo">CapRoute RV <small>v1.99</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -81,7 +81,7 @@
     <button data-t="params">⚙ Paramètres</button>
   </nav>
   <button class="meteo" id="meteo" type="button">🕑 …</button>
-  <div class="trip"><span id="tripTitle">…</span> <button class="chip" id="syncChip" data-t="params" title="Synchronisation">☁ …</button></div>
+  <div class="trip"><span id="tripTitle">…</span> <button class="chip" id="syncChip" data-t="params" title="Mon compte (sauvegarde)">☁ …</button></div>
 </header>
 
 <div class="stage" id="stage">
@@ -738,38 +738,57 @@
             3. Ouvrez ensuite CapRoute RV par sa nouvelle icône. Sur iPad, l'appli installée a sa propre mémoire : connectez-vous à la synchronisation ci-dessous (votre trajet revient) et entrez de nouveau la clé OpenRouteService.</div>
         </div>
 
-        <div class="box real">
-          <h2>🔄 Synchronisation tablette ↔ portable</h2>
-          <div class="field"><span>État</span><b id="syncState">—</b></div>
+        <div class="box real" id="syncBox">
+          <h2>☁ Mon compte (sauvegarde)</h2>
           <div id="syncSignedOut">
-            <label class="lbl" for="syncEmail">Votre courriel</label>
-            <input id="syncEmail" class="inp" type="email" placeholder="vous@exemple.com" autocomplete="email">
-            <label class="lbl" for="syncPass">Mot de passe CapRoute RV</label>
-            <div class="row">
-              <input id="syncPass" class="inp" type="password" autocomplete="current-password">
-              <button class="btn pri" id="syncPassIn">Se connecter</button>
+            <div class="note">Sans compte, votre voyage est gardé <b>seulement dans ce navigateur</b>.<br>
+              Un compte gratuit vous donne :<br>
+              ✔ une copie de sécurité dans le nuage<br>
+              ✔ le même voyage sur le PC, la tablette et le téléphone</div>
+            <div class="row mt">
+              <button class="btn pri" id="acctNew">Créer mon compte</button>
+              <button class="btn" id="acctHave">J’ai déjà un compte</button>
             </div>
-            <div class="src">Pas encore de mot de passe ? Recevez plutôt un lien ou un code par courriel :
-              <button class="btn sm" id="syncSignIn">Recevoir par courriel</button></div>
-            <div id="syncCodeRow" hidden>
-              <label class="lbl" for="syncCode">Code à 6 chiffres reçu par courriel</label>
-              <div class="row">
-                <input id="syncCode" class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="letter-spacing: .2em; font-size: 18px;">
-                <button class="btn pri" id="syncVerify">Se connecter</button>
+            <div id="acctForm" hidden>
+              <label class="lbl" for="syncEmail">Votre courriel</label>
+              <input id="syncEmail" class="inp" type="email" placeholder="vous@exemple.com" autocomplete="email">
+              <div id="acctNewRow" hidden>
+                <div class="src">Vous recevrez un courriel avec un code à 6 chiffres. Vous choisirez ensuite votre mot de passe.</div>
+                <button class="btn pri mt" id="syncSignIn">Recevoir le code</button>
+              </div>
+              <div id="acctPassRow" hidden>
+                <label class="lbl" for="syncPass">Mot de passe</label>
+                <div class="row">
+                  <input id="syncPass" class="inp" type="password" autocomplete="current-password">
+                  <button class="btn pri" id="syncPassIn">Se connecter</button>
+                </div>
+                <div class="src">Mot de passe oublié ou jamais créé ? <a href="#" id="acctForgot">Recevoir un code par courriel</a></div>
+              </div>
+              <div id="syncCodeRow" hidden>
+                <label class="lbl" for="syncCode">Code à 6 chiffres reçu par courriel</label>
+                <div class="row">
+                  <input id="syncCode" class="inp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456" style="letter-spacing: .2em; font-size: 18px;">
+                  <button class="btn pri" id="syncVerify">Confirmer</button>
+                </div>
               </div>
             </div>
           </div>
           <div id="syncSignedIn" hidden>
-            <div class="field"><span>Connecté</span><b id="syncUser">—</b></div>
+            <div class="field"><span>✔ Connecté</span><b id="syncUser">—</b></div>
+            <div class="field"><span>Dernière sauvegarde</span><b id="syncLast">—</b></div>
+            <div class="src" id="syncState"></div>
+            <details id="acctPassBox" class="mt">
+              <summary>🔑 Choisir ou changer mon mot de passe</summary>
+              <label class="lbl" for="syncNewPass">Nouveau mot de passe (8 caractères ou plus)</label>
+              <div class="row">
+                <input id="syncNewPass" class="inp" type="password" autocomplete="new-password">
+                <button class="btn" id="syncSetPass">Enregistrer</button>
+              </div>
+              <div class="src">Sur vos autres appareils : « J’ai déjà un compte », courriel + ce mot de passe.</div>
+            </details>
             <div class="row mt">
-              <button class="btn" id="syncNowBtn">Synchroniser maintenant</button>
+              <button class="btn" id="syncNowBtn">Sauvegarder maintenant</button>
               <button class="btn" id="syncOut">Se déconnecter</button>
-            </div>
-            <div class="src">Les modifications sont envoyées automatiquement. Hors ligne, elles partent au retour du réseau.</div>
-            <label class="lbl" for="syncNewPass">Mot de passe pour vos autres appareils (8 caractères ou plus)</label>
-            <div class="row">
-              <input id="syncNewPass" class="inp" type="password" autocomplete="new-password">
-              <button class="btn" id="syncSetPass">Enregistrer le mot de passe</button>
             </div>
           </div>
           <div class="src" id="syncMsg"></div>

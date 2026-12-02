@@ -3255,41 +3255,77 @@ $('clearRoutes').onclick = () => {
   recompute();
 };
 
-// ---------- Synchronisation ----------
+// ---------- ☁ Mon compte (sauvegarde) — v1.99 ----------
 const SYNC_LABEL = {
   init: ['☁ …', 'Démarrage…', ''],
-  signedout: ['☁ non connecté', 'Non connecté · données sur cet appareil seulement', 'b'],
-  syncing: ['☁ synchro…', 'Synchronisation en cours…', ''],
-  synced: ['☁ à jour', '✔ À jour', 'c'],
-  offline: ['☁ hors ligne', 'Hors ligne · envoi au retour du réseau', 'b'],
-  error: ['☁ erreur', 'Erreur de synchronisation', 'x'],
-  unavailable: ['☁ indisponible', 'Indisponible (hors ligne au démarrage)', 'b'],
+  signedout: ['☁ Pas de sauvegarde', '', 'b'],
+  syncing: ['☁ Sauvegarde…', 'Sauvegarde en cours…', ''],
+  synced: ['☁ Sauvegardé', '', 'c'],
+  offline: ['☁ Hors ligne', 'Hors ligne : la sauvegarde partira au retour du réseau.', 'b'],
+  error: ['☁ Erreur de sauvegarde', 'La dernière sauvegarde a échoué.', 'x'],
+  unavailable: ['☁ Indisponible', 'Sauvegarde indisponible (hors ligne au démarrage).', 'b'],
 };
+const ago = ts => {
+  if (!ts) return 'jamais';
+  const min = Math.round((Date.now() - ts) / 60000);
+  if (min < 1) return 'à l’instant';
+  if (min < 60) return `il y a ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `il y a ${h} h`;
+  return new Date(ts).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' });
+};
+let syncUserNow = null, syncStatusNow = 'init';
+function renderSyncLast() {
+  $('syncLast').textContent = trip.local ? 'ce voyage reste sur cet appareil (📱)' : ago(trip.syncedAt);
+}
 onStatus((status, detail, user) => {
-  const [chip, text, cls] = SYNC_LABEL[status] || SYNC_LABEL.init;
+  syncUserNow = user; syncStatusNow = status;
+  let [chip, text, cls] = SYNC_LABEL[status] || SYNC_LABEL.init;
+  if (user && trip.local && status === 'synced') { chip = '☁ Ce voyage : appareil seulement'; cls = 'b'; }
   $('syncChip').textContent = chip;
   $('syncChip').className = 'chip ' + cls;
   $('syncState').textContent = text;
-  $('syncMsg').textContent = detail || '';
+  if (detail && status !== 'synced') $('syncMsg').textContent = detail;
   $('syncSignedOut').hidden = !!user;
   $('syncSignedIn').hidden = !user;
   $('syncUser').textContent = user?.email || '—';
+  renderSyncLast();
 });
+setInterval(() => { if (syncUserNow) renderSyncLast(); }, 60000);
 onRemoteChange(() => { renderMarkers(); recompute(); });
+$('syncChip').addEventListener('click', () => { openParam('syncBox'); setTimeout(() => $('syncBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); });
 
-$('syncSignIn').onclick = async () => {
+// Créer mon compte / J'ai déjà un compte
+let acctMode = '';
+function acctShow(mode) {
+  acctMode = mode;
+  $('acctForm').hidden = false;
+  $('acctNewRow').hidden = mode !== 'new';
+  $('acctPassRow').hidden = mode !== 'have';
+  $('syncCodeRow').hidden = true;
+  $('acctNew').classList.toggle('pri', mode === 'new');
+  $('acctHave').classList.toggle('pri', mode === 'have');
+  $('syncMsg').textContent = '';
+  $('syncEmail').focus();
+}
+$('acctNew').onclick = () => acctShow('new');
+$('acctHave').onclick = () => acctShow('have');
+
+async function sendCode() {
   const email = $('syncEmail').value.trim();
-  if (!/^\S+@\S+\.\S+$/.test(email)) { $('syncMsg').textContent = 'Entrez un courriel valide.'; return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $('syncMsg').textContent = 'Entrez un courriel valide.'; $('syncEmail').focus(); return; }
   $('syncMsg').textContent = 'Envoi…';
   try {
     await signIn(email);
     $('syncCodeRow').hidden = false;
     $('syncCode').focus();
-    $('syncMsg').textContent = `✔ Code envoyé à ${email} (vérifiez les indésirables). Il est valide une heure.`;
+    $('syncMsg').textContent = `✔ Code envoyé à ${email} (vérifiez aussi les indésirables). Il est valide une heure.`;
   } catch (e) {
-    $('syncMsg').textContent = `✖ ${e.message}`;
+    $('syncMsg').textContent = /rate|limit/i.test(e.message) ? '✖ Trop de courriels envoyés. Réessayez dans une heure.' : `✖ ${e.message}`;
   }
-};
+}
+$('syncSignIn').onclick = sendCode;
+$('acctForgot').onclick = e => { e.preventDefault(); sendCode(); };
 $('syncVerify').onclick = async () => {
   const email = $('syncEmail').value.trim();
   const code = $('syncCode').value.replace(/\D/g, '');
@@ -3299,7 +3335,10 @@ $('syncVerify').onclick = async () => {
     await verifyCode(email, code);
     $('syncCode').value = '';
     $('syncCodeRow').hidden = true;
-    $('syncMsg').textContent = '✔ Connecté.';
+    // Après un code (nouveau compte ou mot de passe oublié) : choisir le mot de passe
+    $('acctPassBox').open = true;
+    $('syncMsg').textContent = '✔ Connecté. Choisissez maintenant votre mot de passe ci-dessus : il servira sur vos autres appareils.';
+    setTimeout(() => $('syncNewPass').focus(), 100);
   } catch (e) {
     $('syncMsg').textContent = /expired|invalid/i.test(e.message) ? '✖ Code invalide ou expiré. Demandez un nouveau code.' : `✖ ${e.message}`;
   }
@@ -3316,7 +3355,7 @@ $('syncPassIn').onclick = async () => {
     $('syncMsg').textContent = '✔ Connecté.';
   } catch (e) {
     $('syncMsg').textContent = /invalid/i.test(e.message)
-      ? '✖ Courriel ou mot de passe incorrect. Le mot de passe se crée d’abord sur un appareil déjà connecté.'
+      ? '✖ Courriel ou mot de passe incorrect. Pas encore de mot de passe ? Touchez « Recevoir un code par courriel ».'
       : `✖ ${e.message}`;
   }
 };
@@ -3328,13 +3367,14 @@ $('syncSetPass').onclick = async () => {
   try {
     await setPassword(pass);
     $('syncNewPass').value = '';
-    $('syncMsg').textContent = '✔ Mot de passe enregistré. Sur vos autres appareils : courriel + ce mot de passe.';
+    $('acctPassBox').open = false;
+    $('syncMsg').textContent = '✔ Mot de passe enregistré. Sur vos autres appareils : « J’ai déjà un compte », courriel + ce mot de passe.';
   } catch (e) {
-    $('syncMsg').textContent = `✖ ${e.message}`;
+    $('syncMsg').textContent = /same|different/i.test(e.message) ? '✔ C’est déjà votre mot de passe.' : `✖ ${e.message}`;
   }
 };
 $('syncNowBtn').onclick = () => syncNow();
-$('syncOut').onclick = () => { if (confirm('Se déconnecter ? L\'itinéraire reste sur cet appareil.')) signOut(); };
+$('syncOut').onclick = () => { if (confirm('Se déconnecter ? Le voyage reste sur cet appareil, mais n’est plus sauvegardé.')) signOut(); };
 
 // ---------- Chemin parcouru (trace GPS gardée sur cet appareil) ----------
 // Redessiné au plus toutes les 10 s (la trace peut compter des dizaines de milliers de points)
