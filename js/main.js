@@ -3408,7 +3408,9 @@ async function sendCode() {
     await signIn(email);
     $('syncCodeRow').hidden = false;
     $('syncCode').focus();
-    $('syncMsg').textContent = `✔ Code envoyé à ${email} (vérifiez aussi les indésirables). Il est valide une heure.`;
+    $('syncMsg').textContent = acctMode === 'new'
+      ? `✔ Courriel envoyé à ${email} (vérifiez aussi les indésirables). Nouveau compte : ouvrez le lien « Confirm email address » dans CE navigateur (clic droit › Copier l’adresse du lien, puis collez-la dans la barre d’adresse). Si le courriel contient plutôt un code à 6 chiffres, tapez-le ci-dessous.`
+      : `✔ Code envoyé à ${email} (vérifiez aussi les indésirables). Il est valide une heure. Si vous recevez plutôt un lien, ouvrez-le dans ce navigateur.`;
   } catch (e) {
     $('syncMsg').textContent = /rate|limit/i.test(e.message) ? '✖ Trop de courriels envoyés. Réessayez dans une heure.' : `✖ ${e.message}`;
   }
