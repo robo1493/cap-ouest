@@ -326,12 +326,20 @@ function renderTolls() {
     const a = trip.steps[i], b = trip.steps[i + 1];
     const pop = `<div class="pop"><b>💲 Route à péage</b> · ~${fmt(t.km)} km
       <div class="src">Entre ${esc(a.name.split(',')[0])} et ${esc(b.name.split(',')[0])}</div>
+      <div>Coût estimé : ≈ ${fmt(t.km * settings.tollRate)} $ (${fmt(t.km * settings.tollRate * TOLL_LOW)}–${fmt(t.km * settings.tollRate * TOLL_HIGH)} $)</div>
       <div class="src">${TOLL_NOTE}</div>
       <div class="src">Pour l’éviter : ⚙ Paramètres › 🛣 Calcul du trajet › Éviter les routes à péage.</div></div>`;
     L.polyline(t.c, { color: '#e0a800', weight: 8, opacity: .55 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
     L.marker(t.c[0], { icon: tollIcon, title: `Péage ~${fmt(t.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
   }));
 }
+// v2.02 : coût estimé = km × settings.tollRate ($ CA/km) ; fourchette ×0,55 à ×1,65 (ponts et tunnels à prix fixe sous-évalués)
+const TOLL_LOW = 0.55, TOLL_HIGH = 1.65;
+function tollKm() {
+  const segs = legs.flatMap(l => l.tolls || []);
+  return { n: segs.length, km: segs.reduce((s, t) => s + t.km, 0), known: legs.some(l => Array.isArray(l.tolls)) };
+}
+const tollCost = km => { const c = km * settings.tollRate; return c ? ` · ≈ ${fmt(c)} $ (${fmt(c * TOLL_LOW)}–${fmt(c * TOLL_HIGH)} $)` : ''; };
 function tollSummary() {
   const road = legs.filter(l => l.provider !== 'ferry' && l.provider !== 'estimate' && !l.pending);
   const waiting = road.filter(l => l.tolls === undefined).length, blind = road.filter(l => l.tolls === null).length;
@@ -340,9 +348,9 @@ function tollSummary() {
   const segs = road.flatMap(l => l.tolls || []), km = segs.reduce((s, t) => s + t.km, 0);
   const more = blind ? ` · ${blind} tronçon(s) non vérifié(s)` : '';
   if (settings.avoidTolls) return segs.length
-    ? { text: `💲 Péages évités · ${segs.length} inévitable(s) · ~${fmt(km)} km${more}`, cls: 'b' }
+    ? { text: `💲 Péages évités · ${segs.length} inévitable(s) · ~${fmt(km)} km${tollCost(km)}${more}`, cls: 'b' }
     : { text: '💲 Péages évités' + more, cls: 'c' };
-  return segs.length ? { text: `💲 ${segs.length} péage(s) · ~${fmt(km)} km${more}`, cls: 'b' } : { text: '💲 Aucun péage' + more, cls: blind ? '' : 'c' };
+  return segs.length ? { text: `💲 ${segs.length} péage(s) · ~${fmt(km)} km${tollCost(km)}${more}`, cls: 'b' } : { text: '💲 Aucun péage' + more, cls: blind ? '' : 'c' };
 }
 
 let linesQueued = false;
@@ -1726,15 +1734,19 @@ function renderBudget(litres) {
   const nights = steps.reduce((t, s) => t + s.nights, 0) || 1;
   const priced = steps.filter(s => s.type === 'c' && s.extra?.price != null).length, camps = steps.filter(s => s.type === 'c').length;
   const row = (label, plan, paid, note = '') => `<tr><td>${label}${note ? ` <small class="src">${note}</small>` : ''}</td><td class="num">${fmt(plan)} $</td><td class="num">${paid ? fmt(paid) + ' $' : '—'}</td></tr>`;
-  const plan = nightPlan + fuelPlan + ferryPlan, paid = nightPaid + fuelPaid + ferryPaid;
+  const tk = tollKm(), tollPlan = tk.km * settings.tollRate;
+  const plan = nightPlan + fuelPlan + ferryPlan + tollPlan, paid = nightPaid + fuelPaid + ferryPaid;
   $('budgetTable').innerHTML = '<tr><th></th><th class="num">Prévu</th><th class="num">Payé à ce jour</th></tr>'
     + row('🏕 Nuitées', nightPlan, nightPaid, `${priced}/${camps} campings avec leur prix`)
     + row('⛽ Diesel', fuelPlan, fuelPaid, `${fmt(litres)} L × ${priceL().toFixed(2).replace('.', ',')} $`)
     + row('⛴ Traversiers', ferryPlan, ferryPaid, `${ferries.length} traversée${ferries.length > 1 ? 's' : ''}`)
+    + row('💲 Péages (estimé)', tollPlan, 0, tk.known ? `${tk.n} péage${tk.n > 1 ? 's' : ''} · ~${fmt(tk.km)} km × ${settings.tollRate.toFixed(2).replace('.', ',')} $ · fourchette ${fmt(tollPlan * TOLL_LOW)}–${fmt(tollPlan * TOLL_HIGH)} $` : 'inconnus sans clé ORS')
     + `<tr class="total"><td><b>Total</b> <small class="src">${fmt(plan / nights)} $ par jour en moyenne</small></td><td class="num"><b>${fmt(plan)} $</b></td><td class="num"><b>${paid ? fmt(paid) + ' $' : '—'}</b></td></tr>`;
   if (document.activeElement !== $('campRate')) $('campRate').value = settings.campRate;
   if (document.activeElement !== $('ferryRate')) $('ferryRate').value = settings.ferryRate;
+  if (document.activeElement !== $('tollRate')) $('tollRate').value = settings.tollRate;
 }
+$('tollRate').onchange = e => { const v = parseFloat(e.target.value); settings.tollRate = v >= 0 ? v : 0.20; saveSettings(); renderKpis(); renderStatus(); renderTolls(); };
 $('campRate').onchange = e => { const v = parseFloat(e.target.value); settings.campRate = v >= 0 ? v : 60; saveSettings(); renderKpis(); };
 $('ferryRate').onchange = e => { const v = parseFloat(e.target.value); settings.ferryRate = v >= 0 ? v : 450; saveSettings(); renderKpis(); };
 

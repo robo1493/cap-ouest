@@ -83,7 +83,8 @@ function loadSettings() {
     campRate: s.campRate ?? 60,       // budget : prix moyen d'une nuit de camping (si l'étape n'a pas son prix)
     ferryRate: s.ferryRate ?? 450,    // budget : estimation d'un traversier avec le rig (si non précisé)         // taux de change pour les pleins payés en $ US
     maxKmDay: s.maxKmDay || 0,
-    avoidTolls: !!s.avoidTolls,   // v2.00 : 💲 éviter les routes à péage
+    avoidTolls: !!s.avoidTolls,
+    tollRate: s.tollRate ?? 0.20,   // v2.02 : 💲 tarif moyen estimé des péages, $ CA par km (4 essieux)   // v2.00 : 💲 éviter les routes à péage
     lockSteps: s.lockSteps !== false,   // 🔒 étapes verrouillées sur la carte (pas de déplacement par erreur) ; cet appareil
     follow: !!s.follow, // suivi GPS relancé à l'ouverture (cet appareil seulement)
     headUp: s.headUp !== false, // en mode conduite, la carte tourne : route devant (sinon nord en haut)
