@@ -294,6 +294,8 @@ function renderLines() {
   // Pleins prévus : décomptés depuis le dernier plein complet réel s'il est près du trajet
   const real = lastFullOnRoute();
   fuelPts = blank ? [] : pointsAlong(legs, fuelKm(), real ? real.km : 0);
+  // v2.17 : voyage vidé : on retire aussi ce qui avait été trouvé le long de l'ancien trajet (stations, passages bas, attraits)
+  if (blank) { stations = []; pois = []; clearances = []; }
   fuelPts.forEach((p, k) => {
     const a = trip.steps[p.leg], b = trip.steps[p.leg + 1];
     L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="fu"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
@@ -313,7 +315,11 @@ function renderLines() {
   renderClearances();
   renderPois();
   renderStatus();
-  if (blank) { $('routeStatus').textContent = 'Choisissez votre départ et votre destination'; $('routeStatus').className = 'chip'; return; }
+  if (blank) {
+    $('routeStatus').textContent = 'Choisissez votre départ et votre destination'; $('routeStatus').className = 'chip';
+    [layers.lines, layers.stations, layers.pois, layers.fuel, layers.clear, layers.tolls, chainLayer, campLayer, coeLayer, bcrLayer].forEach(l => { try { l.clearLayers(); } catch {} });
+    return;
+  }
   loadStations();
   loadClearances();
   loadPois();
@@ -642,6 +648,7 @@ function chainPopup(x) {
 
 function renderChains() {
   chainLayer.clearLayers();
+  if (isBlankTrip()) return;   // v2.17 : voyage vidé
   const list = chainsNear(legs, trip.steps);
   if (!list) { $('chainCount').textContent = ''; return; }
   const counts = {};
@@ -731,6 +738,7 @@ function campPopup(x) {
 
 function renderCamps() {
   campLayer.clearLayers();
+  if (isBlankTrip()) return;   // v2.17 : voyage vidé
   const list = campsNear(legs, trip.steps);
   if (!list) { $('campCount').textContent = ''; return; }
   const who = campWho(), counts = {};
@@ -791,6 +799,7 @@ function coePopup(x) {
 }
 function renderCoe() {
   coeLayer.clearLayers();
+  if (isBlankTrip()) return;   // v2.17 : voyage vidé
   const list = coeNear(legs, trip.steps);
   if (!list) { $('coeCount').textContent = ''; return; }
   list.forEach(x => new IoMarker([x[0], x[1]], { renderer: ioRenderer, radius: Math.max(ioRadius(), 9), icon: '🏛', color: '#fff', weight: 2, fillColor: COE_COLOR, fillOpacity: .95 })
@@ -845,6 +854,7 @@ function bcrPopup(x) {
 }
 function renderBcr() {
   bcrLayer.clearLayers();
+  if (isBlankTrip()) return;   // v2.17 : voyage vidé
   const list = bcrNear(legs, trip.steps);
   if (!list) { $('bcrCount').textContent = ''; return; }
   list.forEach(x => new IoMarker([x[0], x[1]], { renderer: ioRenderer, radius: Math.max(ioRadius(), 9), icon: '🌲', color: '#fff', weight: 2, fillColor: x[5] === 'v' ? BCR_COLOR : '#81c784', fillOpacity: .95 })

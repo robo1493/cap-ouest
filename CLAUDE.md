@@ -173,3 +173,5 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.15 : voyage vierge (2 étapes « (à changer) » aux positions de blankSteps) : aucun tracé, aucune recherche Overpass ; statut « Choisissez votre départ et votre destination ». Bouton Réinitialiser : texte « Vider ce voyage ? ».
 
 - v2.16 : 🗑 Vider ce voyage (menu Voyages, Gérer mes voyages, bouton sous les étapes) = resetTrip, toujours 2 étapes « à changer » (même profil perso), garde le nom.
+
+- v2.17 : voyage vidé = stations, attraits, passages bas, pleins, péages, chaînes, campings, COE, BC Rec retirés de la carte (render* sortent si isBlankTrip). Favoris, guides et iOverlander restent (données de l’utilisateur ; Tout effacer les retire).
