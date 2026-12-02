@@ -13,7 +13,7 @@ const ON_ROUTE_M = 60;      // le passage doit être sur notre route (géométri
 const MAX_ANGLE = 35;       // une route avec hauteur limite qui croise le trajet (sous notre pont) est ignorée
 const BOX_KM = 20;
 const LEGS_PER_QUERY = 5;
-export const MARGIN_M = 0.45;   // ~1' 6" : au-delà de la hauteur du rig + cette marge, pas d'alerte
+export const MARGIN_M = 0.30;   // v2.07 : ~1' (avant 1' 6") : au-delà de la hauteur du rig + cette marge, pas d'alerte
 
 // Routes où une hauteur libre compte pour nous (pas les stationnements, allées ni bâtiments)
 const ROADS = 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|road';

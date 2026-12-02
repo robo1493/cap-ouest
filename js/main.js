@@ -409,11 +409,12 @@ function renderStatus() {
   $('hudSt').textContent = sp.done < sp.total
     ? `⛽ Stations… ${sp.done}/${sp.total} tronçons${stationErrors ? ` · ${stationErrors} en erreur` : ''}`
     : `⛽ ${stations.filter(s => s.level).length} stations diesel · ${easy} faciles`;
-  const cp = clearanceProgress(legs), danger = clearances.filter(c => c.danger).length;
+  const real = clearances.filter(c => c.level !== 'green');   // v2.07 : les ✔ verts ne comptent pas
+  const cp = clearanceProgress(legs), danger = real.filter(c => c.danger).length;
   $('hudClear').textContent = !settings.vehicle.heightM ? '⚠ Passages bas : inscrire la hauteur (⚙ Paramètres)'
     : cp.done < cp.total
     ? `⚠ Passages bas… ${cp.done}/${cp.total}${clearErrors ? ` · ${clearErrors} en erreur` : ''}`
-    : `⚠ ${clearances.length} passage(s) bas${danger ? ` · ${danger} trop bas` : ''}`;
+    : `⚠ ${real.length} passage(s) bas${danger ? ` · ${danger} trop bas` : ''}`;
   $('hudClear').className = 'chip' + (danger ? ' x' : '');
   const ts = tollSummary();
   $('hudToll').textContent = ts.text; $('hudToll').className = 'chip ' + ts.cls;
@@ -1625,6 +1626,12 @@ async function loadClearances() {
   setTimeout(loadClearances, clearErrors ? 60000 : 0);
 }
 
+// v2.07 : niveau d'un passage bas : 'red' = tronçon calculé sans le gabarit, 'green' = plus bas que le rig
+// sur un tronçon ORS poids lourd (ORS l'évite → probablement pas sur la route), 'orange' = marge serrée
+function clearLevel(c, rig) {
+  if (c.provider !== 'ors' || trip.steps[c.li + 1]?.extra?.direct) return 'red';
+  return c.h < rig ? 'green' : 'orange';
+}
 // v2.06 : pourquoi ce passage bas est signalé, et s'il est probablement vrai ou non
 function clearWhy(c, rig) {
   const a = trip.steps[c.li], b = trip.steps[c.li + 1], margin = Math.round((c.h - rig) / 0.0254);
@@ -1653,10 +1660,12 @@ function clearWhy(c, rig) {
 function renderClearances() {
   const rig = settings.vehicle.heightM;
   clearances = clearancesAlong(legs, rig);
+  clearances.forEach(c => { c.level = clearLevel(c, rig); });
   layers.clear.clearLayers();
   clearances.forEach(c => {
-    const icon = L.divIcon({ className: '', html: `<div class="clr${c.danger ? ' danger' : ''}">${feet(c.h)}</div>`, iconSize: [52, 22], iconAnchor: [26, 11] });
-    L.marker([c.lat, c.lng], { icon, title: `${c.kind} : ${feet(c.h)}`, zIndexOffset: 1500 })
+    const ok = c.level === 'green';
+    const icon = L.divIcon({ className: '', html: `<div class="clr${ok ? ' ok' : c.danger ? ' danger' : ''}">${feet(c.h)}</div>`, iconSize: [52, 22], iconAnchor: [26, 11] });
+    L.marker([c.lat, c.lng], { icon, title: `${c.kind} : ${feet(c.h)}`, zIndexOffset: ok ? 0 : 1500 })
       .bindPopup(() => `<div class="pop">
         <span class="chip" style="border-color:${c.danger ? '#c0392b' : '#e0661b'};color:${c.danger ? '#c0392b' : '#e0661b'}">${c.danger ? '⛔ Trop bas ou trop juste (moins de 3 po de marge)' : '⚠ Passage serré'}</span>
         <div><b>${c.kind}</b>${c.road ? ' · ' + esc(c.road) : ''}</div>
@@ -2927,7 +2936,7 @@ function renderDrive(pos) {
 
   const d = km => `${fmt(km)} km`;
   // Prochain passage bas dans les 30 km devant (sur le trajet prévu)
-  const low = clearances.find(c => c.km > myKm - 0.2 && c.km < myKm + 30);
+  const low = clearances.find(c => c.level !== 'green' && c.km > myKm - 0.2 && c.km < myKm + 30);
   const tk = trailKm();
   box.innerHTML = `
     ${detour ? `<div class="back">↩ Retour au trajet prévu dans ${d(backKm)}${detour.provider === 'osrm' || detour.provider === 'ors-car' ? ' <small>(calcul auto, sans restrictions VR)</small>' : ''}

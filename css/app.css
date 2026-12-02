@@ -227,6 +227,7 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 /* Passages bas (hauteur libre) : étiquette sur la carte et ligne du bandeau de conduite */
 .clr { display: inline-block; padding: 1px 5px; border-radius: 4px; background: #fff; border: 2px solid #e0661b; color: #b34d0f; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
 .clr.danger { background: #c0392b; border-color: #8e2a1f; color: #fff; }
+.clr.ok { background: #f3f3f3; border-color: #bbb; color: #888; font-weight: 400; opacity: .7; box-shadow: none; }   /* v2.07 : probablement pas sur la route */
 .drive .lowc { color: #b34d0f; font-weight: 600; }
 .drive .lowc.danger { color: #c0392b; }
 .drive .lowc small { display: inline; }
