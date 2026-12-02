@@ -154,3 +154,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.00 : 💲 péages. ORS : extra_info tollways → leg.tolls [{km, c}] (tollSeg, ≥ 0,3 km), avoid_features tollways si settings.avoidTolls (clé de cache |nt). OSRM public ne donne ni classes toll ni exclude → tolls: null (inconnu). Entrées ORS du cache sans tolls recalculées une fois. Carte : calque layers.tolls (ligne or + 💲), pastille #hudToll (zoom), liste « 💲 péage ~X km », case #avoidTolls dans 🛣 Calcul du trajet (#routeBox).
 - v2.01 : guide — péages (calque, premier recalcul), clic droit sur une étape ; phrase mal placée de la v1.89 corrigée.
 - v2.02 : 💲 coût estimé des péages = km × settings.tollRate ($ CA/km, défaut 0,20, champ #tollRate au tableau de bord › Budget), fourchette ×0,55–×1,65 (TOLL_LOW/HIGH) ; pastille, fiche du péage, ligne « 💲 Péages (estimé) » du budget (tollKm).
+- v2.03 : pastille « 💲 N routes à péage · X km » (au lieu de « péage(s) »).

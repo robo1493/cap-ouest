@@ -348,9 +348,9 @@ function tollSummary() {
   const segs = road.flatMap(l => l.tolls || []), km = segs.reduce((s, t) => s + t.km, 0);
   const more = blind ? ` · ${blind} tronçon(s) non vérifié(s)` : '';
   if (settings.avoidTolls) return segs.length
-    ? { text: `💲 Péages évités · ${segs.length} inévitable(s) · ~${fmt(km)} km${tollCost(km)}${more}`, cls: 'b' }
+    ? { text: `💲 Péages évités · ${segs.length} route${segs.length > 1 ? 's' : ''} à péage inévitable${segs.length > 1 ? 's' : ''} · ${fmt(km)} km${tollCost(km)}${more}`, cls: 'b' }
     : { text: '💲 Péages évités' + more, cls: 'c' };
-  return segs.length ? { text: `💲 ${segs.length} péage(s) · ~${fmt(km)} km${tollCost(km)}${more}`, cls: 'b' } : { text: '💲 Aucun péage' + more, cls: blind ? '' : 'c' };
+  return segs.length ? { text: `💲 ${segs.length} route${segs.length > 1 ? 's' : ''} à péage · ${fmt(km)} km${tollCost(km)}${more}`, cls: 'b' } : { text: '💲 Aucune route à péage' + more, cls: blind ? '' : 'c' };
 }
 
 let linesQueued = false;
