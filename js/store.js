@@ -163,8 +163,9 @@ export function saveSettings() {
 }
 
 export function resetTrip() {
+  // v2.16 : « Vider ce voyage » = toujours 2 étapes « à changer », même sur l'appareil de l'auteur
   const { id, syncedAt } = trip;
-  Object.assign(trip, freshTrip(), { id, syncedAt });
+  Object.assign(trip, { startIso: inDays(30), steps: blankSteps().map(newStep), updatedAt: Date.now() }, { id, syncedAt });
   saveTrip();
 }
 

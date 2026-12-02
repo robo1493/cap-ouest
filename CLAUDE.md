@@ -171,3 +171,5 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.14 : Équipement = fiche modifiable (capouest.equip.v1), vide pour un nouvel utilisateur ; profil perso pré-rempli une fois. Case « Profil de cet appareil » retirée (exposait la fiche de l’auteur). 💾 Données › 🧹 Tout effacer sur cet appareil (signOut, localStorage/sessionStorage, IndexedDB capouest ; compte et nuage intacts).
 
 - v2.15 : voyage vierge (2 étapes « (à changer) » aux positions de blankSteps) : aucun tracé, aucune recherche Overpass ; statut « Choisissez votre départ et votre destination ». Bouton Réinitialiser : texte « Vider ce voyage ? ».
+
+- v2.16 : 🗑 Vider ce voyage (menu Voyages, Gérer mes voyages, bouton sous les étapes) = resetTrip, toujours 2 étapes « à changer » (même profil perso), garde le nom.
