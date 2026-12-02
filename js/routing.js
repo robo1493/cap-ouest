@@ -39,7 +39,16 @@ const r5 = p => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 function keyFor(a, b, opts) {
   const p = providerOf(opts);
   const v = p === 'ors' ? '|' + Object.values(opts.vehicle).join(',') : '';
-  return `${p}|${r5(a)}|${r5(b)}${v}`;
+  return `${p}|${r5(a)}|${r5(b)}${v}${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
+}
+
+// v2.00 : 💲 tronçons à péage d'un trajet : [{ km, c: [[lat, lng], …] }] (points allégés)
+function tollSeg(coords) {
+  let km = 0;
+  for (let i = 1; i < coords.length; i++) km += hav({ lat: coords[i - 1][0], lng: coords[i - 1][1] }, { lat: coords[i][0], lng: coords[i][1] });
+  const step = Math.max(1, Math.ceil(coords.length / 60));
+  const c = coords.filter((_, i) => i % step === 0 || i === coords.length - 1).map(([la, ln]) => [+la.toFixed(5), +ln.toFixed(5)]);
+  return { km: +km.toFixed(1), c };
 }
 
 // Le tracé part bien de a et arrive bien à b (à 5 km près : rattachement à la route la plus proche)
@@ -90,6 +99,7 @@ function composeFerry(r1, f, t, r2) {
     provider: r1.provider === r2.provider ? r1.provider : r1.provider === 'estimate' ? r1.provider : r2.provider,
     ferry: true, ferryFrom: f.name, ferryTo: t.name,
     parts: [r1, cross, r2],
+    tolls: r1.tolls && r2.tolls ? [...r1.tolls, ...r2.tolls] : (r1.tolls === undefined || r2.tolls === undefined ? undefined : null),
     ...(r1.pending || r2.pending ? { pending: true } : {}),
   };
 }
@@ -107,12 +117,13 @@ function roadCachedOrEstimate(a, b, opts) {
   const k = keyFor(a, b, opts), c = cache[k];
   if (c) {
     const coords = decodePolyline(c.poly);
-    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider };
+    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: c.tolls ?? (/^ors/.test(c.provider) ? undefined : null) };
     delete cache[k];   // tracé qui ne va pas jusqu'aux étapes : à recalculer
   }
   return { ...estimate(a, b), pending: true };
 }
 
+// OSRM public : ni péages (pas de classes « toll ») ni exclusion → tolls: null (inconnu)
 async function osrm(a, b) {
   const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=polyline`;
   const r = await fetch(url);
@@ -120,12 +131,12 @@ async function osrm(a, b) {
   const j = await r.json();
   if (j.code !== 'Ok') throw new Error(`OSRM ${j.code}`);
   const rt = j.routes[0];
-  return { poly: rt.geometry, km: rt.distance / 1000, h: rt.duration / 3600 };
+  return { poly: rt.geometry, km: rt.distance / 1000, h: rt.duration / 3600, tolls: null };
 }
 
 async function ors(a, b, opts, profile = 'driving-hgv') {
   const v = opts.vehicle;
-  const body = { coordinates: [[a.lng, a.lat], [b.lng, b.lat]] };
+  const body = { coordinates: [[a.lng, a.lat], [b.lng, b.lat]], extra_info: ['tollways'] };
   if (profile === 'driving-hgv') {
     body.options = {
       vehicle_type: 'hgv',
@@ -134,6 +145,7 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
     const rs = Object.fromEntries([['height', v.heightM], ['length', v.lengthM], ['width', v.widthM], ['weight', v.weightT]].filter(([, x]) => x > 0));
     if (Object.keys(rs).length) body.options.profile_params = { restrictions: rs };
   }
+  if (opts.avoidTolls) body.options = { ...(body.options || {}), avoid_features: ['tollways'] };
   const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
     method: 'POST',
     headers: { 'Authorization': opts.orsKey, 'Content-Type': 'application/json' },
@@ -147,7 +159,11 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
     throw err;
   }
   const rt = (await r.json()).routes[0];
-  return { poly: rt.geometry, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600 };
+  // v2.00 : extras.tollways.values = [[début, fin, 1 si péage], …] (indices des points du tracé)
+  const coords = decodePolyline(rt.geometry);
+  const tolls = (rt.extras?.tollways?.values || []).filter(v => v[2] === 1)
+    .map(([i0, i1]) => tollSeg(coords.slice(i0, i1 + 1))).filter(t => t.km >= 0.3);
+  return { poly: rt.geometry, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600, tolls };
 }
 
 // ORS (API publique) ne cherche une route qu'à 350 m autour d'un point. Si une étape est plus loin
@@ -197,7 +213,8 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
   async function road(a, b, o) {
     const k = keyFor(a, b, o), p = providerOf(o);
     // v1.85 : un tracé de secours (OSRM après un refus d'ORS) est recalculé avec ORS après une heure
-    if (cache[k] && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
+    // v2.00 : un tracé gardé avant les péages (sans « tolls ») est recalculé une fois
+    if (cache[k] && ('tolls' in cache[k] || !/^ors/.test(cache[k].provider)) && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
     let res, fb = 0;
     if (p === 'ors') {
       try { res = await orsWithSnap(a, b, o); }
@@ -211,7 +228,7 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
     // Tracé ORS qui n'arrive pas à l'étape : refaire avec OSRM
     if (!endsOk(decodePolyline(res.poly), a, b) && p === 'ors') res = { ...(await osrm(a, b)), provider: 'osrm' };
     if (!endsOk(decodePolyline(res.poly), a, b)) throw new Error('Tracé qui n’arrive pas à l’étape');
-    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, ...(fb ? { fb } : {}) };
+    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, ...(fb ? { fb } : {}) };
     persist();
     return true;
   }

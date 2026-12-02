@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v1.99</small></div>
+  <div class="logo">CapRoute RV <small>v2.00</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -143,6 +143,7 @@
       <label><input type="checkbox" data-lyr="c" checked> ● Campings / parcs</label>
       <label><input type="checkbox" data-lyr="stations" checked> ⛽ Stations diesel</label>
       <label><input type="checkbox" data-lyr="clear" checked> ⚠ Ponts et passages bas (pour votre hauteur)<br><small class="src">Source OpenStreetMap : des ponts peuvent manquer. Vérifiez la signalisation.</small></label>
+      <label><input type="checkbox" data-lyr="tolls" checked> 💲 Routes à péage</label>
       <label><input type="checkbox" data-lyr="trail" checked> 📍 Chemin parcouru</label>
       <div class="legend">
         <span><i style="background:#2e8b3d"></i>Facile</span>
@@ -222,6 +223,7 @@
       <span class="chip f" id="hudFuel">Pleins : …</span>
       <span class="chip" id="hudSt">⛽ Stations : …</span>
       <span class="chip" id="hudClear">⚠ Passages bas : …</span>
+      <button class="chip" id="hudToll" title="Routes à péage : toucher pour les voir">💲 Péages : …</button>
       <span class="chip" id="hudPoi">🧭 Découvertes : …</span>
       <button class="chip" id="hudDays" data-t="dash" title="Compteurs de séjour">🇺🇸 …</button>
     </div>
@@ -660,7 +662,7 @@
           <div class="src" id="tripsMsg"></div>
         </div>
 
-        <div class="box real">
+        <div class="box real" id="routeBox">
           <h2>🛣 Calcul du trajet</h2>
           <div class="field"><span>Moteur utilisé</span><b id="provName">—</b></div>
           <label class="lbl" for="orsKey">Clé OpenRouteService (profil poids lourd)</label>
@@ -675,6 +677,8 @@
           </div>
           <div class="src" id="orsMsg"></div>
           <div class="src">La clé reste sur cet appareil, jamais dans le code publié. Sans clé : OSRM, profil auto, sans restrictions VR.</div>
+          <label class="row mt"><input type="checkbox" id="avoidTolls"> 💲 Éviter les routes à péage</label>
+          <div class="src">Avec la clé OpenRouteService, les routes à péage du trajet sont surlignées en or sur la carte (💲). Cochée : le trajet est recalculé pour les éviter quand c’est possible. Sans clé (OSRM), les péages ne sont pas connus.</div>
         </div>
 
         <div class="box real">

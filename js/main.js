@@ -50,7 +50,7 @@ const dayDiff = (a, b) => Math.round((b - a) / 864e5);
 const arrival = i => addDays(parseIso(trip.startIso), trip.steps.slice(0, i).reduce((t, s) => t + s.nights, 0));
 const shortDate = d => d.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' });
 
-const routeOpts = () => ({ orsKey: settings.orsKey, vehicle: settings.vehicle });
+const routeOpts = () => ({ orsKey: settings.orsKey, vehicle: settings.vehicle, avoidTolls: settings.avoidTolls });
 
 // Consommation et prix : réels (journal des pleins) si l'option est cochée et qu'il y a assez de mesures,
 // sinon la valeur saisie dans Carburant ; distance avant le seuil de plein (50 % du réservoir)
@@ -94,6 +94,7 @@ const layers = {
   detour: L.layerGroup().addTo(map),
   clear: L.layerGroup().addTo(map),
   trail: L.layerGroup().addTo(map),
+  tolls: L.layerGroup().addTo(map),   // v2.00 : 💲 routes à péage
 };
 const markers = new Map();   // id d'étape → marqueur Leaflet
 let legs = [];               // legs[i] : tronçon de steps[i] à steps[i+1]
@@ -283,6 +284,7 @@ function renderLines() {
       : { color: '#222', weight: 4, opacity: .8 };
     L.polyline(leg.coords, style).addTo(layers.lines);
   });
+  if (!same) renderTolls();
 
   // Pleins prévus : décomptés depuis le dernier plein complet réel s'il est près du trajet
   const real = lastFullOnRoute();
@@ -313,6 +315,34 @@ function renderLines() {
   queueCamps();
   queueCoe();
   queueBcr();
+}
+
+// v2.00 : 💲 routes à péage (ORS extras.tollways ou classes « toll » d'OSRM), surlignées en or
+const TOLL_NOTE = 'Tarif selon le nombre d’essieux (souvent 2 à 3 fois le prix d’une auto avec la fifth wheel). Plusieurs péages n’ont pas de guichet : lecture de plaque ou transpondeur (E-ZPass, SunPass…), facture postée ou à payer en ligne. Source OpenStreetMap : peut être incomplète.';
+const tollIcon = L.divIcon({ className: '', html: '<div class="toll">💲</div>', iconSize: [22, 22], iconAnchor: [11, 11] });
+function renderTolls() {
+  layers.tolls.clearLayers();
+  legs.forEach((leg, i) => (leg.tolls || []).forEach(t => {
+    const a = trip.steps[i], b = trip.steps[i + 1];
+    const pop = `<div class="pop"><b>💲 Route à péage</b> · ~${fmt(t.km)} km
+      <div class="src">Entre ${esc(a.name.split(',')[0])} et ${esc(b.name.split(',')[0])}</div>
+      <div class="src">${TOLL_NOTE}</div>
+      <div class="src">Pour l’éviter : ⚙ Paramètres › 🛣 Calcul du trajet › Éviter les routes à péage.</div></div>`;
+    L.polyline(t.c, { color: '#e0a800', weight: 8, opacity: .55 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
+    L.marker(t.c[0], { icon: tollIcon, title: `Péage ~${fmt(t.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
+  }));
+}
+function tollSummary() {
+  const road = legs.filter(l => l.provider !== 'ferry' && l.provider !== 'estimate' && !l.pending);
+  const waiting = road.filter(l => l.tolls === undefined).length, blind = road.filter(l => l.tolls === null).length;
+  if (waiting) return { text: `💲 Péages… ${road.length - waiting}/${road.length}`, cls: '' };
+  if (road.length && blind === road.length) return { text: '💲 Péages : avec la clé ORS seulement', cls: '' };
+  const segs = road.flatMap(l => l.tolls || []), km = segs.reduce((s, t) => s + t.km, 0);
+  const more = blind ? ` · ${blind} tronçon(s) non vérifié(s)` : '';
+  if (settings.avoidTolls) return segs.length
+    ? { text: `💲 Péages évités · ${segs.length} inévitable(s) · ~${fmt(km)} km${more}`, cls: 'b' }
+    : { text: '💲 Péages évités' + more, cls: 'c' };
+  return segs.length ? { text: `💲 ${segs.length} péage(s) · ~${fmt(km)} km${more}`, cls: 'b' } : { text: '💲 Aucun péage' + more, cls: blind ? '' : 'c' };
 }
 
 let linesQueued = false;
@@ -377,6 +407,8 @@ function renderStatus() {
     ? `⚠ Passages bas… ${cp.done}/${cp.total}${clearErrors ? ` · ${clearErrors} en erreur` : ''}`
     : `⚠ ${clearances.length} passage(s) bas${danger ? ` · ${danger} trop bas` : ''}`;
   $('hudClear').className = 'chip' + (danger ? ' x' : '');
+  const ts = tollSummary();
+  $('hudToll').textContent = ts.text; $('hudToll').className = 'chip ' + ts.cls;
   const pp = poiProgress(legs);
   $('hudPoi').textContent = pp.done < pp.total
     ? `🧭 Découvertes… ${pp.done}/${pp.total} tronçons${poiErrors ? ` · ${poiErrors} en erreur` : ''}`
@@ -2004,7 +2036,7 @@ function renderList() {
       const long = tooLong(leg, s);
       const tag = leg.pending ? ' · ⏳' : leg.provider === 'estimate' ? ' · ≈ estimé'
         : leg.provider === 'ors-car' ? ' · 🚗 profil auto (fermé aux camions)' : '';
-      const ftag = leg.ferry ? ' + ⛴ traversier' : '';
+      const ftag = (leg.ferry ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '');
       html += leg.provider === 'ferry'
         ? `<div class="leg">↓ ⛴ traversier · ~${fmtH(leg.h)}</div>`
         : `<div class="leg ${long ? 'long' : ''}">↓ ${fmt(leg.km)} km${ftag}${leg.h ? ' · ' + fmtH(leg.h) : ''}${tag}${long ? ` · plus de ${fmt(maxKm())} km` : leg.km > maxKm() && s.extra?.longOk ? ' · long accepté ✔' : ''}</div>`;
@@ -3129,6 +3161,14 @@ $('orsSave').onclick = () => {
   recompute();
 };
 $('orsClear').onclick = () => { orsKey.value = ''; $('orsSave').onclick(); };
+// v2.00 : 💲 éviter les routes à péage (cet appareil) : tout le trajet est recalculé
+$('avoidTolls').checked = settings.avoidTolls;
+$('avoidTolls').onchange = e => { settings.avoidTolls = e.target.checked; saveSettings(); recompute(); };
+$('hudToll').onclick = () => {
+  const b = L.featureGroup(layers.tolls.getLayers().filter(l => l instanceof L.Polyline));
+  if (b.getLayers().length) { if (!map.hasLayer(layers.tolls)) { layers.tolls.addTo(map); const cb = document.querySelector('[data-lyr=tolls]'); if (cb) cb.checked = true; } map.fitBounds(b.getBounds(), { padding: [40, 40] }); }
+  else { openView('params'); openParam('routeBox'); }
+};
 $('orsTest').onclick = async () => {
   const key = orsKey.value.trim();
   if (!key) { orsMsg.textContent = 'Collez d\'abord une clé.'; return; }
@@ -3485,12 +3525,12 @@ const lyrKey = cb => cb.id === 'publicLands' || cb.id === 'favShow' || cb.id ===
 const BASE = ['lyr:lines', 'lyr:b', 'lyr:c', 'favShow'];
 const MAP_VIEWS = [
   ['clean', '🧹 Épurée', 'Trajet et étapes seulement', ['lyr:lines', 'lyr:b', 'lyr:c']],
-  ['plan', '🗺 Planifier', 'Étapes, trajet et favoris seulement', [...BASE, 'lyr:trail']],
+  ['plan', '🗺 Planifier', 'Étapes, trajet et favoris seulement', [...BASE, 'lyr:trail', 'lyr:tolls']],
   ['boon', '🏜 Boondock', 'Terres publiques, nuits iOverlander, Walmart et relais routiers',
     [...BASE, 'publicLands', 'bcrShow', 'io:night', 'io:warn', 'chain:w', 'chain:t', 'chain:c', 'chain:p']],
   ['camp', '🏕 Camping', 'Campings, parcs VR, Corps of Engineers et sites BC Rec', [...BASE, 'coeShow', 'bcrShow', 'camp:v', 'camp:c', 'io:night']],
   ['drive', '🚚 Conduite', 'Route, diesel, ponts bas et avertissements',
-    [...BASE, 'lyr:fuel', 'lyr:stations', 'lyr:clear', 'lyr:trail', 'io:warn', 'io:serv', 'chain:t', 'chain:p']],
+    [...BASE, 'lyr:fuel', 'lyr:stations', 'lyr:clear', 'lyr:tolls', 'lyr:trail', 'io:warn', 'io:serv', 'chain:t', 'chain:p']],
   ['disc', '🧭 Découvertes', 'Sentiers, points de vue, musées, histoire et mes guides',
     [...BASE, 'poi:trail', 'poi:view', 'poi:museum', 'poi:history', 'lyr:guides']],
   ['all', '☰ Tout', 'Tous les calques', null],

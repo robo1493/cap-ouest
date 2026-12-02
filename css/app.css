@@ -397,3 +397,6 @@ details.pSec > summary::after { content: '▸'; margin-left: auto; font-size: 1.
 details.pSec[open] > summary::after { content: '▾'; }
 details.pSec > summary h2 { margin: 0; }
 details.pSec[open] > summary { margin-bottom: 8px; }
+
+/* v2.00 : 💲 péage sur la carte */
+.toll { width: 22px; height: 22px; border-radius: 50%; background: #fff7d6; border: 2px solid #e0a800; display: grid; place-items: center; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
