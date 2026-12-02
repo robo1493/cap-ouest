@@ -169,3 +169,5 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.13 : page premiers-pas.html (pilote, 6 étapes) liée du guide et dans le SHELL du SW. Courriel d’invitation : D:\Claude\pilote-invitation.txt (hors dépôt).
 
 - v2.14 : Équipement = fiche modifiable (capouest.equip.v1), vide pour un nouvel utilisateur ; profil perso pré-rempli une fois. Case « Profil de cet appareil » retirée (exposait la fiche de l’auteur). 💾 Données › 🧹 Tout effacer sur cet appareil (signOut, localStorage/sessionStorage, IndexedDB capouest ; compte et nuage intacts).
+
+- v2.15 : voyage vierge (2 étapes « (à changer) » aux positions de blankSteps) : aucun tracé, aucune recherche Overpass ; statut « Choisissez votre départ et votre destination ». Bouton Réinitialiser : texte « Vider ce voyage ? ».

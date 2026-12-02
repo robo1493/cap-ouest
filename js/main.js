@@ -271,13 +271,18 @@ function previewDrag(i, ll) {
 
 // Tracé redessiné seulement s'il a changé (changer des nuits ou le type d'une étape n'y touche pas)
 let drawnKey = [];
+// v2.15 : voyage vierge (départ et destination encore « à changer ») : aucun tracé ni recherche le long du trajet
+const BLANK_AT = [[45.50, -73.57], [33.66, -114.21]];   // positions de blankSteps() (store.js)
+const isBlankTrip = () => trip.steps.length === 2 && trip.steps.every((s, i) => /\(à changer\)\s*$/.test(s.name || '')
+  && Math.abs(s.lat - BLANK_AT[i][0]) < 1e-4 && Math.abs(s.lng - BLANK_AT[i][1]) < 1e-4);
 function renderLines() {
-  const key = legs.flatMap(l => [l.coords, l.provider]);
+  const blank = isBlankTrip();
+  const key = blank ? ['blank'] : legs.flatMap(l => [l.coords, l.provider]);
   const same = key.length === drawnKey.length && key.every((k, i) => k === drawnKey[i]);
   drawnKey = key;
   if (!same) layers.lines.clearLayers();
   layers.fuel.clearLayers();
-  if (!same) legs.flatMap(leg => leg.parts || [leg]).forEach(leg => {
+  if (!same && !blank) legs.flatMap(leg => leg.parts || [leg]).forEach(leg => {
     const style = leg.provider === 'ferry' ? { color: '#3d6fb4', weight: 3, opacity: .9, dashArray: '2 8' }
       : leg.provider === 'estimate' ? { color: '#777', weight: 3, opacity: .8, dashArray: '6 8' }
       : leg.provider === 'ors-car' ? { color: '#b4733d', weight: 4, opacity: .9 }
@@ -288,7 +293,7 @@ function renderLines() {
 
   // Pleins prévus : décomptés depuis le dernier plein complet réel s'il est près du trajet
   const real = lastFullOnRoute();
-  fuelPts = pointsAlong(legs, fuelKm(), real ? real.km : 0);
+  fuelPts = blank ? [] : pointsAlong(legs, fuelKm(), real ? real.km : 0);
   fuelPts.forEach((p, k) => {
     const a = trip.steps[p.leg], b = trip.steps[p.leg + 1];
     L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: '<div class="fu"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) })
@@ -308,6 +313,7 @@ function renderLines() {
   renderClearances();
   renderPois();
   renderStatus();
+  if (blank) { $('routeStatus').textContent = 'Choisissez votre départ et votre destination'; $('routeStatus').className = 'chip'; return; }
   loadStations();
   loadClearances();
   loadPois();
@@ -369,6 +375,7 @@ function recompute() {
   const opts = routeOpts();
   legs = trip.steps.slice(1).map((b, i) => cachedOrEstimate(trip.steps[i], b, opts));
   renderLines();
+  if (isBlankTrip()) return;   // v2.15 : rien à calculer tant que départ et destination sont « à changer »
   fetchMissing(trip.steps, opts, {
     onLeg: (i, leg) => { legs[i] = leg; queueRenderLines(); },
     onError: (i, e) => { routeErrors++; legs[i].pending = false; console.warn('Tronçon', i, e); queueRenderLines(); },
@@ -2084,7 +2091,9 @@ function renderList() {
       const tag = leg.pending ? ' · ⏳' : leg.provider === 'estimate' ? ' · ≈ estimé'
         : leg.provider === 'ors-car' ? ' · 🚗 profil auto (fermé aux camions)' : '';
       const ftag = (leg.ferry ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '');
-      html += leg.provider === 'ferry'
+      html += isBlankTrip()
+        ? `<div class="leg">↓ Touchez le départ, puis la destination, pour les choisir</div>`
+        : leg.provider === 'ferry'
         ? `<div class="leg">↓ ⛴ traversier · ~${fmtH(leg.h)}</div>`
         : `<div class="leg ${long ? 'long' : ''}">↓ ${fmt(leg.km)} km${ftag}${leg.h ? ' · ' + fmtH(leg.h) : ''}${tag}${long ? ` · plus de ${fmt(maxKm())} km` : leg.km > maxKm() && s.extra?.longOk ? ' · long accepté ✔' : ''}</div>`;
     }
@@ -2868,7 +2877,7 @@ $('tripTitle').onclick = () => { openView('params', true); openParam('tripsBox')
 renderTrips();
 
 $('resetBtn').onclick = () => {
-  if (!confirm('Revenir à l\'itinéraire par défaut ?')) return;
+  if (!confirm('Vider ce voyage ?\nToutes ses étapes sont remplacées par un départ et une destination « à changer ». On ne peut pas l’annuler.')) return;
   resetTrip();
   renderMarkers(); recompute(); fitRoute();
 };
