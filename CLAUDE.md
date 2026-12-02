@@ -155,3 +155,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.01 : guide — péages (calque, premier recalcul), clic droit sur une étape ; phrase mal placée de la v1.89 corrigée.
 - v2.02 : 💲 coût estimé des péages = km × settings.tollRate ($ CA/km, défaut 0,20, champ #tollRate au tableau de bord › Budget), fourchette ×0,55–×1,65 (TOLL_LOW/HIGH) ; pastille, fiche du péage, ligne « 💲 Péages (estimé) » du budget (tollKm).
 - v2.03 : pastille « 💲 N routes à péage · X km » (au lieu de « péage(s) »).
+- v2.04 : pastilles du bas de la carte (.hud .chip) plus petites : 10 px, marges réduites.
