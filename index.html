@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.07</small></div>
+  <div class="logo">CapRoute RV <small>v2.08</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -295,7 +295,7 @@
           <p>Les compteurs de jours (États-Unis, hors Québec, année septennale) donnent un <b>calcul indicatif</b>, fait à partir de votre itinéraire. Ils peuvent contenir des erreurs et ne remplacent pas l’information officielle du gouvernement du Canada, de la RAMQ ni des autorités américaines.</p>
           <p><b>Vous restez responsable de vérifier vos jours et votre admissibilité</b> auprès de ces organismes avant de prendre une décision.</p>
           <button class="btn pri" id="daysAckBtn">J’ai compris</button>
-          <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a>
+          <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a> <a class="src" href="confidentialite.html" style="margin-left:10px">Confidentialité</a>
         </div>
         <div class="grid auto">
           <div>
@@ -648,7 +648,7 @@
           <h2>📖 Guide des réglages</h2>
           <div class="src">Tous les réglages de l’application expliqués : où les trouver et à quoi ils servent.</div>
           <a class="btn pri mt" href="guide.html" style="display:inline-block;text-decoration:none">Ouvrir le guide</a>
-          <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a>
+          <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a> <a class="src" href="confidentialite.html" style="margin-left:10px">Confidentialité</a>
           <div class="src mt">✉️ Une question, un problème, une idée ? Écrivez-nous : <a href="mailto:commentaires@caprouterv.com?subject=CapRoute%20RV%20%E2%80%93%20commentaires">commentaires@caprouterv.com</a></div>
         </div>
 
@@ -759,6 +759,8 @@
               <input id="syncEmail" class="inp" type="email" placeholder="vous@exemple.com" autocomplete="email">
               <div id="acctNewRow" hidden>
                 <div class="src">Vous recevrez un courriel avec un code à 6 chiffres. Vous choisirez ensuite votre mot de passe.</div>
+                <label class="row mt" style="align-items:flex-start"><input type="checkbox" id="acctConsent" style="margin-top:4px">
+                  <span>J’ai lu la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a> et j’accepte que mon courriel et mon voyage soient sauvegardés pour moi.</span></label>
                 <button class="btn pri mt" id="syncSignIn">Recevoir le code</button>
               </div>
               <div id="acctPassRow" hidden>
@@ -795,8 +797,14 @@
               <button class="btn" id="syncNowBtn">Sauvegarder maintenant</button>
               <button class="btn" id="syncOut">Se déconnecter</button>
             </div>
+            <details class="mt">
+              <summary>🗑 Supprimer mon compte</summary>
+              <div class="src">Efface votre compte et <b>toutes</b> les données sauvegardées dans le nuage (voyage principal, favoris, carnet, pleins, nuits, lieux importés). C’est définitif. Faites d’abord une copie : 💾 Données › Exporter l’itinéraire.</div>
+              <button class="btn mt" id="acctDelete" style="border-color:#c0392b;color:#c0392b">🗑 Supprimer définitivement mon compte</button>
+            </details>
           </div>
           <div class="src" id="syncMsg"></div>
+          <div class="src mt"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></div>
         </div>
 
         <div class="box real">

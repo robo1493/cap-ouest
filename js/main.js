@@ -5,7 +5,7 @@ import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, p
 import * as routing from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
 import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
-import { initSync, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, syncNow } from './sync.js';
+import { initSync, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, deleteAccount, syncNow } from './sync.js';
 import { CATS, poisAlong, fetchMissingPois, poiProgress, clearPoiCache, wikiLink, stopRadiusKm, leaveRigAt } from './pois.js';
 import { cityHistory } from './history.js';
 import { PLACE_CATS, DIFF, getPlaces, onPlacesChange, importPlaces } from './places.js';
@@ -3400,6 +3400,8 @@ $('acctHave').onclick = () => acctShow('have');
 
 async function sendCode() {
   const email = $('syncEmail').value.trim();
+  // v2.08 (Loi 25) : consentement obligatoire pour créer un compte
+  if (acctMode === 'new' && !$('acctConsent').checked) { $('syncMsg').textContent = 'Cochez d’abord la case : j’ai lu la politique de confidentialité.'; return; }
   if (!/^\S+@\S+\.\S+$/.test(email)) { $('syncMsg').textContent = 'Entrez un courriel valide.'; $('syncEmail').focus(); return; }
   $('syncMsg').textContent = 'Envoi…';
   try {
@@ -3461,6 +3463,25 @@ $('syncSetPass').onclick = async () => {
   }
 };
 $('syncNowBtn').onclick = () => syncNow();
+// v2.08 (Loi 25) : supprimer mon compte (double confirmation), puis effacer ou garder les données de l'appareil
+$('acctDelete').onclick = async () => {
+  if (!confirm('Supprimer définitivement votre compte et toutes vos données sauvegardées dans le nuage ?\nCette action est irréversible.')) return;
+  if ((prompt('Pour confirmer, tapez SUPPRIMER') || '').trim().toUpperCase() !== 'SUPPRIMER') { $('syncMsg').textContent = 'Suppression annulée.'; return; }
+  $('syncMsg').textContent = 'Suppression…';
+  try {
+    await deleteAccount();
+    $('syncMsg').textContent = '✔ Compte et données du nuage supprimés.';
+    if (confirm('Votre compte est supprimé.\nEffacer aussi le voyage et les réglages gardés sur CET appareil ?\n(OK = tout effacer · Annuler = les garder sur l’appareil)')) {
+      try { localStorage.clear(); } catch {}
+      try { indexedDB.deleteDatabase('capouest'); } catch {}
+      setTimeout(() => location.reload(), 300);
+    }
+  } catch (e) {
+    $('syncMsg').textContent = /delete_my_account|function|404|PGRST202/i.test(e.message || e.code || '')
+      ? '✖ La suppression n’est pas encore activée sur le serveur. Écrivez à commentaires@caprouterv.com : votre compte sera supprimé à la main.'
+      : `✖ ${e.message}`;
+  }
+};
 $('syncOut').onclick = () => { if (confirm('Se déconnecter ? Le voyage reste sur cet appareil, mais n’est plus sauvegardé.')) signOut(); };
 
 // ---------- Chemin parcouru (trace GPS gardée sur cet appareil) ----------

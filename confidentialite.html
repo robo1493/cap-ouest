@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Politique de confidentialité · CapRoute RV</title>
+<style>
+  :root { --bg:#faf7f2; --card:#fff; --ink:#23201d; --muted:#6b645c; --line:#e6dfd4; --acc:#c06a2b; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1a1816; --card:#24211e; --ink:#f1ece4; --muted:#b3aa9e; --line:#3a352f; --acc:#e08a4a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 16px 16px 48px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  h1 { font-size: 26px; margin: 8px 0; }
+  h2 { font-size: 19px; margin: 28px 0 6px; }
+  a { color: var(--acc); }
+  .back { display:inline-block; background:var(--acc); color:#fff; text-decoration:none; font-weight:600; padding:10px 16px; border-radius:10px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-top: 12px; }
+  .muted { color: var(--muted); font-size: 15px; }
+  ul { padding-left: 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  td, th { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Politique de confidentialité</h1>
+    <a class="back" href="./">← Retour à l’application</a>
+  </header>
+  <p class="muted">CapRoute RV · version du 2 décembre 2026</p>
+
+  <div class="box">
+    <b>En bref :</b> sans compte, vos données restent <b>sur votre appareil</b>. Avec un compte (facultatif), votre courriel et vos voyages sont sauvegardés pour vous seul. Nous ne vendons rien, n’affichons aucune publicité et ne suivons pas votre navigation. Vous pouvez supprimer votre compte et toutes vos données en tout temps.
+  </div>
+
+  <h2>1. Responsable de la protection des renseignements personnels</h2>
+  <p>Le responsable de la protection des renseignements personnels de CapRoute RV est l’éditeur de l’application. Pour toute question, demande d’accès, de correction ou de suppression, ou pour une plainte : <a href="mailto:commentaires@caprouterv.com?subject=CapRoute%20RV%20%E2%80%93%20renseignements%20personnels">commentaires@caprouterv.com</a> (objet : « renseignements personnels »). Nous répondons dans un délai de 30 jours.</p>
+
+  <h2>2. Ce que nous recueillons</h2>
+  <p><b>Sans compte :</b> rien n’est envoyé à nos serveurs. Votre itinéraire, vos réglages, vos notes et vos lieux sont enregistrés dans la mémoire de votre navigateur, sur votre appareil.</p>
+  <p><b>Avec un compte (facultatif) :</b></p>
+  <ul>
+    <li>votre <b>adresse courriel</b> et votre <b>mot de passe</b> (conservé chiffré : personne ne peut le lire) ;</li>
+    <li>votre <b>voyage principal</b> : étapes, positions, dates, nuits, notes, journal, réservations et prix inscrits ;</li>
+    <li>vos <b>favoris</b>, votre <b>carnet</b>, votre <b>journal des pleins</b>, votre <b>carnet des nuits</b> et les <b>lieux importés</b> (vos guides, iOverlander) ;</li>
+    <li>la date de dernière modification de chaque élément.</li>
+  </ul>
+  <p><b>Position GPS :</b> utilisée sur votre appareil seulement (mode conduite, météo, chemin parcouru), et seulement si vous le permettez. Le chemin parcouru n’est jamais envoyé à nos serveurs.</p>
+  <p>Les voyages d’essai marqués 📱 « cet appareil » ne sont jamais sauvegardés dans le nuage.</p>
+
+  <h2>3. Pourquoi</h2>
+  <p>Uniquement pour faire fonctionner l’application : sauvegarder votre voyage, le retrouver sur vos autres appareils et vous envoyer le code de connexion par courriel.</p>
+  <p>Nous ne faisons <b>aucune publicité</b>, <b>aucune vente</b> ni <b>aucun partage</b> de vos renseignements, <b>aucun profilage</b>, et nous n’utilisons <b>aucun témoin (cookie) de suivi</b> ni outil de statistiques.</p>
+
+  <h2>4. Où sont conservées vos données</h2>
+  <p>Les données d’un compte sont hébergées par <b>Supabase</b>, dont les serveurs peuvent être situés à l’extérieur du Québec, notamment aux États-Unis. L’accès est chiffré (HTTPS) et des règles d’accès font que chaque compte ne peut lire que ses propres données.</p>
+  <p>L’application elle-même est hébergée par <b>GitHub Pages</b>, qui peut conserver des journaux techniques (adresse IP) pour la sécurité de son service. Les courriels envoyés à commentaires@caprouterv.com transitent par Cloudflare et Gmail.</p>
+
+  <h2>5. Services externes utilisés par l’application</h2>
+  <p>Pour afficher la carte et faire les calculs, votre appareil contacte directement les services ci-dessous. Ils reçoivent des <b>positions</b> (vos étapes ou la zone affichée) et, comme tout site Web, votre <b>adresse IP</b>, mais <b>jamais votre nom ni votre courriel</b>.</p>
+  <table>
+    <tr><th>Service</th><th>Ce qu’il reçoit</th></tr>
+    <tr><td>OSRM, OpenRouteService (HeiGIT, Allemagne)</td><td>positions des étapes, pour calculer le trajet</td></tr>
+    <tr><td>OpenStreetMap : Nominatim, Overpass</td><td>adresses cherchées, zone du trajet (stations, ponts bas)</td></tr>
+    <tr><td>Open-Meteo</td><td>position, pour la météo</td></tr>
+    <tr><td>Esri</td><td>zone de la carte affichée (fonds de carte)</td></tr>
+    <tr><td>Wikipédia</td><td>nom des villes-étapes (histoire)</td></tr>
+    <tr><td>jsDelivr, cdnjs</td><td>téléchargement des bibliothèques de l’application</td></tr>
+  </table>
+  <p class="muted">Les liens vers d’autres sites (réservations, Google Maps, recreation.gov…) ne s’ouvrent que si vous les touchez ; ces sites ont leurs propres politiques.</p>
+
+  <h2>6. Durée de conservation</h2>
+  <p>Les données d’un compte sont conservées tant que le compte existe. Quand vous supprimez votre compte, toutes ses données sont effacées immédiatement de nos serveurs. Les données de votre appareil y restent tant que vous ne les effacez pas.</p>
+
+  <h2>7. Vos droits</h2>
+  <ul>
+    <li><b>Accès et copie</b> : ⚙ Paramètres › 💾 Données › Exporter l’itinéraire, ou sur demande par courriel.</li>
+    <li><b>Correction</b> : directement dans l’application.</li>
+    <li><b>Suppression</b> : ⚙ Paramètres › ☁ Mon compte › 🗑 Supprimer mon compte.</li>
+    <li><b>Retrait du consentement</b> : supprimer votre compte ; l’application continue de fonctionner sans compte.</li>
+    <li><b>Plainte</b> : écrivez-nous d’abord ; vous pouvez aussi vous adresser à la <a href="https://www.cai.gouv.qc.ca/" target="_blank" rel="noopener">Commission d’accès à l’information du Québec</a>.</li>
+  </ul>
+
+  <h2>8. Incident de confidentialité</h2>
+  <p>En cas d’incident pouvant causer un préjudice sérieux, nous aviserons les personnes concernées et la Commission d’accès à l’information, comme la loi le prévoit, et nous tenons un registre des incidents.</p>
+
+  <h2>9. Âge</h2>
+  <p>CapRoute RV s’adresse aux adultes. La création d’un compte n’est pas destinée aux personnes de moins de 14 ans.</p>
+
+  <h2>10. Changements</h2>
+  <p>Cette politique peut être mise à jour ; la date en haut de la page indique la dernière version. Un changement important vous sera signalé dans l’application.</p>
+
+  <p class="muted">Voir aussi les <a href="conditions.html">conditions d’utilisation</a>.</p>
+</div>
+</body>
+</html>

@@ -86,6 +86,15 @@ export async function setPassword(password) {
   if (error) throw error;
 }
 
+// v2.08 (Loi 25) : suppression du compte et de toutes ses données (fonction SQL delete_my_account,
+// supabase/delete_my_account.sql : efface places, trips (steps en cascade) et l'utilisateur)
+export async function deleteAccount() {
+  if (!sb || !user) throw new Error('Connectez-vous d’abord.');
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) throw error;
+  await sb.auth.signOut();
+}
+
 export async function signOut() {
   if (sb) await sb.auth.signOut();
 }
