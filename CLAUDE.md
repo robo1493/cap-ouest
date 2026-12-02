@@ -157,3 +157,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.03 : pastille « 💲 N routes à péage · X km » (au lieu de « péage(s) »).
 - v2.04 : pastilles du bas de la carte (.hud .chip) plus petites : 10 px, marges réduites.
 - v2.05 : pastilles du bas encore plus petites (9 px) et collées au bas de la carte, juste au-dessus du calendrier (.hud bottom 2px).
+- v2.06 : fiche du passage bas : tronçon (c.li), moteur (c.provider) et verdict (clearWhy) : rouge = calculé sans gabarit (direct / ors-car / osrm), orange = marge serrée (ORS passe), vert = plus bas que le rig sur un tronçon ORS → probablement pas sur la route (bretelle à > 25 m).

@@ -120,11 +120,12 @@ export async function fetchMissingClearances(legs, { onLeg, onError, isStale }) 
 export function clearancesAlong(legs, rigM) {
   const byId = new Map();
   let kmBefore = 0;
-  legs.forEach(leg => {
+  legs.forEach((leg, li) => {
     (cached(leg) || []).forEach(c => {
       if (c.h >= rigM + MARGIN_M || byId.has(c.id)) return;
       const pr = project(c, leg.coords);
-      byId.set(c.id, { ...c, km: kmBefore + pr.along * (leg.km / (pr.total || 1)), off: pr.off, danger: c.h < rigM + 0.08 });
+      // v2.06 : tronçon (li) et moteur de calcul (provider) pour expliquer l'alerte dans la fiche
+      byId.set(c.id, { ...c, km: kmBefore + pr.along * (leg.km / (pr.total || 1)), off: pr.off, danger: c.h < rigM + 0.08, li, provider: leg.provider });
     });
     kmBefore += leg.km;
   });

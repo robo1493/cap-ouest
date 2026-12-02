@@ -1625,6 +1625,31 @@ async function loadClearances() {
   setTimeout(loadClearances, clearErrors ? 60000 : 0);
 }
 
+// v2.06 : pourquoi ce passage bas est signalé, et s'il est probablement vrai ou non
+function clearWhy(c, rig) {
+  const a = trip.steps[c.li], b = trip.steps[c.li + 1], margin = Math.round((c.h - rig) / 0.0254);
+  const leg = a && b ? `${esc(a.name.split(',')[0])} → ${esc(b.name.split(',')[0])}` : '';
+  const off = c.off * 1000, near = off > 25 ? ` Il est à ${fmt(off)} m du tracé : c’est peut-être une bretelle, une voie de service ou un stationnement à côté.` : '';
+  const how = b?.extra?.direct ? '🛣️ Route directe (calcul OSRM, sans votre gabarit)'
+    : c.provider === 'ors-car' ? '🚗 profil auto d’ORS (zone fermée aux camions), sans votre gabarit'
+    : c.provider === 'osrm' ? (settings.orsKey ? 'calcul de secours OSRM, sans votre gabarit' : 'OSRM (sans clé ORS), sans votre gabarit')
+    : c.provider === 'ors' ? 'ORS poids lourd, avec votre hauteur' : 'estimation (tronçon pas encore calculé)';
+  let verdict, color;
+  if (c.provider !== 'ors' || b?.extra?.direct) {
+    verdict = c.h < rig ? '⛔ À prendre au sérieux : ce tronçon a été calculé sans votre hauteur, ce pont peut vraiment être sur votre route.'
+      : '⚠ Ce tronçon a été calculé sans votre hauteur : vérifiez ce passage.';
+    color = '#c0392b';
+  } else if (c.h < rig) {
+    verdict = '✔ Probablement pas sur votre route : ORS évite les passages plus bas que votre hauteur.' + near;
+    color = '#2e7d32';
+  } else {
+    verdict = `⚠ Marge de ${margin} po seulement : ORS le laisse passer (votre hauteur passe), mais c’est serré. Vérifiez votre vraie hauteur et les panneaux.` + (off > 25 ? near : '');
+    color = '#e0661b';
+  }
+  return `<div class="src">Tronçon ${leg} · calcul : ${how}</div>
+    <div style="color:${color};margin-top:4px">${verdict}</div>`;
+}
+
 function renderClearances() {
   const rig = settings.vehicle.heightM;
   clearances = clearancesAlong(legs, rig);
@@ -1637,6 +1662,7 @@ function renderClearances() {
         <div><b>${c.kind}</b>${c.road ? ' · ' + esc(c.road) : ''}</div>
         <div>Hauteur libre : <b>${feet(c.h)}</b> (${c.h.toFixed(2).replace('.', ',')} m) · votre rig : ${feet(rig)}</div>
         <div>km ~${fmt(c.km)} du départ · à ${fmt(c.off * 1000)} m du trajet</div>
+        ${clearWhy(c, rig)}
         <div class="src">Donnée OpenStreetMap : peut être incomplète ou erronée. Toujours se fier aux panneaux.</div>
       </div>`, { minWidth: 220 })
       .addTo(layers.clear);
