@@ -2736,7 +2736,7 @@ function renderTrips() {
         ${t.active ? '' : `<button class="btn sm pri" onclick="tripAct('open', '${t.id}')">Ouvrir</button>`}
         <button class="btn sm" onclick="tripAct('rename', '${t.id}')">✏ Renommer</button>
         ${t.local ? `<button class="btn sm" onclick="tripAct('delete', '${t.id}')">🗑 Supprimer</button>`
-          : t.active ? `<button class="btn sm" onclick="tripAct('empty', '${t.id}')" title="Le voyage principal ne se supprime pas : on le vide">🗑 Vider ce voyage</button>` : ''}
+          : t.active ? `<button class="btn sm" onclick="tripAct('empty', '${t.id}')" title="Le voyage principal ne se supprime pas : on efface son contenu">🗑 Effacer ce voyage</button>` : ''}
       </div>
     </div>`).join('');
 }
@@ -2866,7 +2866,7 @@ function renderTripMenu() {
   $('tripMenuBox').innerHTML = `<button data-m="new">＋ Nouveau voyage</button>
     <button data-m="copy">⧉ Enregistrer une copie</button>
     <button data-m="rename">✏ Renommer ce voyage</button>
-    ${trip.local ? '<button data-m="delete">🗑 Supprimer ce voyage</button>' : '<button data-m="empty">🗑 Vider ce voyage</button>'}
+    ${trip.local ? '<button data-m="delete">🗑 Supprimer ce voyage</button>' : '<button data-m="empty">🗑 Effacer ce voyage</button>'}
     ${others.length ? '<div class="sep">Ouvrir :</div>' + others.map(t => `<button data-open="${t.id}">${t.local ? '📱' : '🔄'} ${esc(t.name)}</button>`).join('') : ''}
     <div class="sep"></div><button data-m="manage">⚙ Gérer mes voyages</button>`;
 }
@@ -2895,9 +2895,9 @@ document.addEventListener('click', e => { if ($('tripMenu').open && !$('tripMenu
 $('tripTitle').onclick = () => { openView('params', true); openParam('tripsBox'); renderTrips(); setTimeout(() => $('tripsBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
 renderTrips();
 
-// v2.16 : 🗑 Vider ce voyage (le voyage principal ne se supprime pas : il garde son nom et son lien avec le compte)
+// v2.16 : 🗑 Effacer ce voyage (le voyage principal ne se supprime pas : il garde son nom et son lien avec le compte)
 function emptyTripFlow() {
-  if (!confirm(`Vider le voyage « ${trip.name} » ?\nToutes ses étapes sont remplacées par un départ et une destination « à changer ».${trip.local ? '' : '\nLa version vide remplace aussi celle sauvegardée dans le nuage.'}\nOn ne peut pas l’annuler : exportez-le d’abord si vous voulez le garder.`)) return;
+  if (!confirm(`Effacer le voyage « ${trip.name} » ?\nToutes ses étapes sont remplacées par un départ et une destination « à changer ».${trip.local ? '' : '\nLa version vide remplace aussi celle sauvegardée dans le nuage.'}\nOn ne peut pas l’annuler : exportez-le d’abord si vous voulez le garder.`)) return;
   const name = trip.name;
   resetTrip();
   trip.name = name; saveTrip();
