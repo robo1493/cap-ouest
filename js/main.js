@@ -962,7 +962,7 @@ const favLayer = L.layerGroup().addTo(map);
 const favIcon = L.divIcon({ className: 'fav-ico', html: '⭐', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -12] });
 // Étoile rouge : favori « à ne pas manquer » (f.color === 'red')
 const favIconRed = L.divIcon({ className: 'fav-ico red', html: '★', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -12] });
-// v2.22 : étoile dorée brillante « Nathalie » (f.color === 'nath'), plus grosse, au-dessus des autres
+// v2.22 : étoile « Nathalie » (blanche depuis v2.23) (f.color === 'nath'), plus grosse, au-dessus des autres
 const favIconNath = L.divIcon({ className: 'fav-ico nath', html: '★', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -14] });
 const favStar = f => f.color === 'red' ? '<span class="star-red">★</span>' : f.color === 'nath' ? '<span class="star-nath">★</span>' : '⭐';
 const FAV_COLORS = [['', '⭐ Étoile dorée'], ['red', '<span class="star-red">★</span> Étoile rouge'], ['nath', '<span class="star-nath">★</span> Nathalie']];

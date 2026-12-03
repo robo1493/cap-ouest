@@ -276,9 +276,9 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .fav-ico { font-size: 24px; line-height: 30px; text-align: center; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #fff); }
 .fav-ico.red { font-size: 30px; color: #e02020; }
 .star-red { color: #e02020; }
-/* v2.22 : étoile « Nathalie », or brillant qui ressort sur plan et satellite */
-.fav-ico.nath { font-size: 38px; line-height: 38px; color: #ffcc00; filter: drop-shadow(0 0 1px #5a3a00) drop-shadow(0 0 1px #5a3a00) drop-shadow(0 0 6px #ffe066) drop-shadow(0 0 10px #ffb300); }
-.star-nath { color: #e6a800; text-shadow: 0 0 1px #5a3a00, 0 0 4px #ffd54f; }
+/* v2.23 : étoile « Nathalie » blanche, contour foncé pour ressortir sur plan et satellite */
+.fav-ico.nath { font-size: 38px; line-height: 38px; color: #fff; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 5px rgba(0,0,0,.6)); }
+.star-nath { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000; }
 .fav-btn { margin: 4px 0; }
 .fav-btn.on { background: #fff4c2; border-color: #f9a825; }
 .fav-list { margin: 4px 0; padding-left: 4px; list-style: none; max-height: 160px; overflow: auto; font-size: 13px; }
