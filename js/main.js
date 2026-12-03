@@ -2832,7 +2832,8 @@ function copyTripFlow() {
   const n = prompt('Nom de la copie :', 'Copie de ' + trip.name)?.trim();
   if (!n) return;
   layersFor(addTrip('copy', n), { copy: true });
-  tripsReload(`Création de « ${n} »…`);
+  renderTrips();   // v2.21 : la copie ne s'ouvre pas, le voyage en cours reste ouvert
+  alert(`Copie « ${n} » enregistrée sur cet appareil (📱).\nVotre voyage « ${trip.name} » reste ouvert.\nPour ouvrir la copie : 🗺 Gestion des voyages › Ouvrir.`);
 }
 function renameTripFlow() { tripAct('rename', trip.id); }
 // Supprime le voyage 📱 ouvert et revient au voyage principal (le principal ne se supprime jamais)

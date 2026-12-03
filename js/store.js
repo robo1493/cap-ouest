@@ -199,14 +199,17 @@ export function openTrip(id) {
 // nouvelles étapes) ; ends : [{ name, lat, lng }, { name, lat, lng }]. Renvoie l'id du nouveau voyage.
 export function addTrip(kind, name, ends) {
   const o = otherTrips();
-  stashActive(o);
   const steps = kind === 'copy'
     ? trip.steps.map(s => ({ ...JSON.parse(JSON.stringify(s)), id: uid() }))
     : ends
       ? [{ ...ends[0], type: 'start', nights: 0 }, { ...ends[1], type: 'dest', nights: 0 }].map(newStep)
       : blankSteps().map(newStep);
   const id = uid();
-  activate({ id, name, startIso: kind === 'copy' ? trip.startIso : inDays(0), steps, updatedAt: Date.now(), syncedAt: 0, local: true }, o);
+  const t = { id, name, startIso: kind === 'copy' ? trip.startIso : inDays(0), steps, updatedAt: Date.now(), syncedAt: 0, local: true };
+  // v2.21 : une copie est rangée dans Mes voyages ; le voyage ouvert reste ouvert
+  if (kind === 'copy') { o[id] = t; write(TRIPS_KEY, o); return id; }
+  stashActive(o);
+  activate(t, o);
   return id;
 }
 

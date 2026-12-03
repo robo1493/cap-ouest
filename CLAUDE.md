@@ -179,3 +179,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.18 : voyage vidé = aucun marqueur de départ/destination (renderMarkers ne les ajoute pas ; renderLines redessine quand l’état vidé change).
 
 - v2.20 : Checklists/Entretien (Équipement) cachés (maquettes). Bouton 💬 Commentaire (barre du voyage) : mailto commentaires@caprouterv.com avec version, écran, type d’appareil, navigateur.
+- v2.21 : ⧉ Enregistrer une copie range la copie 📱 dans Mes voyages sans l'ouvrir (addTrip('copy') n'active plus) ; le voyage ouvert reste ouvert.
