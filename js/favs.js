@@ -30,7 +30,7 @@ export function addFav({ name, lat, lng, note = '', web = '', tel = '', color = 
   if (old) return old;
   const f = { id: uid(), u: Date.now(), name: String(name || 'Camping').slice(0, 120), lat: +lat, lng: +lng,
     note: String(note).slice(0, 600), web: String(web).slice(0, 200), tel: String(tel).slice(0, 30),
-    ...(color === 'red' ? { color: 'red' } : {}) };
+    ...(color === 'red' || color === 'nath' ? { color } : {}) };
   store([...all, f]);
   return f;
 }

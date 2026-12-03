@@ -962,7 +962,10 @@ const favLayer = L.layerGroup().addTo(map);
 const favIcon = L.divIcon({ className: 'fav-ico', html: '⭐', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -12] });
 // Étoile rouge : favori « à ne pas manquer » (f.color === 'red')
 const favIconRed = L.divIcon({ className: 'fav-ico red', html: '★', iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -12] });
-const favStar = f => f.color === 'red' ? '<span class="star-red">★</span>' : '⭐';
+// v2.22 : étoile dorée brillante « Nathalie » (f.color === 'nath'), plus grosse, au-dessus des autres
+const favIconNath = L.divIcon({ className: 'fav-ico nath', html: '★', iconSize: [38, 38], iconAnchor: [19, 19], popupAnchor: [0, -14] });
+const favStar = f => f.color === 'red' ? '<span class="star-red">★</span>' : f.color === 'nath' ? '<span class="star-nath">★</span>' : '⭐';
+const FAV_COLORS = [['', '⭐ Étoile dorée'], ['red', '<span class="star-red">★</span> Étoile rouge'], ['nath', '<span class="star-nath">★</span> Nathalie']];
 // Données des boutons ⭐ des fiches (trop longues pour un attribut onclick)
 const favPending = new Map();
 function favBtn(f) {
@@ -980,7 +983,7 @@ window.favToggle = key => {
 function favPopup(f) {
   const { i: near, d } = nearestStep(f), st = trip.steps[near], city = esc(st.name.split(',')[0]);
   return `<div class="pop">
-    <span class="chip" style="border-color:#f9a825;color:#b07800">${favStar(f)} Mon favori${f.color === 'red' ? ' · à ne pas manquer' : ''}</span>
+    <span class="chip" style="border-color:#f9a825;color:#b07800">${favStar(f)} Mon favori${f.color === 'red' ? ' · à ne pas manquer' : f.color === 'nath' ? ' · choix de Nathalie' : ''}</span>
     <div><b>${esc(f.name)}</b></div>
     ${f.note ? `<div>${esc(f.note)}</div>` : ''}
     ${f.tel ? `<div>📞 <a href="tel:${esc(f.tel.replace(/[^\d+]/g, ''))}">${esc(f.tel)}</a></div>` : ''}
@@ -990,7 +993,7 @@ function favPopup(f) {
     ${st.type !== 'start' ? `<button class="btn sm" onclick="act('altAdd', ${near}, [${esc(JSON.stringify(f.name))}, '${f.lat}, ${f.lng}'])">🔁 Choix de rechange pour ${city}</button>` : ''}
     <div class="row">
       <button class="btn sm" onclick="favNote('${f.id}')">✏ Note</button>
-      <button class="btn sm" onclick="favColor('${f.id}')">${f.color === 'red' ? '⭐ Étoile dorée' : '<span class="star-red">★</span> Étoile rouge'}</button>
+      ${FAV_COLORS.filter(([c]) => c !== (f.color || '')).map(([c, l]) => `<button class="btn sm" onclick="favColor('${f.id}', '${c}')">${l}</button>`).join('')}
       <button class="btn sm" onclick="viewAt(${f.lat}, ${f.lng}, 17)">Vue satellite</button>
       <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}">Y aller ↗</a>
       <button class="btn sm" onclick="if (confirm('Retirer ce camping de mes favoris ?')) favDel('${f.id}')">✕</button>
@@ -1004,9 +1007,9 @@ window.favNote = id => {
   if (note !== null) editFav(id, { note: note.trim().slice(0, 600) });
 };
 window.favDel = id => { delFav(id); map.closePopup(); };
-window.favColor = id => {
+window.favColor = (id, c) => {
   const f = getFavs().find(x => x.id === id);
-  if (f) editFav(id, { color: f.color === 'red' ? '' : 'red' });
+  if (f) editFav(id, { color: c ?? (f.color === 'red' ? '' : 'red') });
   map.closePopup();
 };
 const favMarkers = new Map();
@@ -1021,7 +1024,7 @@ function renderFavs() {
   const list = getFavs(), show = $('favShow')?.checked !== false;
   $('favCount').textContent = list.length ? `(${list.length})` : '';
   if (show) list.forEach(f => {
-    const m = L.marker([f.lat, f.lng], { icon: f.color === 'red' ? favIconRed : favIcon, zIndexOffset: f.color === 'red' ? 1100 : 1000, title: f.name })
+    const m = L.marker([f.lat, f.lng], { icon: f.color === 'red' ? favIconRed : f.color === 'nath' ? favIconNath : favIcon, zIndexOffset: f.color === 'nath' ? 1200 : f.color === 'red' ? 1100 : 1000, title: f.name })
       .bindPopup(() => favPopup(f), { minWidth: 230 }).addTo(favLayer);
     favMarkers.set(f.id, m);
     m.on('dragend', () => { const ll = m.getLatLng(); editFav(f.id, { lat: ll.lat, lng: ll.lng }); undoToast('⭐ Étoile déplacée', false); });
@@ -1058,7 +1061,7 @@ function favFromHash() {
   let first = null;
   decodeURIComponent(m[1].replace(/\+/g, ' ')).split(';;').forEach(e => {
     const [name, where, note, web, tel, col] = e.split('|');
-    const color = /^(rouge|red)$/i.test((col || '').trim()) ? 'red' : '';
+    const color = /^(rouge|red)$/i.test((col || '').trim()) ? 'red' : /^nath(alie)?$/i.test((col || '').trim()) ? 'nath' : '';
     const p = parseGps(where || '');
     if (!p || !name) return;
     first ||= p;
