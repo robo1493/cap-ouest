@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.19</small></div>
+  <div class="logo">CapRoute RV <small>v2.20</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -81,7 +81,7 @@
     <button data-t="params">⚙ Paramètres</button>
   </nav>
   <button class="meteo" id="meteo" type="button">🕑 …</button>
-  <div class="trip"><span id="tripTitle">…</span> <button class="chip" id="syncChip" data-t="params" title="Mon compte (sauvegarde)">☁ …</button></div>
+  <div class="trip"><span id="tripTitle">…</span> <button class="chip" id="syncChip" data-t="params" title="Mon compte (sauvegarde)">☁ …</button> <button class="chip" id="feedbackBtn" title="Écrire un commentaire à l’équipe CapRoute RV">💬 Commentaire</button></div>
 </header>
 
 <div class="stage" id="stage">
@@ -614,7 +614,7 @@
           <div class="note">Pour le calcul du trajet, inscrivez aussi hauteur, longueur et poids dans ⚙ Paramètres › Gabarit.</div>
         </div>
       </div>
-      <div class="grid auto mt">
+      <div class="grid auto mt" hidden><!-- v2.20 : Checklists et Entretien cachés (maquettes, pas encore fonctionnels) -->
         <div class="box">
           <div class="row between"><h2 style="margin:0">Checklists</h2><button class="btn">+ Liste</button></div>
           <div class="row" style="margin: 8px 0;"><span class="chip">Avant départ</span><span class="chip">Attelage</span><span class="chip">Dételage</span><span class="chip">Boondock</span><span class="chip">Frontière</span></div>

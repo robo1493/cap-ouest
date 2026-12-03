@@ -4075,3 +4075,21 @@ function initSections(sectionId) {
 window.openParam = id => { const d = $(id)?.querySelector('details.pSec'); if (d) d.open = true; };
 initSections('params');
 initSections('equip');
+
+// v2.20 : 💬 Commentaire : courriel prêt à écrire, avec la version, l'écran et l'appareil (aucune donnée du voyage)
+$('feedbackBtn').onclick = () => {
+  const ver = document.querySelector('.logo small')?.textContent || '';
+  const screen = (document.querySelector('nav button.on')?.textContent || '').trim();
+  const ua = navigator.userAgent;
+  const dev = /iPad|Tablet|Android(?!.*Mobile)/i.test(ua) ? 'tablette' : /Mobile|iPhone|Android/i.test(ua) ? 'téléphone' : 'ordinateur';
+  const nav = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'autre';
+  const body = `Mon commentaire :
+
+
+
+(Une capture d’écran aide beaucoup : joignez-la à ce courriel.)
+
+---
+CapRoute RV ${ver} · écran : ${screen} · ${dev} · ${nav}`;
+  location.href = 'mailto:commentaires@caprouterv.com?subject=' + encodeURIComponent(`CapRoute RV ${ver} – commentaire`) + '&body=' + encodeURIComponent(body);
+};

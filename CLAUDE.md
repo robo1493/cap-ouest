@@ -177,3 +177,5 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.17 : voyage vidé = stations, attraits, passages bas, pleins, péages, chaînes, campings, COE, BC Rec retirés de la carte (render* sortent si isBlankTrip). Favoris, guides et iOverlander restent (données de l’utilisateur ; Tout effacer les retire).
 
 - v2.18 : voyage vidé = aucun marqueur de départ/destination (renderMarkers ne les ajoute pas ; renderLines redessine quand l’état vidé change).
+
+- v2.20 : Checklists/Entretien (Équipement) cachés (maquettes). Bouton 💬 Commentaire (barre du voyage) : mailto commentaires@caprouterv.com avec version, écran, type d’appareil, navigateur.
