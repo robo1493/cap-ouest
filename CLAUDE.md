@@ -187,3 +187,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.25 : changer #rigType vide toute la fiche Équipement (equip = { rigType }), confirm si des cases sont remplies ; Annuler remet l'ancien type.
 - v2.26 : #rigType commence vide (option « — Choisissez le type d’équipement — », #rigMine caché, note #rigPick). Plus de pré-remplissage perso ; une fois (equip.clean26), retrait des valeurs identiques à l’ancien pré-remplissage (OLD_PREFILL) et du type si la fiche est vide.
 - v2.27 : Équipement sans « Tout ouvrir / Tout fermer » (initSections(id, { bar: false })) ; Paramètres les gardent.
+- v2.28 : #rigType + Classe B (fourgonnette aménagée) : mêmes cases que A / C (data-rig="mh").

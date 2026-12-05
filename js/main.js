@@ -3820,11 +3820,11 @@ if (!equip.clean26) {
 // v2.24 : type de VR (roulotte / caravane à sellette, Classe A, Classe C) : affiche les cases qui s'appliquent.
 // v2.26 : aucun type au départ (« — Choisissez le type d'équipement — ») : aucune case affichée.
 function renderRigType() {
-  const t = equip.rigType || '', mh = t === 'A' || t === 'C';
+  const t = equip.rigType || '', mh = t === 'A' || t === 'B' || t === 'C';   // v2.28 : + Classe B (fourgonnette)
   $('rigType').value = t;
   $('rigMine').hidden = !t; $('rigPick').hidden = !!t;
   document.querySelectorAll('#equip [data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
-  document.querySelectorAll('#equip .rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t : ''; });
+  document.querySelectorAll('#equip .rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t + (t === 'B' ? ' (fourgonnette)' : '') : ''; });
 }
 // v2.25 : changer de type vide toute la fiche (Énergie et Ensemble compris), après confirmation s'il y a des valeurs
 $('rigType').onchange = () => {
