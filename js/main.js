@@ -4076,7 +4076,7 @@ const PARAM_KEY = 'capouest.paramsOpen.v1';
 const paramOpen = (() => { try { return JSON.parse(localStorage.getItem(PARAM_KEY)) || {}; } catch { return {}; } })();
 const paramSave = () => { try { localStorage.setItem(PARAM_KEY, JSON.stringify(paramOpen)); } catch {} };
 // v1.96 : même menu pour ⚙ Paramètres et 🧰 Équipement (sectionId = id de la <section>)
-function initSections(sectionId) {
+function initSections(sectionId, { bar: withBar = true } = {}) {
   const sec = $(sectionId); if (!sec) return;
   const grids = [...sec.querySelectorAll(':scope > .grid')];
   if (!grids.length) return;
@@ -4095,14 +4095,14 @@ function initSections(sectionId) {
   const bar = document.createElement('div');
   bar.className = 'pBar';
   bar.innerHTML = '<button class="btn sm">▾ Tout ouvrir</button> <button class="btn sm">▸ Tout fermer</button>';
-  grids[0].before(bar);
+  if (withBar) grids[0].before(bar);   // v2.27 : pas de « Tout ouvrir / Tout fermer » dans Équipement
   const all = v => sec.querySelectorAll('details.pSec').forEach(d => { d.open = v; });
   bar.children[0].onclick = () => all(true);
   bar.children[1].onclick = () => all(false);
 }
 window.openParam = id => { const d = $(id)?.querySelector('details.pSec'); if (d) d.open = true; };
 initSections('params');
-initSections('equip');
+initSections('equip', { bar: false });
 
 // v2.20 : 💬 Commentaire : courriel prêt à écrire, avec la version, l'écran et l'appareil (aucune donnée du voyage)
 $('feedbackBtn').onclick = () => {
