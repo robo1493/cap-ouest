@@ -282,6 +282,8 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .acctMsg.err { background: #fdecea; color: #b42318; border-left: 4px solid #d92d20; }
 .acctMsg.ok { background: #e8f5e9; color: #1b5e20; border-left: 4px solid #2e7d32; }
 .btn.eye { padding-left: 10px; padding-right: 10px; }
+/* v2.32 : champs de mot de passe assez larges pour 16 caractères et plus */
+#syncPass, #syncNewPass, #passDlgPass { flex: 1 1 auto; min-width: 18ch; width: 100%; font-size: 16px; letter-spacing: .03em; }
 /* v2.23 : étoile « Nathalie » blanche, contour foncé pour ressortir sur plan et satellite */
 .fav-ico.nath { font-size: 38px; line-height: 38px; color: #fff; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 5px rgba(0,0,0,.6)); }
 .star-nath { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000; }
