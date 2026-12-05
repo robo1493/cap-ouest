@@ -1162,7 +1162,7 @@ function calItems() {
 
 const gcalUrl = it => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
   action: 'TEMPLATE', text: '📅 ' + it.title, dates: `${ymd(it.date)}/${ymd(addDays(it.date, 1))}`,
-  details: [it.text, it.site ? `${it.site[0]} : ${it.site[1]}` : '', 'CapRoute RV : https://robo1493.github.io/cap-ouest/'].filter(Boolean).join('\n\n'),
+  details: [it.text, it.site ? `${it.site[0]} : ${it.site[1]}` : '', 'CapRoute RV : https://app.caprouterv.com/'].filter(Boolean).join('\n\n'),
 });
 
 function calRow(it, today) {

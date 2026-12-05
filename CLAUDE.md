@@ -35,7 +35,7 @@ L'utilisateur travaille avec Claude tantôt sur son portable, tantôt depuis sa 
 
 ## Architecture
 - Statique, **sans compilation** ni Node : HTML + modules ES. Leaflet 1.9.4 (cdnjs) + leaflet-rotate 0.2.8 (jsdelivr ; carte « route devant » en mode conduite, bouton 🧭). Fonds de carte Esri (OSM/CARTO refusent les requêtes sans Referer).
-- Hébergement : GitHub Pages, branche `main`, racine → https://robo1493.github.io/cap-ouest/
+- Hébergement : GitHub Pages, branche `main`, racine → https://app.caprouterv.com/ (domaine perso depuis v2.29, fichier `CNAME` ; DNS Cloudflare CNAME app → robo1493.github.io, nuage gris). L’ancienne adresse robo1493.github.io/cap-ouest/ redirige.
 - PWA : `sw.js` réseau d'abord (`cache: 'no-cache'`), `manifest.webmanifest`.
 - Serveur local de test : `python -m http.server 5173` dans ce dossier.
 
@@ -188,3 +188,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.26 : #rigType commence vide (option « — Choisissez le type d’équipement — », #rigMine caché, note #rigPick). Plus de pré-remplissage perso ; une fois (equip.clean26), retrait des valeurs identiques à l’ancien pré-remplissage (OLD_PREFILL) et du type si la fiche est vide.
 - v2.27 : Équipement sans « Tout ouvrir / Tout fermer » (initSections(id, { bar: false })) ; Paramètres les gardent.
 - v2.28 : #rigType + Classe B (fourgonnette aménagée) : mêmes cases que A / C (data-rig="mh").
+- v2.29 : adresse app.caprouterv.com (fichier CNAME). Données du navigateur par adresse : sur la nouvelle adresse, se reconnecter (resynchro) ; clé ORS, équipement, iOverlander à refaire. Supabase : Site URL et Redirect URLs à app.caprouterv.com.
