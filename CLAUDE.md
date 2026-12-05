@@ -193,3 +193,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.31 : retour d’un lien « Sign in » réussi (authBack.ok) → fenêtre #passDlg « Choisissez votre mot de passe » (👁, Enregistrer / Plus tard, Échap bloqué) ; sync.js holdSync(true) met la synchro en attente (statut hold « ☁ En attente ») jusqu’à Enregistrer ou Plus tard.
 - v2.32 : champs de mot de passe (#syncPass, #syncNewPass, #passDlgPass) min 18ch, 16 px.
 - v2.33 : premiers-pas.html, étape 4 : choisir le type de VR dans Équipement.
+- v2.34 : inscriptions sur invitation (Supabase « Allow new users to sign up » décoché) : message rouge clair si quelqu’un tente de créer un compte ou entre un courriel sans compte. Inviter : Authentication › Users › Invite user.
