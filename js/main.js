@@ -5,7 +5,7 @@ import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, p
 import * as routing from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
 import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
-import { initSync, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, deleteAccount, syncNow } from './sync.js';
+import { initSync, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, deleteAccount, syncNow, holdSync } from './sync.js';
 import { CATS, poisAlong, fetchMissingPois, poiProgress, clearPoiCache, wikiLink, stopRadiusKm, leaveRigAt } from './pois.js';
 import { cityHistory } from './history.js';
 import { PLACE_CATS, DIFF, getPlaces, onPlacesChange, importPlaces } from './places.js';
@@ -3383,6 +3383,7 @@ const SYNC_LABEL = {
   init: ['☁ …', 'Démarrage…', ''],
   signedout: ['☁ Pas de sauvegarde', '', 'b'],
   syncing: ['☁ Sauvegarde…', 'Sauvegarde en cours…', ''],
+  hold: ['☁ En attente', 'Choisissez d’abord votre mot de passe : la sauvegarde commencera ensuite.', 'b'],
   synced: ['☁ Sauvegardé', '', 'c'],
   offline: ['☁ Hors ligne', 'Hors ligne : la sauvegarde partira au retour du réseau.', 'b'],
   error: ['☁ Erreur de sauvegarde', 'La dernière sauvegarde a échoué.', 'x'],
@@ -3608,19 +3609,40 @@ const authBack = (() => {
   if (p.get('access_token') || p.get('code')) return { ok: true };
   return null;
 })();
+// v2.31 : retour d'un lien « Sign in » réussi → fenêtre « Choisissez votre mot de passe » ; la synchro attend
+if (authBack?.ok) holdSync(true);
 initSync();
-if (authBack) {
+if (authBack?.ok) {
+  const dlg = $('passDlg'), msg = $('passDlgMsg');
+  const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname); if (text) { openView('params'); openParam('syncBox'); $('syncMsg').textContent = text; } };
+  $('passDlgSave').onclick = async () => {
+    const pass = $('passDlgPass').value;
+    if (pass.length < 8) { msg.className = 'acctMsg err'; msg.textContent = '✖ Le mot de passe doit avoir au moins 8 caractères.'; return; }
+    msg.className = 'acctMsg'; msg.textContent = 'Enregistrement…';
+    for (let i = 0; i < 10; i++) {   // la session du lien peut prendre une seconde à s'installer
+      try { await setPassword(pass); $('passDlgPass').value = ''; done('✔ Mot de passe enregistré. Votre voyage se synchronise maintenant. Sur vos autres appareils : « J’ai déjà un compte », courriel + ce mot de passe.'); return; }
+      catch (e) {
+        if (/same|different/i.test(e.message)) { done('✔ C’est déjà votre mot de passe. Votre voyage se synchronise maintenant.'); return; }
+        if (!/Connectez-vous/.test(e.message) || i === 9) { msg.className = 'acctMsg err'; msg.textContent = '✖ ' + e.message; return; }
+        await new Promise(r => setTimeout(r, 500));
+      }
+    }
+  };
+  $('passDlgPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('passDlgSave').click(); });
+  $('passDlgLater').onclick = () => done('Vous êtes connecté. Vous pourrez choisir votre mot de passe plus tard ici : 🔑 Choisir ou changer mon mot de passe.');
+  dlg.addEventListener('cancel', e => e.preventDefault());   // Échap ne ferme pas : choisir ou « Plus tard »
+  setTimeout(() => { try { dlg.showModal(); $('passDlgPass').focus(); } catch {} }, 600);
+}
+if (authBack?.err) {
   if (authBack.err) history.replaceState(null, '', location.pathname);
   const showAcct = msg => {
     try { openView('params'); openParam('syncBox'); if (!authBack.err) $('acctPassBox').open = true; } catch {}
     $('syncMsg').textContent = msg;
     setTimeout(() => $('syncBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
   };
-  setTimeout(() => showAcct(authBack.err
-    ? (/expired/i.test(authBack.err + authBack.desc)
+  setTimeout(() => showAcct(/expired/i.test(authBack.err + authBack.desc)
         ? '✖ Ce lien a expiré ou a déjà servi (chaque nouveau courriel annule les liens précédents). Choisissez « J’ai déjà un compte », entrez votre courriel, touchez « 🔑 Mot de passe oublié ? », puis cliquez « Sign in » dans le courriel le PLUS RÉCENT, une seule fois.'
-        : `✖ Lien refusé : ${authBack.desc || authBack.err}. Choisissez « J’ai déjà un compte » et demandez un code par courriel.`)
-    : '✔ Vous êtes connecté. Choisissez maintenant votre mot de passe ci-dessus (🔑) : il servira pour vous reconnecter, ici et sur vos autres appareils.'), 1200);
+        : `✖ Lien refusé : ${authBack.desc || authBack.err}. Choisissez « J’ai déjà un compte », entrez votre courriel et touchez « 🔑 Mot de passe oublié ? ».`), 1200);
 }
 // La carte n'a sa taille réelle qu'après la mise en page (et parfois plus tard si l'onglet est caché) :
 // on suit sa taille et on cadre le trajet dès qu'elle est connue.

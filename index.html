@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.30</small></div>
+  <div class="logo">CapRoute RV <small>v2.31</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -251,6 +251,15 @@
     <div class="src">Tapez un endroit, ou touchez « 📍 Sur la carte » puis l’endroit voulu.</div>
     <div class="src" id="ntMsg" style="color:var(--warn)"></div>
     <div class="row mt"><button class="btn pri" id="ntGo" type="button">Créer le voyage</button><button class="btn" id="ntCancel" type="button">Annuler</button></div>
+  </dialog>
+
+  <dialog id="passDlg" class="ntDlg">
+    <h2 style="margin-top:0">🔑 Choisissez votre mot de passe</h2>
+    <div class="src">Vous êtes connecté grâce au lien du courriel. Choisissez maintenant votre mot de passe (8 caractères ou plus) : il servira pour vous reconnecter, ici et sur vos autres appareils. Votre voyage se synchronisera ensuite.</div>
+    <label class="lbl" for="passDlgPass">Nouveau mot de passe</label>
+    <div class="row"><input id="passDlgPass" class="inp" type="password" autocomplete="new-password"><button class="btn eye" type="button" data-eye="passDlgPass" title="Afficher le mot de passe">👁</button></div>
+    <div class="acctMsg" id="passDlgMsg" role="status" aria-live="polite"></div>
+    <div class="row mt"><button class="btn pri" id="passDlgSave" type="button">Enregistrer</button><button class="btn" id="passDlgLater" type="button">Plus tard</button></div>
   </dialog>
 
   <!-- ============ TIROIR / PAGES ============ -->

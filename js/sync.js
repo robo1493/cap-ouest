@@ -17,6 +17,9 @@ const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const PUSH_DELAY = 2000;
 
 let sb = null, user = null, busy = false, again = false, pushTimer = null;
+// v2.31 : au retour d'un lien « Sign in », la synchro attend que le mot de passe soit choisi (ou « Plus tard »)
+let held = false;
+export function holdSync(on) { held = !!on; if (!held) syncNow(); else setStatus('hold'); }
 let state = { status: 'init', detail: '' };
 const statusListeners = [], remoteListeners = [];
 
@@ -107,6 +110,7 @@ function schedulePush() {
 
 export async function syncNow() {
   if (!sb || !user) return;
+  if (held) { setStatus('hold'); return; }
   if (!navigator.onLine) { setStatus('offline'); return; }
   if (busy) { again = true; return; }
   busy = true;

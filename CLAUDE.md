@@ -190,3 +190,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.28 : #rigType + Classe B (fourgonnette aménagée) : mêmes cases que A / C (data-rig="mh").
 - v2.29 : adresse app.caprouterv.com (fichier CNAME). Données du navigateur par adresse : sur la nouvelle adresse, se reconnecter (resynchro) ; clé ORS, équipement, iOverlander à refaire. Supabase : Site URL et Redirect URLs à app.caprouterv.com.
 - v2.30 : Mon compte : boutons 👁 (data-eye) pour afficher le mot de passe ; #syncMsg en .acctMsg coloré (✖ rouge .err, ✔ vert .ok, MutationObserver) et défilé à l’écran ; message « incorrect » renvoie à 👁 et à 🔑 Mot de passe oublié.
+- v2.31 : retour d’un lien « Sign in » réussi (authBack.ok) → fenêtre #passDlg « Choisissez votre mot de passe » (👁, Enregistrer / Plus tard, Échap bloqué) ; sync.js holdSync(true) met la synchro en attente (statut hold « ☁ En attente ») jusqu’à Enregistrer ou Plus tard.
