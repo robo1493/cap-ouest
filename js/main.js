@@ -3479,11 +3479,27 @@ $('syncPassIn').onclick = async () => {
     $('syncMsg').textContent = '✔ Connecté.';
   } catch (e) {
     $('syncMsg').textContent = /invalid/i.test(e.message)
-      ? '✖ Courriel ou mot de passe incorrect. Pas encore de mot de passe ? Touchez « Recevoir un code par courriel ».'
+      ? '✖ Courriel ou mot de passe incorrect. Touchez 👁 pour vérifier ce que vous avez tapé (majuscules, espaces). Mot de passe oublié ou jamais choisi ? Touchez « 🔑 Mot de passe oublié ? » : vous recevrez un lien par courriel.'
       : `✖ ${e.message}`;
   }
 };
 $('syncPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('syncPassIn').click(); });
+// v2.30 : 👁 afficher / cacher le mot de passe ; message du compte en couleur (✖ rouge, ✔ vert) et toujours visible
+document.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => {
+  const inp = $(b.dataset.eye), show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  b.textContent = show ? '🙈' : '👁';
+  b.title = show ? 'Cacher le mot de passe' : 'Afficher le mot de passe';
+});
+new MutationObserver(() => {
+  const m = $('syncMsg'), t = m.textContent.trim();
+  m.classList.toggle('err', t.startsWith('✖'));
+  m.classList.toggle('ok', t.startsWith('✔'));
+  if (t && (t.startsWith('✖') || t.startsWith('✔'))) {
+    const r = m.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}).observe($('syncMsg'), { childList: true, characterData: true, subtree: true });
 
 $('syncSetPass').onclick = async () => {
   const pass = $('syncNewPass').value;

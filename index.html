@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.29</small></div>
+  <div class="logo">CapRoute RV <small>v2.30</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -785,6 +785,7 @@
                 <label class="lbl" for="syncPass">Mot de passe</label>
                 <div class="row">
                   <input id="syncPass" class="inp" type="password" autocomplete="current-password">
+                  <button class="btn eye" type="button" data-eye="syncPass" title="Afficher le mot de passe">👁</button>
                   <button class="btn pri" id="syncPassIn">Se connecter</button>
                 </div>
                 <button class="btn mt" id="acctForgot">🔑 Mot de passe oublié ?</button>
@@ -808,6 +809,7 @@
               <label class="lbl" for="syncNewPass">Nouveau mot de passe (8 caractères ou plus)</label>
               <div class="row">
                 <input id="syncNewPass" class="inp" type="password" autocomplete="new-password">
+                <button class="btn eye" type="button" data-eye="syncNewPass" title="Afficher le mot de passe">👁</button>
                 <button class="btn" id="syncSetPass">Enregistrer</button>
               </div>
               <div class="src">Sur vos autres appareils : « J’ai déjà un compte », courriel + ce mot de passe.</div>
@@ -822,7 +824,7 @@
               <button class="btn mt" id="acctDelete" style="border-color:#c0392b;color:#c0392b">🗑 Supprimer définitivement mon compte</button>
             </details>
           </div>
-          <div class="src" id="syncMsg"></div>
+          <div class="acctMsg" id="syncMsg" role="status" aria-live="polite"></div>
           <div class="src mt"><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></div>
         </div>
 

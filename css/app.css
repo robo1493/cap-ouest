@@ -276,6 +276,12 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .fav-ico { font-size: 24px; line-height: 30px; text-align: center; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 1px #fff); }
 .fav-ico.red { font-size: 30px; color: #e02020; }
 .star-red { color: #e02020; }
+/* v2.30 : messages du compte bien visibles (rouge = erreur, vert = réussi) */
+.acctMsg { font-size: 15px; margin-top: 8px; padding: 0; border-radius: 6px; }
+.acctMsg:not(:empty) { padding: 8px 10px; background: var(--fill); }
+.acctMsg.err { background: #fdecea; color: #b42318; border-left: 4px solid #d92d20; }
+.acctMsg.ok { background: #e8f5e9; color: #1b5e20; border-left: 4px solid #2e7d32; }
+.btn.eye { padding-left: 10px; padding-right: 10px; }
 /* v2.23 : étoile « Nathalie » blanche, contour foncé pour ressortir sur plan et satellite */
 .fav-ico.nath { font-size: 38px; line-height: 38px; color: #fff; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 5px rgba(0,0,0,.6)); }
 .star-nath { color: #fff; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 0 2px #000; }
