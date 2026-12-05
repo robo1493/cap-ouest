@@ -3820,7 +3820,16 @@ function renderRigType() {
   document.querySelectorAll('#equip [data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
   document.querySelectorAll('#equip .rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t : ''; });
 }
-$('rigType').onchange = () => { equip.rigType = $('rigType').value; try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} renderRigType(); };
+// v2.25 : changer de type vide toute la fiche (Énergie et Ensemble compris), après confirmation s'il y a des valeurs
+$('rigType').onchange = () => {
+  const t = $('rigType').value;
+  const filled = Object.entries(equip).some(([k, v]) => k !== 'rigType' && v);
+  if (filled && !confirm('Changer le type de VR vide toute la fiche Équipement (y compris Énergie et Ensemble).\nContinuer ?')) { $('rigType').value = equip.rigType || '5w'; return; }
+  equip = { rigType: t };
+  document.querySelectorAll('input.eq').forEach(inp => { inp.value = ''; });
+  try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {}
+  renderRigType();
+};
 renderRigType();
 document.querySelectorAll('input.eq').forEach(inp => {
   inp.value = equip[inp.dataset.eq] || '';
