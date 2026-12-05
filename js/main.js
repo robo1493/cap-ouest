@@ -3446,7 +3446,13 @@ async function sendCode() {
     // v2.11 : sans SMTP perso, Supabase envoie un lien (pas de code) ; au retour, l'appli ouvre « mot de passe »
     $('syncMsg').textContent = `✔ Courriel envoyé à ${email} (regardez aussi dans les indésirables). Ouvrez le courriel « Supabase Auth » et cliquez « Sign in » : CapRoute RV s’ouvrira, connecté. Vous pourrez alors choisir votre mot de passe.`;
   } catch (e) {
-    $('syncMsg').textContent = /rate|limit/i.test(e.message) ? '✖ Trop de courriels envoyés. Réessayez dans une heure.' : `✖ ${e.message}`;
+    // v2.34 : inscriptions fermées dans Supabase (comptes sur invitation seulement)
+    const closed = /signup|sign-up|not allowed|otp_disabled/i.test((e.code || '') + ' ' + e.message);
+    $('syncMsg').textContent = closed
+      ? (acctMode === 'new'
+          ? '✖ Pour l’instant, les comptes sont créés sur invitation seulement. Pour en recevoir une, écrivez à commentaires@caprouterv.com. En attendant, l’application fonctionne sans compte : votre voyage reste dans ce navigateur (pensez à l’exporter).'
+          : '✖ Aucun compte n’existe pour ce courriel. Vérifiez l’adresse (aucune faute de frappe ?). Les comptes sont créés sur invitation : écrivez à commentaires@caprouterv.com.')
+      : /rate|limit/i.test(e.message) ? '✖ Trop de courriels envoyés. Réessayez dans une heure.' : `✖ ${e.message}`;
   }
 }
 $('syncSignIn').onclick = sendCode;
