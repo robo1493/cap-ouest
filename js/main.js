@@ -3813,6 +3813,15 @@ if (!equip) {
   } : {};
   try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {}
 }
+// v2.24 : type de VR (roulotte / caravane à sellette, Classe A, Classe C) : affiche les cases qui s'appliquent
+function renderRigType() {
+  const t = equip.rigType || '5w', mh = t !== '5w';
+  $('rigType').value = t;
+  document.querySelectorAll('#equip [data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
+  document.querySelectorAll('#equip .rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t : ''; });
+}
+$('rigType').onchange = () => { equip.rigType = $('rigType').value; try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} renderRigType(); };
+renderRigType();
 document.querySelectorAll('input.eq').forEach(inp => {
   inp.value = equip[inp.dataset.eq] || '';
   inp.onchange = () => { equip[inp.dataset.eq] = inp.value.trim(); try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} };

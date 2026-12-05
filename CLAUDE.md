@@ -182,3 +182,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.21 : ⧉ Enregistrer une copie range la copie 📱 dans Mes voyages sans l'ouvrir (addTrip('copy') n'active plus) ; le voyage ouvert reste ouvert.
 - v2.22 : 3e couleur d'étoile favori « Nathalie » (color:'nath', .fav-ico.nath or brillant 38 px, zIndex 1200) ; lien #fav=…|nathalie.
 - v2.23 : étoile « Nathalie » blanche (contour noir) au lieu d'or.
+- v2.24 : Équipement, menu #rigType (equip.rigType '5w' / 'A' / 'C') : [data-rig="5w"] Camion + Caravane, [data-rig="mh"] Autocaravane (mh*) + véhicule remorqué (tow*) dans Ensemble ; Énergie et Ensemble communs (renderRigType).

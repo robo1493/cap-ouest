@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.23</small></div>
+  <div class="logo">CapRoute RV <small>v2.24</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -578,8 +578,28 @@
     <section id="equip" data-title="Équipement">
       <div class="box real" id="rigBlank" hidden></div>
       <div class="src" style="margin:0 0 8px">Inscrivez votre équipement (gardé sur cet appareil seulement). Les dimensions qui servent au calcul du trajet se règlent dans ⚙ Paramètres › Gabarit pour le calcul poids lourd.</div>
+      <div class="field" style="max-width:520px"><span><b>Type de VR</b></span>
+        <select class="inp" id="rigType" style="width:auto;max-width:100%;text-align:left">
+          <option value="5w">Roulotte / Caravane à sellette (avec camion)</option>
+          <option value="A">Autocaravane Classe A</option>
+          <option value="C">Autocaravane Classe C</option>
+        </select></div>
       <div class="grid auto" id="rigMine">
-        <div class="box real">
+        <div class="box real" data-rig="mh">
+          <h2>🚌 Autocaravane <span class="rigCls"></span></h2>
+          <div class="field"><span>Modèle</span><input class="inp eq" data-eq="mhModel" placeholder="marque, modèle, année"></div>
+          <div class="field"><span>Châssis / moteur</span><input class="inp eq" data-eq="mhChassis" placeholder="ex. Ford F-53, 7.3 L essence"></div>
+          <div class="field"><span>Réservoir carburant</span><input class="inp eq" data-eq="mhTank" placeholder="ex. 300 L"></div>
+          <div class="field"><span>Longueur</span><input class="inp eq" data-eq="mhLength" placeholder="ex. 35'"></div>
+          <div class="field"><span>Largeur</span><input class="inp eq" data-eq="mhWidth" placeholder="ex. 8' 6&quot;"></div>
+          <div class="field"><span>Hauteur</span><input class="inp eq" data-eq="mhHeight" placeholder="ex. 12' 6&quot;"></div>
+          <div class="field"><span>Eau propre</span><input class="inp eq" data-eq="mhFresh" placeholder="ex. 80 gal"></div>
+          <div class="field"><span>Eaux grises</span><input class="inp eq" data-eq="mhGrey" placeholder="ex. 50 gal"></div>
+          <div class="field"><span>Eaux noires</span><input class="inp eq" data-eq="mhBlack" placeholder="ex. 40 gal"></div>
+          <div class="field"><span>Poids total (GVWR)</span><input class="inp eq" data-eq="mhWeight" placeholder="ex. 22 000 lb"></div>
+          <div class="field"><span>Capacité de remorquage</span><input class="inp eq" data-eq="mhTowCap" placeholder="ex. 5 000 lb"></div>
+        </div>
+        <div class="box real" data-rig="5w">
           <h2>🛻 Camion</h2>
           <div class="field"><span>Modèle</span><input class="inp eq" data-eq="truckModel" placeholder="ex. Ford F-350 2022"></div>
           <div class="field"><span>Moteur</span><input class="inp eq" data-eq="truckEngine" placeholder="ex. 6.7 L diesel"></div>
@@ -588,7 +608,7 @@
           <div class="field"><span>Charge utile</span><input class="inp eq" data-eq="truckPayload" placeholder="étiquette portière"></div>
           <div class="note">En roues simples, la charge utile est souvent le facteur limitant : pivot chargé + passagers + équipement.</div>
         </div>
-        <div class="box real">
+        <div class="box real" data-rig="5w">
           <h2>🏕 Caravane à sellette / Roulotte</h2>
           <div class="field"><span>Modèle</span><input class="inp eq" data-eq="rvModel" placeholder="marque, modèle, année"></div>
           <div class="field"><span>Longueur</span><input class="inp eq" data-eq="rvLength" placeholder="ex. 34'"></div>
@@ -608,9 +628,15 @@
         </div>
         <div class="box real">
           <h2>📏 Ensemble</h2>
+          <div data-rig="mh">
+          <div class="field"><span>Véhicule remorqué</span><input class="inp eq" data-eq="towCar" placeholder="ex. Jeep Wrangler 2021 (ou aucun)"></div>
+          <div class="field"><span>Remorquage</span><input class="inp eq" data-eq="towHow" placeholder="4 roues au sol / chariot / remorque"></div>
+          <div class="field"><span>Poids du véhicule</span><input class="inp eq" data-eq="towWeight" placeholder="ex. 4 200 lb"></div>
+          </div>
           <div class="field"><span>Longueur totale</span><input class="inp eq" data-eq="totLength" placeholder="ex. 55'"></div>
           <div class="field"><span>Hauteur max</span><input class="inp eq" data-eq="totHeight" placeholder="ex. 12' 6&quot;"></div>
           <div class="field"><span>Poids combiné</span><input class="inp eq" data-eq="totWeight" placeholder="à peser (CAT scale)"></div>
+          <div class="note" data-rig="mh">Longueur totale = autocaravane + attelage + véhicule remorqué. Poids combiné = autocaravane chargée + véhicule.</div>
           <div class="note">Pour le calcul du trajet, inscrivez aussi hauteur, longueur et poids dans ⚙ Paramètres › Gabarit.</div>
         </div>
       </div>
