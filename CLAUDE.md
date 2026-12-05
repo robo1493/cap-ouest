@@ -184,3 +184,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.23 : étoile « Nathalie » blanche (contour noir) au lieu d'or.
 - v2.24 : Équipement, menu #rigType (equip.rigType '5w' / 'A' / 'C') : [data-rig="5w"] Camion + Caravane, [data-rig="mh"] Autocaravane (mh*) + véhicule remorqué (tow*) dans Ensemble ; Énergie et Ensemble communs (renderRigType).
 - v2.25 : changer #rigType vide toute la fiche Équipement (equip = { rigType }), confirm si des cases sont remplies ; Annuler remet l'ancien type.
+- v2.26 : #rigType commence vide (option « — Choisissez le type d’équipement — », #rigMine caché, note #rigPick). Plus de pré-remplissage perso ; une fois (equip.clean26), retrait des valeurs identiques à l’ancien pré-remplissage (OLD_PREFILL) et du type si la fiche est vide.

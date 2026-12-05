@@ -3799,41 +3799,47 @@ function renderProfile() {
 renderProfile();
 
 // v2.14 : fiche d'équipement modifiable, vide pour tout nouvel utilisateur (gardée sur cet appareil).
-// L'appareil de l'auteur (profil perso) reçoit une seule fois ses anciennes valeurs.
+// v2.26 : plus de pré-remplissage ; les anciennes valeurs pré-remplies de l'auteur (v2.14) sont retirées une fois.
 const EQUIP_KEY = 'capouest.equip.v1';
+const OLD_PREFILL = {
+  truckModel: 'Ram 3500 2023', truckEngine: 'Cummins 6.7 L diesel', truckWheels: 'Simples (SRW)', truckTank: '189 L',
+  rvModel: 'Coachmen Chaparral 298RLS 2019', rvLength: "~34'–35'", rvHeight: "12' 4\"", rvWeight: '~9 575 / 12 000 lb', rvPin: '~1 935 lb',
+  rvFresh: '48 gal · 182 L', rvGrey: '90 gal · 341 L', rvBlack: '45 gal · 170 L',
+  batteries: '300 Ah lithium', inverter: 'Victron MultiPlus 12 V / 120 V · 70 A', generator: '30 A', solar: 'Aucun',
+  totLength: "~55'", totHeight: "12' 4\"",
+};
 let equip = null;
 try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || 'null'); } catch { equip = null; }
-if (!equip) {
-  equip = profile === 'perso' ? {
-    truckModel: 'Ram 3500 2023', truckEngine: 'Cummins 6.7 L diesel', truckWheels: 'Simples (SRW)', truckTank: '189 L',
-    rvModel: 'Coachmen Chaparral 298RLS 2019', rvLength: "~34'–35'", rvHeight: "12' 4\"", rvWeight: '~9 575 / 12 000 lb', rvPin: '~1 935 lb',
-    rvFresh: '48 gal · 182 L', rvGrey: '90 gal · 341 L', rvBlack: '45 gal · 170 L',
-    batteries: '300 Ah lithium', inverter: 'Victron MultiPlus 12 V / 120 V · 70 A', generator: '30 A', solar: 'Aucun',
-    totLength: "~55'", totHeight: "12' 4\"",
-  } : {};
-  try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {}
+if (!equip || typeof equip !== 'object') equip = {};
+const saveEquip = () => { try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} };
+if (!equip.clean26) {
+  Object.entries(OLD_PREFILL).forEach(([k, v]) => { if (equip[k] === v) delete equip[k]; });
+  if (!Object.keys(equip).some(k => k !== 'rigType' && equip[k])) delete equip.rigType;   // fiche vide : type à choisir
+  equip.clean26 = 1; saveEquip();
 }
-// v2.24 : type de VR (roulotte / caravane à sellette, Classe A, Classe C) : affiche les cases qui s'appliquent
+// v2.24 : type de VR (roulotte / caravane à sellette, Classe A, Classe C) : affiche les cases qui s'appliquent.
+// v2.26 : aucun type au départ (« — Choisissez le type d'équipement — ») : aucune case affichée.
 function renderRigType() {
-  const t = equip.rigType || '5w', mh = t !== '5w';
+  const t = equip.rigType || '', mh = t === 'A' || t === 'C';
   $('rigType').value = t;
+  $('rigMine').hidden = !t; $('rigPick').hidden = !!t;
   document.querySelectorAll('#equip [data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
   document.querySelectorAll('#equip .rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t : ''; });
 }
 // v2.25 : changer de type vide toute la fiche (Énergie et Ensemble compris), après confirmation s'il y a des valeurs
 $('rigType').onchange = () => {
   const t = $('rigType').value;
-  const filled = Object.entries(equip).some(([k, v]) => k !== 'rigType' && v);
-  if (filled && !confirm('Changer le type de VR vide toute la fiche Équipement (y compris Énergie et Ensemble).\nContinuer ?')) { $('rigType').value = equip.rigType || '5w'; return; }
-  equip = { rigType: t };
+  const filled = Object.entries(equip).some(([k, v]) => k !== 'rigType' && k !== 'clean26' && v);
+  if (filled && !confirm('Changer le type de VR vide toute la fiche Équipement (y compris Énergie et Ensemble).\nContinuer ?')) { $('rigType').value = equip.rigType || ''; return; }
+  equip = { clean26: 1, ...(t ? { rigType: t } : {}) };
   document.querySelectorAll('input.eq').forEach(inp => { inp.value = ''; });
-  try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {}
+  saveEquip();
   renderRigType();
 };
 renderRigType();
 document.querySelectorAll('input.eq').forEach(inp => {
   inp.value = equip[inp.dataset.eq] || '';
-  inp.onchange = () => { equip[inp.dataset.eq] = inp.value.trim(); try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} };
+  inp.onchange = () => { equip[inp.dataset.eq] = inp.value.trim(); saveEquip(); };
 });
 
 // v2.14 : 🧹 Tout effacer sur cet appareil (le compte et le nuage restent)

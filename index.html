@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.25</small></div>
+  <div class="logo">CapRoute RV <small>v2.26</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -580,10 +580,12 @@
       <div class="src" style="margin:0 0 8px">Inscrivez votre équipement (gardé sur cet appareil seulement). Les dimensions qui servent au calcul du trajet se règlent dans ⚙ Paramètres › Gabarit pour le calcul poids lourd.</div>
       <div class="field" style="max-width:520px"><span><b>Type de VR</b></span>
         <select class="inp" id="rigType" style="width:auto;max-width:100%;text-align:left">
+          <option value="">— Choisissez le type d’équipement —</option>
           <option value="5w">Roulotte / Caravane à sellette (avec camion)</option>
           <option value="A">Autocaravane Classe A</option>
           <option value="C">Autocaravane Classe C</option>
         </select></div>
+      <div class="note" id="rigPick">Choisissez d’abord votre type d’équipement dans la liste ci-dessus : les cases à remplir apparaîtront.</div>
       <div class="grid auto" id="rigMine">
         <div class="box real" data-rig="mh">
           <h2>🚌 Autocaravane <span class="rigCls"></span></h2>
