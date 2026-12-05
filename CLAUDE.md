@@ -195,3 +195,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.33 : premiers-pas.html, étape 4 : choisir le type de VR dans Équipement.
 - v2.34 : inscriptions sur invitation (Supabase « Allow new users to sign up » décoché) : message rouge clair si quelqu’un tente de créer un compte ou entre un courriel sans compte. Inviter : Authentication › Users › Invite user.
 - v2.35 : premiers-pas étape 2 = activer le compte par le courriel d’invitation (« Accept the invite »).
+- v2.36 : inscriptions ROUVERTES pour le pilote (décision de l’auteur : tester « Créer mon compte » ; surveiller Authentication › Users chaque semaine). Étape 2 revenue à « Créer mon compte » + astuce pour les invités. Refermer avant/au lancement si voulu (le message rouge v2.34 reste prêt).
