@@ -2118,7 +2118,7 @@ function renderList() {
     }
     if (isNight(s) && s.nights > 0) n++;
     const dateInput = `<input type="date" class="dt" value="${toIso(arrival(i))}" onchange="act('date', ${i}, this.value)" title="${s.type === 'start' ? 'Date de départ' : 'Date d\'arrivée'}">`;
-    const nightsInput = isNight(s) ? ` · <input type="number" class="nt" min="0" max="30" value="${s.nights}" onchange="act('setNights', ${i}, +this.value)" title="Nuits (0 = arrêt de visite)"> ${s.nights === 0 ? 'nuit · 📍 visite' : 'nuit' + (s.nights > 1 ? 's' : '')}` : '';
+    const nightsInput = isNight(s) ? ` · <input type="number" class="nt" min="0" max="365" value="${s.nights}" onchange="act('setNights', ${i}, +this.value)" title="Nuits (0 = arrêt de visite)"> ${s.nights === 0 ? 'nuit · 📍 visite' : 'nuit' + (s.nights > 1 ? 's' : '')}` : '';
     html += `<div class="step">
       <span class="n ${s.type}">${s.type === 'start' ? '⌂' : s.type === 'dest' ? '★' : s.nights === 0 ? '📍' : n}</span>
       <div class="d"><b onclick="focusStep(${i})">${esc(s.name)}</b>
@@ -2498,7 +2498,7 @@ window.act = (what, i, v) => {
   if (what === 'rename') { s.name = v; saveTrip(); renderList(); return; }
   if (what === 'nuit') { openView('nuit', true); showNight(toIso(arrival(i))); return; }
   if (what === 'nights') s.nights = Math.max(0, s.nights + v);   // v1.74 : 0 = arrêt de visite (sans nuit)
-  if (what === 'setNights') s.nights = Math.max(0, Math.min(30, Number.isFinite(v) ? v : 1));
+  if (what === 'setNights') s.nights = Math.max(0, Math.min(365, Number.isFinite(v) ? v : 1));   // v2.44 : était 30 (77 nuits à Imperial Dam ramenées à 30)
   if (what === 'type') s.type = s.type === 'b' ? 'c' : 'b';
   if (what === 'leaveRig') s.leaveRig = v;
   if (what === 'longOk') s.extra = { ...(s.extra || {}), longOk: v };

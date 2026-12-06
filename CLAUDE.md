@@ -203,3 +203,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.41 : hazmat seul ne suffisait pas (OSM marque une partie du tunnel La Fontaine seulement) → routing.js PROPANE_ZONES envoyées en avoid_polygons ORS (La Fontaine, Ville-Marie/Viger) ; cache « |hz2 ». Ajouter d’autres tunnels (US) au besoin.
 - v2.42 : avoid_polygons abandonné (ORS refuse les tronçons longs avec zones → repli OSRM par le tunnel). Maintenant : si le tracé ORS hgv traverse une PROPANE_ZONE, recalcul avec un point de passage (A-30, 45.35,-73.73). Cache « |hz3 » (ORS et OSRM : OSRM contourne aussi).
 - v2.43 : sw.js install avec Request(u, {cache:'reload'}) : une nouvelle version ne garde plus un ancien JS du cache HTTP (GitHub Pages max-age=600) — cause du « v2.42 affiché mais passe encore par le tunnel ».
+- v2.44 : nuits d’une étape jusqu’à 365 (au lieu de 30 : la case ramenait 77 nuits d’Imperial Dam à 30).
