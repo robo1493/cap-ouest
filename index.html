@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.44</small></div>
+  <div class="logo">CapRoute RV <small>v2.45</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -586,7 +586,7 @@
 
     <section id="equip" data-title="Équipement">
       <div class="box real" id="rigBlank" hidden></div>
-      <div class="src" style="margin:0 0 8px">Inscrivez votre équipement (gardé sur cet appareil seulement). Les dimensions qui servent au calcul du trajet se règlent dans ⚙ Paramètres › Gabarit pour le calcul poids lourd.</div>
+      <div class="src" style="margin:0 0 8px">Inscrivez votre équipement. Avec un compte, la fiche est sauvegardée et vous suit sur vos autres appareils. Les 4 dimensions 🚛 de la case Ensemble servent au calcul du trajet poids lourd et aux ponts bas.</div>
       <div class="field" style="max-width:520px"><span><b>Type de VR</b></span>
         <select class="inp" id="rigType" style="width:auto;max-width:100%;text-align:left">
           <option value="">— Choisissez le type d’équipement —</option>
@@ -618,6 +618,7 @@
           <div class="field"><span>Roues arrière</span><input class="inp eq" data-eq="truckWheels" placeholder="simples / doubles"></div>
           <div class="field"><span>Réservoir</span><input class="inp eq" data-eq="truckTank" placeholder="ex. 180 L"></div>
           <div class="field"><span>Charge utile</span><input class="inp eq" data-eq="truckPayload" placeholder="étiquette portière"></div>
+          <div class="field"><span>Poids du camion</span><input class="inp eq" data-eq="truckWeight" placeholder="ex. 7 700 lb (plein fait)"></div>
           <div class="note">En roues simples, la charge utile est souvent le facteur limitant : pivot chargé + passagers + équipement.</div>
         </div>
         <div class="box real" data-rig="5w">
@@ -644,12 +645,19 @@
           <div class="field"><span>Véhicule remorqué</span><input class="inp eq" data-eq="towCar" placeholder="ex. Jeep Wrangler 2021 (ou aucun)"></div>
           <div class="field"><span>Remorquage</span><input class="inp eq" data-eq="towHow" placeholder="4 roues au sol / chariot / remorque"></div>
           <div class="field"><span>Poids du véhicule</span><input class="inp eq" data-eq="towWeight" placeholder="ex. 4 200 lb"></div>
+          <div class="field"><span>Longueur du véhicule</span><input class="inp eq" data-eq="towLength" placeholder="ex. 15'"></div>
           </div>
-          <div class="field"><span>Longueur totale</span><input class="inp eq" data-eq="totLength" placeholder="ex. 55'"></div>
-          <div class="field"><span>Hauteur max</span><input class="inp eq" data-eq="totHeight" placeholder="ex. 12' 6&quot;"></div>
-          <div class="field"><span>Poids combiné</span><input class="inp eq" data-eq="totWeight" placeholder="à peser (CAT scale)"></div>
+          <h3 class="mt" style="margin-bottom:4px">🚛 Dimensions pour le trajet</h3>
+          <div class="src" style="margin-top:0">Servent au calcul poids lourd (ponts bas, poids, longueur) et à l’alerte des passages bas.</div>
+          <div class="field"><span>Hauteur</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="heightFt" data-veh="heightM"> pi <input class="inp" type="number" min="0" max="11" step="1" id="heightIn" data-veh="heightM"> po</span></div>
+          <div class="field"><span>Longueur totale</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="lengthFt" data-veh="lengthM"> pi</span></div>
+          <div class="field"><span>Largeur</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="widthFt" data-veh="widthM"> pi <input class="inp" type="number" min="0" max="11" step="1" id="widthIn" data-veh="widthM"> po</span></div>
+          <div class="field"><span>Poids combiné</span><span class="ftin"><input class="inp wide" type="number" min="0" step="100" id="weightLb" data-veh="weightT"> lb</span></div>
+          <button class="btn mt" id="vehFill" type="button">🧮 Calculer à partir de ma fiche</button>
+          <div class="acctMsg" id="vehFillMsg" role="status" aria-live="polite"></div>
+          <div class="src" id="vehMetric"></div>
+          <div class="note" data-rig="5w">Longueur totale = camion + caravane (pare-chocs avant du camion jusqu’à l’arrière de la caravane). Poids combiné = caravane chargée (PNBV) + camion. Le plus juste : peser l’ensemble sur une balance CAT.</div>
           <div class="note" data-rig="mh">Longueur totale = autocaravane + attelage + véhicule remorqué. Poids combiné = autocaravane chargée + véhicule.</div>
-          <div class="note">Pour le calcul du trajet, inscrivez aussi hauteur, longueur et poids dans ⚙ Paramètres › Gabarit.</div>
         </div>
       </div>
       <div class="grid auto mt" hidden><!-- v2.20 : Checklists et Entretien cachés (maquettes, pas encore fonctionnels) -->
@@ -746,16 +754,6 @@
           <label class="lbl">Note ajoutée à chaque demande</label>
           <input class="inp" data-resv="note" maxlength="200" placeholder="Ex. : site ombragé, loin de la route…">
           <div class="src">Les sites demandent presque toujours la longueur de la <b>fifth wheel seulement</b>. Ces paramètres servent au bouton 📅 « Réserver cet endroit » dans la fiche de chaque étape.</div>
-        </div>
-
-        <div class="box real">
-          <h2>📏 Gabarit pour le calcul poids lourd</h2>
-          <div class="field"><span>Hauteur</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="heightFt" data-veh="heightM"> pi <input class="inp" type="number" min="0" max="11" step="1" id="heightIn" data-veh="heightM"> po</span></div>
-          <div class="field"><span>Longueur totale (camion + fifth wheel)</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="lengthFt" data-veh="lengthM"> pi</span></div>
-          <div class="field"><span>Largeur</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="widthFt" data-veh="widthM"> pi <input class="inp" type="number" min="0" max="11" step="1" id="widthIn" data-veh="widthM"> po</span></div>
-          <div class="field"><span>Poids combiné</span><span class="ftin"><input class="inp wide" type="number" min="0" step="100" id="weightLb" data-veh="weightT"> lb</span></div>
-          <div class="src" id="vehMetric"></div>
-          <div class="src">Un changement recalcule les tronçons avec ORS.</div>
         </div>
 
         <div class="box real">

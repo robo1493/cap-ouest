@@ -5,7 +5,7 @@
 // - Si la bibliothèque Supabase n'est pas disponible (hors ligne au 1er lancement), l'app fonctionne sans sync
 
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { trip, markSynced, replaceTrip, onTripSaved } from './store.js';
+import { trip, markSynced, replaceTrip, onTripSaved, settings, saveSettings } from './store.js';
 import { syncPlaces } from './places.js';
 import { syncIo } from './ioverlander.js';
 import { syncFuel } from './fuel.js';
@@ -102,6 +102,28 @@ export async function signOut() {
   if (sb) await sb.auth.signOut();
 }
 
+const EQUIP_KEY = 'capouest.equip.v1', RIG_AT = 'capouest.rig.at';
+async function syncRig() {
+  const { data, error } = await sb.auth.getUser();
+  if (error || !data?.user) return;
+  const remote = data.user.user_metadata?.rig;
+  let equip = {}; try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || '{}') || {}; } catch {}
+  const v = settings.vehicle || {};
+  const hasLocal = Object.entries(equip).some(([k, x]) => k !== 'clean26' && x) || Object.values(v).some(x => x > 0);
+  let at = +localStorage.getItem(RIG_AT) || (hasLocal ? 1 : 0);
+  if (remote && remote.at > at) {
+    localStorage.setItem(EQUIP_KEY, JSON.stringify(remote.equip || {}));
+    settings.vehicle = { heightM: 0, lengthM: 0, widthM: 0, weightT: 0, ...(remote.vehicle || {}) };
+    saveSettings();
+    localStorage.setItem(RIG_AT, String(remote.at));
+    dispatchEvent(new Event('capouest-rig'));
+  } else if (hasLocal && (!remote || at > remote.at)) {
+    if (at === 1) { at = Date.now(); localStorage.setItem(RIG_AT, String(at)); }
+    const r = await sb.auth.updateUser({ data: { rig: { at, equip, vehicle: v } } });
+    if (r.error) throw r.error;
+  }
+}
+
 function schedulePush() {
   if (!user) return;
   clearTimeout(pushTimer);
@@ -139,6 +161,8 @@ export async function syncNow() {
         else if (dirty) await push();
       }
     }
+    // v2.45 : fiche Équipement + dimensions du trajet (métadonnées du compte ; la clé ORS reste sur l'appareil)
+    try { await syncRig(); } catch (e) { console.warn('Synchronisation équipement', e); }
     // Lieux de « Mes guides » : une erreur ici (table absente) ne bloque pas le voyage
     try {
       await syncPlaces(sb);

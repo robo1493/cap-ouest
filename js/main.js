@@ -430,7 +430,7 @@ function renderStatus() {
     : `⛽ ${stations.filter(s => s.level).length} stations diesel · ${easy} faciles`;
   const real = clearances.filter(c => c.level !== 'green');   // v2.07 : les ✔ verts ne comptent pas
   const cp = clearanceProgress(legs), danger = real.filter(c => c.danger).length;
-  $('hudClear').textContent = !settings.vehicle.heightM ? '⚠ Passages bas : inscrire la hauteur (⚙ Paramètres)'
+  $('hudClear').textContent = !settings.vehicle.heightM ? '⚠ Passages bas : inscrire la hauteur (Équipement)'
     : cp.done < cp.total
     ? `⚠ Passages bas… ${cp.done}/${cp.total}${clearErrors ? ` · ${clearErrors} en erreur` : ''}`
     : `⚠ ${real.length} passage(s) bas${danger ? ` · ${danger} trop bas` : ''}`;
@@ -3286,10 +3286,13 @@ document.querySelectorAll('[data-veh]').forEach(inp => inp.onchange = () => {
     : k === 'lengthM' ? n('lengthFt') * FT
     : n('weightLb') / LB_PER_T;
   settings.vehicle[k] = x > 0 ? +x.toFixed(3) : 0;   // v1.98 : champ vidé = dimension non inscrite
-  saveSettings(); renderVehicle(); renderClearances();
+  saveSettings(); rigTouched(); renderVehicle(); renderClearances();
   if (settings.orsKey) recompute();
 });
 renderVehicle();
+// v2.45 : fiche Équipement + dimensions sauvegardées dans le compte (sync.js, métadonnées de l'utilisateur)
+function rigTouched() { try { localStorage.setItem('capouest.rig.at', String(Date.now())); } catch {} }
+const vehChanged = () => { renderVehicle(); renderClearances(); if (settings.orsKey) recompute(); };
 
 // Export GPX : étapes (waypoints + route) et tracé calculé (track), pour une appli de navigation VR
 const xml = s => String(s).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -3872,11 +3875,11 @@ const OLD_PREFILL = {
 let equip = null;
 try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || 'null'); } catch { equip = null; }
 if (!equip || typeof equip !== 'object') equip = {};
-const saveEquip = () => { try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} };
+const saveEquip = (touch = true) => { try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} if (touch) rigTouched(); };
 if (!equip.clean26) {
   Object.entries(OLD_PREFILL).forEach(([k, v]) => { if (equip[k] === v) delete equip[k]; });
   if (!Object.keys(equip).some(k => k !== 'rigType' && equip[k])) delete equip.rigType;   // fiche vide : type à choisir
-  equip.clean26 = 1; saveEquip();
+  equip.clean26 = 1; saveEquip(false);
 }
 // v2.24 : type de VR (roulotte / caravane à sellette, Classe A, Classe C) : affiche les cases qui s'appliquent.
 // v2.26 : aucun type au départ (« — Choisissez le type d'équipement — ») : aucune case affichée.
@@ -3891,17 +3894,72 @@ function renderRigType() {
 $('rigType').onchange = () => {
   const t = $('rigType').value;
   const filled = Object.entries(equip).some(([k, v]) => k !== 'rigType' && k !== 'clean26' && v);
-  if (filled && !confirm('Changer le type de VR vide toute la fiche Équipement (y compris Énergie et Ensemble).\nContinuer ?')) { $('rigType').value = equip.rigType || ''; return; }
+  if (filled && !confirm('Changer le type de VR vide toute la fiche Équipement (y compris Énergie, Ensemble et les dimensions 🚛).\nContinuer ?')) { $('rigType').value = equip.rigType || ''; return; }
+  const hadType = !!equip.rigType;
   equip = { clean26: 1, ...(t ? { rigType: t } : {}) };
   document.querySelectorAll('input.eq').forEach(inp => { inp.value = ''; });
+  // v2.45 : les dimensions du trajet font partie de la fiche : vidées aussi (sauf au tout premier choix du type)
+  if (hadType) { settings.vehicle = { heightM: 0, lengthM: 0, widthM: 0, weightT: 0 }; saveSettings(); vehChanged(); }
   saveEquip();
   renderRigType();
+  $('vehFillMsg').textContent = '';
 };
 renderRigType();
+const fillEquipInputs = () => document.querySelectorAll('input.eq').forEach(inp => { inp.value = equip[inp.dataset.eq] || ''; });
+fillEquipInputs();
 document.querySelectorAll('input.eq').forEach(inp => {
-  inp.value = equip[inp.dataset.eq] || '';
   inp.onchange = () => { equip[inp.dataset.eq] = inp.value.trim(); saveEquip(); };
 });
+// v2.45 : fiche reçue du compte (autre appareil) : tout réafficher
+addEventListener('capouest-rig', () => {
+  try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || '{}') || {}; } catch { equip = {}; }
+  fillEquipInputs(); renderRigType(); vehChanged();
+});
+
+// v2.45 : 🧮 Calculer les 4 dimensions du trajet à partir des autres cases de la fiche (texte libre)
+// « 12' 4" », « 12 pi 4 po », « ~34'–35' » (on prend le plus grand), « 3,76 m » ; poids : dernier nombre (« 9 575 / 12 000 lb » → GVWR)
+function parseLen(s) {
+  s = String(s || '').replace(/,/g, '.').replace(/[’′]/g, "'").replace(/[”″]/g, '"');
+  if (!s.trim()) return 0;
+  const m = s.match(/(\d+(?:\.\d+)?)\s*m(?![a-z])/i);
+  if (m && !/'|pi/i.test(s)) return +m[1];
+  let best = 0;
+  for (const x of s.matchAll(/(\d+(?:\.\d+)?)\s*(?:'|pi|ft|pieds?)\s*(?:(\d+(?:\.\d+)?)\s*(?:"|po|in)?)?/gi)) best = Math.max(best, +x[1] * FT + (+x[2] || 0) * IN);
+  if (!best) { const n = s.match(/\d+(?:\.\d+)?/g); if (n) best = Math.max(...n.map(Number)) * FT; }
+  return best;
+}
+function parseLb(s) {
+  s = String(s || '').replace(/(\d)[\s\u00a0\u202f](?=\d{3}\b)/g, '$1').replace(/,/g, '.');
+  const n = s.match(/\d+(?:\.\d+)?/g);
+  if (!n) return 0;
+  const v = +n[n.length - 1];
+  return /kg/i.test(s) ? v * 2.20462 : /\bt\b|tonne/i.test(s) && v < 100 ? v * 2204.62 : v;
+}
+$('vehFill').onclick = () => {
+  const e = equip, t = e.rigType || '', msg = $('vehFillMsg'), miss = [];
+  const v = { ...settings.vehicle };
+  const take = (k, val, label) => { if (val > 0) v[k] = +val.toFixed(3); else miss.push(label); };
+  if (t === '5w') {
+    take('heightM', parseLen(e.rvHeight), 'hauteur de la caravane');
+    const rl = parseLen(e.rvLength);
+    take('lengthM', rl ? rl + 20 * FT : 0, 'longueur de la caravane');
+    const w = parseLb(e.rvWeight) + parseLb(e.truckWeight);
+    if (parseLb(e.rvWeight) && parseLb(e.truckWeight)) v.weightT = +(w / LB_PER_T).toFixed(3); else miss.push(!parseLb(e.rvWeight) ? 'poids (GVWR) de la caravane' : 'poids du camion');
+  } else if (t) {
+    take('heightM', parseLen(e.mhHeight), 'hauteur de l’autocaravane');
+    const ml = parseLen(e.mhLength), tl = parseLen(e.towLength);
+    take('lengthM', ml ? ml + (tl ? tl + 4 * FT : 0) : 0, 'longueur de l’autocaravane');
+    if (parseLen(e.mhWidth)) v.widthM = +parseLen(e.mhWidth).toFixed(3);
+    const mw = parseLb(e.mhWeight);
+    if (mw) v.weightT = +((mw + parseLb(e.towWeight)) / LB_PER_T).toFixed(3); else miss.push('poids total (GVWR) de l’autocaravane');
+  } else { msg.className = 'acctMsg err'; msg.textContent = '✖ Choisissez d’abord le type de VR en haut de la fiche.'; return; }
+  if (!(v.widthM > 0)) v.widthM = +(8 * FT + 6 * IN).toFixed(3);   // largeur standard d'un VR : 8 pi 6 po
+  settings.vehicle = v; saveSettings(); rigTouched(); vehChanged();
+  msg.className = miss.length ? 'acctMsg err' : 'acctMsg ok';
+  msg.textContent = (miss.length ? `✖ Manque : ${miss.join(', ')}. Remplissez ces cases plus haut, ou inscrivez la dimension directement ici. ` : '✔ Dimensions calculées. ')
+    + (t === '5w' ? 'Longueur totale = caravane + 20 pi pour le camion (estimation : mesurez si possible). ' : '')
+    + 'Vérifiez-les : la hauteur est la plus importante (ponts bas).';
+};
 
 // v2.14 : 🧹 Tout effacer sur cet appareil (le compte et le nuage restent)
 $('wipeAll').onclick = async () => {
