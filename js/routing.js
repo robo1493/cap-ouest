@@ -40,7 +40,7 @@ function keyFor(a, b, opts) {
   const p = providerOf(opts);
   const v = p === 'ors' ? '|' + Object.values(opts.vehicle).join(',') : '';
   // v2.40 : « |hz » = calcul avec propane (tunnels interdits évités) ; les anciens tronçons ORS sont recalculés
-  return `${p}|${r5(a)}|${r5(b)}${v}${p === 'ors' ? '|hz' : ''}${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
+  return `${p}|${r5(a)}|${r5(b)}${v}${p === 'ors' ? '|hz2' : ''}${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
 }
 
 // v2.00 : 💲 tronçons à péage d'un trajet : [{ km, c: [[lat, lng], …] }] (points allégés)
@@ -135,6 +135,15 @@ async function osrm(a, b) {
   return { poly: rt.geometry, km: rt.distance / 1000, h: rt.duration / 3600, tolls: null };
 }
 
+// v2.41 : tunnels interdits au propane (VR) : [sud, nord, ouest, est]. La zone du pont-tunnel La Fontaine
+// est au-dessus du fleuve (aucune autre route) ; celle de Ville-Marie / Viger couvre le centre-ville sur l'A-720.
+const PROPANE_ZONES = [
+  [45.5826, 45.5853, -73.5040, -73.4950],   // Pont-tunnel Louis-Hippolyte-La Fontaine (A-25)
+  [45.4950, 45.5150, -73.5680, -73.5520],   // Tunnels Ville-Marie et Viger (A-720 / R-136)
+];
+const inBox = (p, [s, n, w, e]) => p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e;
+const boxPoly = ([s, n, w, e]) => [[[w, s], [e, s], [e, n], [w, n], [w, s]]];
+
 async function ors(a, b, opts, profile = 'driving-hgv') {
   const v = opts.vehicle;
   const body = { coordinates: [[a.lng, a.lat], [b.lng, b.lat]], extra_info: ['tollways'] };
@@ -148,6 +157,9 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
     // (OpenStreetMap hazmat=no : tunnels Louis-Hippolyte-La Fontaine, Ville-Marie, Viger, plusieurs tunnels US…)
     rs.hazmat = true;
     body.options.profile_params = { restrictions: rs };
+    // v2.41 : OSM ne marque qu'une partie du tunnel La Fontaine (hazmat=no) : zones interdites fixes
+    const polys = PROPANE_ZONES.filter(z => !inBox(a, z) && !inBox(b, z)).map(boxPoly);
+    if (polys.length) body.options.avoid_polygons = { type: 'MultiPolygon', coordinates: polys };
   }
   if (opts.avoidTolls) body.options = { ...(body.options || {}), avoid_features: ['tollways'] };
   const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
