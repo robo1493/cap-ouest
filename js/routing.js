@@ -40,7 +40,7 @@ function keyFor(a, b, opts) {
   const p = providerOf(opts);
   const v = p === 'ors' ? '|' + Object.values(opts.vehicle).join(',') : '';
   // v2.40 : « |hz » = calcul avec propane (tunnels interdits évités) ; les anciens tronçons ORS sont recalculés
-  return `${p}|${r5(a)}|${r5(b)}${v}${p === 'ors' ? '|hz2' : ''}${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
+  return `${p}|${r5(a)}|${r5(b)}${v}|hz3${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
 }
 
 // v2.00 : 💲 tronçons à péage d'un trajet : [{ km, c: [[lat, lng], …] }] (points allégés)
@@ -125,28 +125,44 @@ function roadCachedOrEstimate(a, b, opts) {
 }
 
 // OSRM public : ni péages (pas de classes « toll ») ni exclusion → tolls: null (inconnu)
-async function osrm(a, b) {
-  const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=polyline`;
+async function osrm(a, b, via = []) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${[a, ...via, b].map(p => `${p.lng},${p.lat}`).join(';')}?overview=full&geometries=polyline`;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`OSRM HTTP ${r.status}`);
   const j = await r.json();
   if (j.code !== 'Ok') throw new Error(`OSRM ${j.code}`);
   const rt = j.routes[0];
+  // v2.42 : même sans clé ORS, contourner les tunnels interdits au propane
+  if (!via.length) {
+    const hit = PROPANE_ZONES.find(z => !inBox(a, z.box) && !inBox(b, z.box) && crosses(decodePolyline(rt.geometry), z.box));
+    if (hit) return osrm(a, b, [hit.via]);
+  }
   return { poly: rt.geometry, km: rt.distance / 1000, h: rt.duration / 3600, tolls: null };
 }
 
-// v2.41 : tunnels interdits au propane (VR) : [sud, nord, ouest, est]. La zone du pont-tunnel La Fontaine
-// est au-dessus du fleuve (aucune autre route) ; celle de Ville-Marie / Viger couvre le centre-ville sur l'A-720.
+// v2.42 : tunnels interdits au propane (VR) : zone [sud, nord, ouest, est] + point de passage pour contourner.
+// (v2.41 envoyait des « avoid_polygons », mais ORS refuse alors les tronçons longs → repli OSRM par le tunnel.)
+// Si le tracé ORS traverse une zone, il est recalculé en passant par le point de contournement (A-30, Rive-Sud).
+const A30 = { lat: 45.35, lng: -73.73 };
 const PROPANE_ZONES = [
-  [45.5826, 45.5853, -73.5040, -73.4950],   // Pont-tunnel Louis-Hippolyte-La Fontaine (A-25)
-  [45.4950, 45.5150, -73.5680, -73.5520],   // Tunnels Ville-Marie et Viger (A-720 / R-136)
+  { box: [45.5826, 45.5853, -73.5040, -73.4950], via: A30 },   // Pont-tunnel Louis-Hippolyte-La Fontaine (A-25)
+  { box: [45.4950, 45.5150, -73.5680, -73.5520], via: A30 },   // Tunnels Ville-Marie et Viger (A-720 / R-136)
 ];
 const inBox = (p, [s, n, w, e]) => p.lat >= s && p.lat <= n && p.lng >= w && p.lng <= e;
-const boxPoly = ([s, n, w, e]) => [[[w, s], [e, s], [e, n], [w, n], [w, s]]];
+// Le tracé n'a souvent aucun point DANS le tunnel (segment droit d'un bout à l'autre) : tester les segments
+function crosses(coords, box) {
+  const [s, n, w, e] = box;
+  for (let i = 1; i < coords.length; i++) {
+    const [la1, lo1] = coords[i - 1], [la2, lo2] = coords[i];
+    if (Math.max(la1, la2) < s || Math.min(la1, la2) > n || Math.max(lo1, lo2) < w || Math.min(lo1, lo2) > e) continue;
+    for (let t = 0; t <= 1; t += 0.02) if (inBox({ lat: la1 + (la2 - la1) * t, lng: lo1 + (lo2 - lo1) * t }, box)) return true;
+  }
+  return false;
+}
 
-async function ors(a, b, opts, profile = 'driving-hgv') {
+async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
   const v = opts.vehicle;
-  const body = { coordinates: [[a.lng, a.lat], [b.lng, b.lat]], extra_info: ['tollways'] };
+  const body = { coordinates: [a, ...via, b].map(p => [p.lng, p.lat]), extra_info: ['tollways'] };
   if (profile === 'driving-hgv') {
     body.options = {
       vehicle_type: 'hgv',
@@ -157,9 +173,6 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
     // (OpenStreetMap hazmat=no : tunnels Louis-Hippolyte-La Fontaine, Ville-Marie, Viger, plusieurs tunnels US…)
     rs.hazmat = true;
     body.options.profile_params = { restrictions: rs };
-    // v2.41 : OSM ne marque qu'une partie du tunnel La Fontaine (hazmat=no) : zones interdites fixes
-    const polys = PROPANE_ZONES.filter(z => !inBox(a, z) && !inBox(b, z)).map(boxPoly);
-    if (polys.length) body.options.avoid_polygons = { type: 'MultiPolygon', coordinates: polys };
   }
   if (opts.avoidTolls) body.options = { ...(body.options || {}), avoid_features: ['tollways'] };
   const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
@@ -177,6 +190,11 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
   const rt = (await r.json()).routes[0];
   // v2.00 : extras.tollways.values = [[début, fin, 1 si péage], …] (indices des points du tracé)
   const coords = decodePolyline(rt.geometry);
+  // v2.42 : tracé qui passe dans un tunnel interdit au propane → recalcul par le point de contournement
+  if (profile === 'driving-hgv' && !via.length) {
+    const hit = PROPANE_ZONES.find(z => !inBox(a, z.box) && !inBox(b, z.box) && crosses(coords, z.box));
+    if (hit) return ors(a, b, opts, profile, [hit.via]);
+  }
   const tolls = (rt.extras?.tollways?.values || []).filter(v => v[2] === 1)
     .map(([i0, i1]) => tollSeg(coords.slice(i0, i1 + 1))).filter(t => t.km >= 0.3);
   return { poly: rt.geometry, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600, tolls };
