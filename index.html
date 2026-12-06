@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.50</small></div>
+  <div class="logo">CapRoute RV <small>v2.51</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -734,7 +734,7 @@
               <li>signale les <b>pentes raides</b> (⛰ 6 % et plus sur au moins 1 km, d’après l’altitude) ;</li>
               <li>repère les <b>routes à péage</b> (et peut les éviter).</li>
             </ul>
-            Une fois la clé enregistrée, tout se fait <b>automatiquement</b>. Sans clé, le trajet est celui d’une auto : vérifiez vous-même ponts bas et restrictions.<br>
+            Une fois la clé enregistrée, tout se fait <b>automatiquement</b>. Sans compte ni clé, le trajet est celui d’une auto : vérifiez vous-même ponts bas et restrictions.<br>
             <span style="color:#1e7d32">✔ <b>Connecté à votre compte CapRoute ? Vous n’avez pas besoin de clé</b> : le calcul poids lourd est fourni par CapRoute pendant le projet pilote. Votre propre clé reste possible (elle a alors priorité).</span><br>
             ⚠️ Les pentes raides sont <b>signalées</b> sur la carte, mais <b>pas évitées</b> : le trajet ne change pas. Fiez-vous aux panneaux.
           </div>
@@ -750,7 +750,7 @@
             <button class="btn" id="orsClear">Retirer</button>
           </div>
           <div class="src" id="orsMsg"></div>
-          <div class="src">La clé reste sur cet appareil, jamais dans le code publié. Sans clé : OSRM, profil auto, sans restrictions VR.</div>
+          <div class="src">Clé facultative si vous êtes connecté à votre compte. Une clé collée ici reste sur cet appareil, jamais dans le code publié. Sans compte ni clé : OSRM, profil auto, sans restrictions VR.</div>
           <label class="row mt"><input type="checkbox" id="avoidTolls"> 💲 Éviter les routes à péage</label>
           <div class="src">Avec la clé OpenRouteService, les routes à péage du trajet sont surlignées en or sur la carte (💲). Cochée : le trajet est recalculé pour les éviter quand c’est possible. Sans clé (OSRM), les péages ne sont pas connus. Coût estimé = km de péage × tarif moyen (tableau de bord › Budget).</div>
         </div>
