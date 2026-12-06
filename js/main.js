@@ -3361,9 +3361,17 @@ $('importFile').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    importTrip(await file.text());
-    renderMarkers(); recompute(); fitRoute();
-    $('dataMsg').textContent = `✔ Itinéraire importé (${trip.steps.length} étapes).`;
+    // v2.38 : l'import remplace le voyage ouvert : avertir, et garder d'abord une copie 📱 de celui-ci
+    const text = await file.text();
+    let data; try { data = JSON.parse(text); } catch { throw new Error('Ce fichier n’est pas un itinéraire CapRoute RV.'); }
+    const t = data.trip || data;
+    if (!Array.isArray(t.steps) || t.steps.length < 2) throw new Error('Fichier invalide : aucune étape.');
+    const backup = 'Avant import du ' + new Date().toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    if (!confirm(`Importer « ${file.name} » remplace votre voyage ouvert « ${trip.name} » (${trip.steps.length} étapes).\n\nUne copie de votre voyage actuel, avec toutes vos modifications, sera d’abord gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) { e.target.value = ''; return; }
+    layersFor(addTrip('copy', backup), { copy: true });
+    importTrip(text);
+    renderMarkers(); recompute(); fitRoute(); renderTrips();
+    $('dataMsg').textContent = `✔ Itinéraire importé (${trip.steps.length} étapes). Votre voyage d’avant est gardé : 🗺 Gestion des voyages › « ${backup} ».`;
   } catch (err) {
     $('dataMsg').textContent = `✖ ${err.message}`;
   }
@@ -3507,6 +3515,12 @@ new MutationObserver(() => {
     if (r.top < 0 || r.bottom > innerHeight) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }).observe($('syncMsg'), { childList: true, characterData: true, subtree: true });
+// v2.38 : messages de ⚙ › 💾 Données aussi en couleur
+new MutationObserver(() => {
+  const m = $('dataMsg'), t = m.textContent.trim();
+  m.classList.toggle('err', t.startsWith('✖'));
+  m.classList.toggle('ok', t.startsWith('✔'));
+}).observe($('dataMsg'), { childList: true, characterData: true, subtree: true });
 
 $('syncSetPass').onclick = async () => {
   const pass = $('syncNewPass').value;
