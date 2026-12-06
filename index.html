@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.51</small></div>
+  <div class="logo">CapRoute RV <small>v2.52</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -725,34 +725,27 @@
 
         <div class="box real" id="routeBox">
           <h2>🔑 Clé route poids lourd</h2>
-          <div class="note" style="font-size:14px;line-height:1.45">
-            <b>À quoi sert cette clé ?</b> Avec elle, vos trajets sont calculés <b>comme pour un poids lourd</b>, selon les dimensions inscrites dans 🧰 Équipement › 🚛 Dimensions pour le trajet :
-            <ul style="margin:.3em 0 .3em 1.2em;padding:0">
-              <li>évite les <b>ponts et viaducs trop bas</b> pour votre hauteur ;</li>
-              <li>évite les routes interdites selon le <b>poids</b>, la <b>longueur</b> ou la <b>largeur</b> ;</li>
-              <li>évite les <b>tunnels interdits au propane</b> ;</li>
-              <li>signale les <b>pentes raides</b> (⛰ 6 % et plus sur au moins 1 km, d’après l’altitude) ;</li>
-              <li>repère les <b>routes à péage</b> (et peut les éviter).</li>
-            </ul>
-            Une fois la clé enregistrée, tout se fait <b>automatiquement</b>. Sans compte ni clé, le trajet est celui d’une auto : vérifiez vous-même ponts bas et restrictions.<br>
-            <span style="color:#1e7d32">✔ <b>Connecté à votre compte CapRoute ? Vous n’avez pas besoin de clé</b> : le calcul poids lourd est fourni par CapRoute pendant le projet pilote. Votre propre clé reste possible (elle a alors priorité).</span><br>
-            ⚠️ Les pentes raides sont <b>signalées</b> sur la carte, mais <b>pas évitées</b> : le trajet ne change pas. Fiez-vous aux panneaux.
+          <div class="note" style="font-size:15px;line-height:1.45">
+            Vos trajets sont calculés <b>pour votre VR</b> : ponts bas, poids, longueur, tunnels interdits au propane, péages, selon 🧰 Équipement › 🚛 Dimensions pour le trajet. ⛰ Les pentes raides sont <b>signalées</b>, pas évitées.<br>
+            <span style="color:#1e7d32">✔ <b>Connecté à votre compte : rien à faire</b>, CapRoute fournit la clé.</span>
           </div>
           <div class="field"><span>Moteur utilisé</span><b id="provName">—</b></div>
-          <label class="lbl" for="orsKey">Clé OpenRouteService (profil poids lourd)</label>
-          <div class="row">
-            <input id="orsKey" class="inp" type="password" placeholder="Coller la clé ici" autocomplete="off" spellcheck="false">
-            <button class="btn sm" id="orsShow" title="Afficher / masquer">👁</button>
-          </div>
-          <div class="row mt">
-            <button class="btn pri" id="orsSave">Enregistrer</button>
-            <button class="btn" id="orsTest">Tester</button>
-            <button class="btn" id="orsClear">Retirer</button>
-          </div>
+          <div class="row mt"><button class="btn" id="orsTest">Tester</button></div>
           <div class="src" id="orsMsg"></div>
-          <div class="src">Clé facultative si vous êtes connecté à votre compte. Une clé collée ici reste sur cet appareil, jamais dans le code publié. Sans compte ni clé : OSRM, profil auto, sans restrictions VR.</div>
           <label class="row mt"><input type="checkbox" id="avoidTolls"> 💲 Éviter les routes à péage</label>
-          <div class="src">Avec la clé OpenRouteService, les routes à péage du trajet sont surlignées en or sur la carte (💲). Cochée : le trajet est recalculé pour les éviter quand c’est possible. Sans clé (OSRM), les péages ne sont pas connus. Coût estimé = km de péage × tarif moyen (tableau de bord › Budget).</div>
+          <details class="mt" id="orsOwn">
+            <summary style="cursor:pointer"><b>Clé personnelle</b> (facultatif)</summary>
+            <label class="lbl" for="orsKey">Clé OpenRouteService (profil poids lourd)</label>
+            <div class="row">
+              <input id="orsKey" class="inp" type="password" placeholder="Coller la clé ici" autocomplete="off" spellcheck="false">
+              <button class="btn sm" id="orsShow" title="Afficher / masquer">👁</button>
+            </div>
+            <div class="row mt">
+              <button class="btn pri" id="orsSave">Enregistrer</button>
+              <button class="btn" id="orsClear">Retirer</button>
+            </div>
+            <div class="src">Inutile si vous êtes connecté. Une clé collée ici a priorité et reste sur cet appareil.</div>
+          </details>
         </div>
 
         <div class="box real">

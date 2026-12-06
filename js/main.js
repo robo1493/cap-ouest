@@ -3282,6 +3282,7 @@ makeGrip($('stepsGrip'), 'sw', false, 240, 320);
 // ---------- Paramètres ----------
 const orsKey = $('orsKey'), orsMsg = $('orsMsg');
 orsKey.value = settings.orsKey;
+$('orsOwn').open = !!settings.orsKey;
 $('orsShow').onclick = () => { orsKey.type = orsKey.type === 'password' ? 'text' : 'password'; };
 $('orsSave').onclick = () => {
   settings.orsKey = orsKey.value.trim();
