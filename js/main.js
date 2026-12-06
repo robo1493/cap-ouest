@@ -3367,11 +3367,14 @@ $('importFile').onchange = async e => {
     const t = data.trip || data;
     if (!Array.isArray(t.steps) || t.steps.length < 2) throw new Error('Fichier invalide : aucune étape.');
     const backup = 'Avant import du ' + new Date().toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    if (!confirm(`Importer « ${file.name} » remplace votre voyage ouvert « ${trip.name} » (${trip.steps.length} étapes).\n\nUne copie de votre voyage actuel, avec toutes vos modifications, sera d’abord gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) { e.target.value = ''; return; }
+    if (!confirm(`Importer « ${file.name} » dans votre voyage ouvert « ${trip.name} » ?\n\nLes étapes viennent du fichier, mais vos ajouts sur les étapes communes sont GARDÉS (choix de rechange, notes, adresses).\n\nUne copie de votre voyage actuel sera aussi gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) { e.target.value = ''; return; }
     layersFor(addTrip('copy', backup), { copy: true });
-    importTrip(text);
+    const r = importTrip(text);   // v2.39 : fusion
     renderMarkers(); recompute(); fitRoute(); renderTrips();
-    $('dataMsg').textContent = `✔ Itinéraire importé (${trip.steps.length} étapes). Votre voyage d’avant est gardé : 🗺 Gestion des voyages › « ${backup} ».`;
+    const kept = [r.alts && `${r.alts} choix de rechange`, r.notes && `${r.notes} note${r.notes > 1 ? 's' : ''}`, r.fields && `${r.fields} adresse${r.fields > 1 ? 's' : ''} ou détail${r.fields > 1 ? 's' : ''}`].filter(Boolean);
+    $('dataMsg').textContent = `✔ Itinéraire importé (${trip.steps.length} étapes).`
+      + (kept.length ? ` Vos ajouts gardés : ${kept.join(', ')}.` : ' Aucun ajout à reprendre de votre voyage d’avant.')
+      + (r.missing.length ? ` Pas dans le fichier, donc retirée${r.missing.length > 1 ? 's' : ''} : ${r.missing.join(' · ')}. ${r.missing.length > 1 ? 'Elles sont' : 'Elle est'} dans la copie « ${backup} » si vous en avez besoin.` : ` Copie de votre voyage d’avant : « ${backup} ».`);
   } catch (err) {
     $('dataMsg').textContent = `✖ ${err.message}`;
   }

@@ -254,10 +254,49 @@ export function importTrip(text) {
   // synchronisation échoue (clé déjà prise par l'autre utilisateur). Sa propre sauvegarde garde ses numéros
   // (liens des notes vers les étapes).
   const same = isUuid(t.id) && t.id === trip.id;
-  trip.steps = t.steps.map(s => ({
-    id: same && isUuid(s.id) ? s.id : uid(), name: s.name, lat: +s.lat, lng: +s.lng, type: s.type, nights: +s.nights || 0,
-    ...(typeof s.leaveRig === 'boolean' ? { leaveRig: s.leaveRig } : {}),
-    ...(s.extra && typeof s.extra === 'object' ? { extra: s.extra } : {}),
-  }));
+  // v2.39 : FUSION. Pour chaque étape du fichier qui existe déjà dans le voyage ouvert (même numéro,
+  // sinon même nom), on garde ce que l'utilisateur y avait ajouté : choix de rechange (réunis, sans
+  // doublons), champs absents du fichier (adresse, date limite, étiquette…), et sa note si elle diffère.
+  // Les étapes absentes du fichier ne sont pas remises (le fichier a pu les retirer exprès) : on les nomme.
+  const key = n => String(n || '').trim().toLowerCase();
+  const left = trip.steps.slice(), used = new Set();
+  const take = s => {
+    let k = left.findIndex(c => isUuid(s.id) && c.id === s.id);
+    if (k < 0) k = left.findIndex(c => key(c.name) === key(s.name));
+    return k < 0 ? null : left.splice(k, 1)[0];
+  };
+  const sum = { steps: 0, alts: 0, notes: 0, fields: 0, missing: [] };
+  trip.steps = t.steps.map(s => {
+    const old = take(s);
+    let id = old && same ? old.id : same && isUuid(s.id) ? s.id : uid();
+    if (used.has(id)) id = uid();
+    used.add(id);
+    const out = { id, name: s.name, lat: +s.lat, lng: +s.lng, type: s.type, nights: +s.nights || 0 };
+    if (typeof s.leaveRig === 'boolean') out.leaveRig = s.leaveRig;
+    else if (old && typeof old.leaveRig === 'boolean') out.leaveRig = old.leaveRig;
+    const ex = s.extra && typeof s.extra === 'object' ? JSON.parse(JSON.stringify(s.extra)) : {};
+    const ox = old?.extra || {};
+    let touched = false;
+    for (const [k, v] of Object.entries(ox)) {
+      if (k === 'alts' || k === 'note' || v == null || v === '') continue;
+      if (ex[k] == null || ex[k] === '') { ex[k] = v; sum.fields++; touched = true; }
+    }
+    if (Array.isArray(ox.alts) && ox.alts.length) {
+      const alts = Array.isArray(ex.alts) ? ex.alts : [];
+      const seen = new Set(alts.map(a => key(a.name)));
+      for (const a of ox.alts) if (!seen.has(key(a.name))) { alts.push(a); seen.add(key(a.name)); sum.alts++; touched = true; }
+      if (alts.length) ex.alts = alts;
+    }
+    const on = String(ox.note || '').trim(), nn = String(ex.note || '').trim();
+    if (on && !nn.includes(on)) {
+      ex.note = on.includes(nn) ? on : nn + '\n\n— Votre note d’avant l’import :\n' + on;
+      sum.notes++; touched = true;
+    }
+    if (touched) sum.steps++;
+    if (Object.keys(ex).length) out.extra = ex;
+    return out;
+  });
+  sum.missing = left.filter(c => c.type !== 'start' && c.type !== 'dest').map(c => c.name);
   saveTrip();
+  return sum;
 }
