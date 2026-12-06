@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.46</small></div>
+  <div class="logo">CapRoute RV <small>v2.47</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -722,7 +722,18 @@
         </div>
 
         <div class="box real" id="routeBox">
-          <h2>🛣 Calcul du trajet</h2>
+          <h2>🔑 Clé d’enregistrement</h2>
+          <div class="note" style="font-size:14px;line-height:1.45">
+            <b>À quoi sert cette clé ?</b> Avec elle, vos trajets sont calculés <b>comme pour un poids lourd</b>, selon les dimensions inscrites dans 🧰 Équipement › 🚛 Dimensions pour le trajet :
+            <ul style="margin:.3em 0 .3em 1.2em;padding:0">
+              <li>évite les <b>ponts et viaducs trop bas</b> pour votre hauteur ;</li>
+              <li>évite les routes interdites selon le <b>poids</b>, la <b>longueur</b> ou la <b>largeur</b> ;</li>
+              <li>évite les <b>tunnels interdits au propane</b> ;</li>
+              <li>repère les <b>routes à péage</b> (et peut les éviter).</li>
+            </ul>
+            Une fois la clé enregistrée, tout se fait <b>automatiquement</b>. Sans clé, le trajet est celui d’une auto : vérifiez vous-même ponts bas et restrictions.<br>
+            ⚠️ Les <b>pentes raides</b> et les cols de montagne ne sont pas évités (le service ne les connaît pas) : vérifiez-les vous-même.
+          </div>
           <div class="field"><span>Moteur utilisé</span><b id="provName">—</b></div>
           <label class="lbl" for="orsKey">Clé OpenRouteService (profil poids lourd)</label>
           <div class="row">

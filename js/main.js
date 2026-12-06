@@ -346,7 +346,7 @@ function renderTolls() {
       <div class="src">Entre ${esc(a.name.split(',')[0])} et ${esc(b.name.split(',')[0])}</div>
       <div>Coût estimé : ≈ ${fmt(t.km * settings.tollRate)} $ (${fmt(t.km * settings.tollRate * TOLL_LOW)}–${fmt(t.km * settings.tollRate * TOLL_HIGH)} $)</div>
       <div class="src">${TOLL_NOTE}</div>
-      <div class="src">Pour l’éviter : ⚙ Paramètres › 🛣 Calcul du trajet › Éviter les routes à péage.</div></div>`;
+      <div class="src">Pour l’éviter : ⚙ Paramètres › 🔑 Clé d’enregistrement › Éviter les routes à péage.</div></div>`;
     L.polyline(t.c, { color: '#e0a800', weight: 8, opacity: .55 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
     L.marker(t.c[0], { icon: tollIcon, title: `Péage ~${fmt(t.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
   }));
