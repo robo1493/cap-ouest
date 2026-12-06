@@ -893,10 +893,19 @@ function resvLine(p) {
   const eq = RESV_EQUIP[p.equip]?.[0] || '', amps = RESV_AMPS[p.amps]?.[0] || '';
   const parts = [[eq, p.trailerFt ? p.trailerFt + ' pi' : '', p.totalFt ? `(total ${p.totalFt} pi)` : ''].filter(Boolean).join(' '), amps,
     p.adults ? `${p.adults} adulte${p.adults > 1 ? 's' : ''}` : '', p.pets ? `${p.pets} animal${p.pets > 1 ? 'aux' : ''}` : ''].filter(Boolean);
-  return parts.length ? esc(parts.join(' · ')) : 'Paramètres du RV / VR à remplir';
+  return parts.length ? esc(parts.join(' · ')) : 'Équipement › Pour les réservations à remplir';
+}
+// v2.46 : type de VR et longueurs tirés de la fiche Équipement (plus de doublon dans ⚙ Paramètres)
+function resvP() {
+  const t = equip?.rigType || '', mh = t === 'A' || t === 'B' || t === 'C';
+  const own = Math.round(parseLen(mh ? equip.mhLength : equip?.rvLength) / FT);
+  const tot = settings.vehicle.lengthM > 0 ? Math.round(settings.vehicle.lengthM / FT) : 0;
+  return { ...settings.resv,
+    equip: t === '5w' ? 'fifth' : t === 'B' ? 'van' : mh ? 'motor' : settings.resv.equip,
+    trailerFt: own || settings.resv.trailerFt, totalFt: tot || own || settings.resv.totalFt };
 }
 function resvHtml(i) {
-  const { s, arr, dep, nights } = resvInfo(i), p = settings.resv;
+  const { s, arr, dep, nights } = resvInfo(i), p = resvP();
   const sites = resvSites(s, coeAll());
   const eq = RESV_EQUIP[p.equip]?.[0] || '', amps = RESV_AMPS[p.amps]?.[0] || '';
   return `<details class="resv-help"><summary>📅 Réserver cet endroit</summary>
@@ -910,7 +919,7 @@ function resvHtml(i) {
 }
 window.resvCopy = async (i, btn) => {
   const { s, arr, dep, nights } = resvInfo(i);
-  const txt = resvText(s, arr, dep, nights, settings.resv);
+  const txt = resvText(s, arr, dep, nights, resvP());
   try { await navigator.clipboard.writeText(txt); btn.textContent = '✔ Copié'; }
   catch { prompt('Copiez ce texte :', txt); }
 };
@@ -919,7 +928,7 @@ window.resvCopy = async (i, btn) => {
 const resvPlaces = [];
 function resvPlaceHtml(pl) {
   const k = resvPlaces.push(pl) - 1, { i: near } = nearestStep(pl), st = trip.steps[near];
-  const nights = isNight(st) ? st.nights : 1, p = settings.resv;
+  const nights = isNight(st) ? st.nights : 1, p = resvP();
   const eq = RESV_EQUIP[p.equip]?.[0] || '', amps = RESV_AMPS[p.amps]?.[0] || '';
   const sites = resvSites(pl, coeAll());
   return `<details class="resv-help"><summary>📅 Réserver cet endroit</summary>
@@ -935,7 +944,7 @@ function resvPlaceHtml(pl) {
 window.resvCopyPlace = async (k, btn) => {
   const pl = resvPlaces[k], a = $('resvA' + k)?.value, n = Math.max(1, parseInt($('resvN' + k)?.value) || 1);
   if (!pl || !a) return;
-  const txt = resvText(pl, a, toIso(addDays(parseIso(a), n)), n, settings.resv);
+  const txt = resvText(pl, a, toIso(addDays(parseIso(a), n)), n, resvP());
   try { await navigator.clipboard.writeText(txt); btn.textContent = '✔ Copié'; }
   catch { prompt('Copiez ce texte :', txt); }
 };
@@ -945,15 +954,18 @@ window.copyTxt = async btn => {
   try { await navigator.clipboard.writeText(txt); btn.textContent = '✔ Copié'; setTimeout(() => { btn.textContent = label; }, 1500); }
   catch { prompt('Copiez ce texte :', txt); }
 };
-window.openResvSettings = () => { openView('params'); openParam('resvBox'); setTimeout(() => $('resvBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
-// ⚙ Paramètres : chaque champ data-resv modifie settings.resv
-document.querySelectorAll('[data-resv]').forEach(el => {
+window.openResvSettings = () => { openView('equip'); setTimeout(() => $('resvBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); };
+// Équipement › 📅 Pour les réservations : chaque champ data-resv modifie settings.resv (v2.46 : déplacé de ⚙ Paramètres)
+const fillResv = () => document.querySelectorAll('[data-resv]').forEach(el => {
   const v = settings.resv[el.dataset.resv];
   if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+});
+fillResv();
+document.querySelectorAll('[data-resv]').forEach(el => {
   el.onchange = () => {
     const k = el.dataset.resv;
     settings.resv[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? '' : Math.max(0, parseFloat(el.value) || 0)) : el.value;
-    saveSettings();
+    saveSettings(); rigTouched();
   };
 });
 
@@ -3913,7 +3925,7 @@ document.querySelectorAll('input.eq').forEach(inp => {
 // v2.45 : fiche reçue du compte (autre appareil) : tout réafficher
 addEventListener('capouest-rig', () => {
   try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || '{}') || {}; } catch { equip = {}; }
-  fillEquipInputs(); renderRigType(); vehChanged();
+  fillEquipInputs(); renderRigType(); fillResv(); vehChanged();
 });
 
 // v2.45 : 🧮 Calculer les 4 dimensions du trajet à partir des autres cases de la fiche (texte libre)

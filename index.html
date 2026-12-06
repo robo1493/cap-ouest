@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.45</small></div>
+  <div class="logo">CapRoute RV <small>v2.46</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -659,6 +659,23 @@
           <div class="note" data-rig="5w">Longueur totale = camion + caravane (pare-chocs avant du camion jusqu’à l’arrière de la caravane). Poids combiné = caravane chargée (PNBV) + camion. Le plus juste : peser l’ensemble sur une balance CAT.</div>
           <div class="note" data-rig="mh">Longueur totale = autocaravane + attelage + véhicule remorqué. Poids combiné = autocaravane chargée + véhicule.</div>
         </div>
+        <div class="box real" id="resvBox">
+          <h2>📅 Pour les réservations</h2>
+          <div class="src" style="margin-top:0">Le type de VR et les longueurs viennent de cette fiche ; ces renseignements s’ajoutent au texte du bouton 📅 « Réserver cet endroit ».</div>
+          <div class="field"><span>Électricité</span><select class="inp" data-resv="amps"><option value="">— à choisir —</option>
+            <option value="50">50 A</option><option value="30">30 A</option><option value="20">20 A</option><option value="0">Aucune</option></select></div>
+          <div class="field"><span>Branchements souhaités</span><select class="inp" data-resv="hookups"><option value="">— à choisir —</option>
+            <option value="full">Complets (eau, électricité, égout)</option><option value="we">Eau et électricité</option><option value="e">Électricité seulement</option><option value="none">Aucun (rustique)</option></select></div>
+          <div class="field"><span>Adultes</span><input class="inp" type="number" min="1" max="12" step="1" data-resv="adults"></div>
+          <div class="field"><span>Enfants</span><input class="inp" type="number" min="0" max="12" step="1" data-resv="kids"></div>
+          <div class="field"><span>Animaux</span><input class="inp" type="number" min="0" max="6" step="1" data-resv="pets"></div>
+          <div class="field"><span>Véhicules (le camion compte)</span><input class="inp" type="number" min="1" max="4" step="1" data-resv="vehicles"></div>
+          <div class="field"><span>Extensions (slide-outs)</span><input class="inp" type="number" min="0" max="6" step="1" data-resv="slides"></div>
+          <label class="src" style="display:block"><input type="checkbox" data-resv="pull"> Site traversant (pull-through) de préférence</label>
+          <label class="lbl">Note ajoutée à chaque demande</label>
+          <input class="inp" data-resv="note" maxlength="200" placeholder="Ex. : site ombragé, loin de la route…">
+          <div class="src">Les sites demandent presque toujours la longueur de la <b>fifth wheel seulement</b>. Ces paramètres servent au bouton 📅 « Réserver cet endroit » dans la fiche de chaque étape.</div>
+        </div>
       </div>
       <div class="grid auto mt" hidden><!-- v2.20 : Checklists et Entretien cachés (maquettes, pas encore fonctionnels) -->
         <div class="box">
@@ -735,26 +752,6 @@
           <div class="src">Décoché : les alertes restent affichées en rouge, mais sans clignoter.</div>
         </div>
 
-        <div class="box real" id="resvBox">
-          <h2>🚐 Paramètres du RV / VR</h2>
-          <div class="field"><span>Équipement</span><select class="inp" data-resv="equip"><option value="">— à choisir —</option>
-            <option value="fifth">Fifth wheel</option><option value="trailer">Roulotte</option><option value="motor">Motorisé</option><option value="van">Fourgonnette</option><option value="tent">Tente</option></select></div>
-          <div class="field"><span>Longueur de la fifth wheel seulement (pi)</span><input class="inp" type="number" min="0" max="80" step="1" data-resv="trailerFt"></div>
-          <div class="field"><span>Longueur totale avec le camion (pi)</span><input class="inp" type="number" min="0" max="90" step="1" data-resv="totalFt"></div>
-          <div class="field"><span>Électricité</span><select class="inp" data-resv="amps"><option value="">— à choisir —</option>
-            <option value="50">50 A</option><option value="30">30 A</option><option value="20">20 A</option><option value="0">Aucune</option></select></div>
-          <div class="field"><span>Branchements souhaités</span><select class="inp" data-resv="hookups"><option value="">— à choisir —</option>
-            <option value="full">Complets (eau, électricité, égout)</option><option value="we">Eau et électricité</option><option value="e">Électricité seulement</option><option value="none">Aucun (rustique)</option></select></div>
-          <div class="field"><span>Adultes</span><input class="inp" type="number" min="1" max="12" step="1" data-resv="adults"></div>
-          <div class="field"><span>Enfants</span><input class="inp" type="number" min="0" max="12" step="1" data-resv="kids"></div>
-          <div class="field"><span>Animaux</span><input class="inp" type="number" min="0" max="6" step="1" data-resv="pets"></div>
-          <div class="field"><span>Véhicules (le camion compte)</span><input class="inp" type="number" min="1" max="4" step="1" data-resv="vehicles"></div>
-          <div class="field"><span>Extensions (slide-outs)</span><input class="inp" type="number" min="0" max="6" step="1" data-resv="slides"></div>
-          <label class="src" style="display:block"><input type="checkbox" data-resv="pull"> Site traversant (pull-through) de préférence</label>
-          <label class="lbl">Note ajoutée à chaque demande</label>
-          <input class="inp" data-resv="note" maxlength="200" placeholder="Ex. : site ombragé, loin de la route…">
-          <div class="src">Les sites demandent presque toujours la longueur de la <b>fifth wheel seulement</b>. Ces paramètres servent au bouton 📅 « Réserver cet endroit » dans la fiche de chaque étape.</div>
-        </div>
 
         <div class="box real">
           <h2>📲 Installer l’application (mode tablette sur PC)</h2>

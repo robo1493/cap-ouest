@@ -114,12 +114,13 @@ async function syncRig() {
   if (remote && remote.at > at) {
     localStorage.setItem(EQUIP_KEY, JSON.stringify(remote.equip || {}));
     settings.vehicle = { heightM: 0, lengthM: 0, widthM: 0, weightT: 0, ...(remote.vehicle || {}) };
+    if (remote.resv) settings.resv = { ...settings.resv, ...remote.resv };
     saveSettings();
     localStorage.setItem(RIG_AT, String(remote.at));
     dispatchEvent(new Event('capouest-rig'));
   } else if (hasLocal && (!remote || at > remote.at)) {
     if (at === 1) { at = Date.now(); localStorage.setItem(RIG_AT, String(at)); }
-    const r = await sb.auth.updateUser({ data: { rig: { at, equip, vehicle: v } } });
+    const r = await sb.auth.updateUser({ data: { rig: { at, equip, vehicle: v, resv: settings.resv } } });
     if (r.error) throw r.error;
   }
 }
