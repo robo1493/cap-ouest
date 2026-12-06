@@ -1,6 +1,6 @@
 // Service worker : garde l'application (fichiers et Leaflet) pour l'ouvrir sans réseau.
 // Augmenter VERSION à chaque publication pour forcer la mise à jour.
-const VERSION = 'cap-ouest-v2.42';
+const VERSION = 'cap-ouest-v2.43';
 const SHELL = [
   './',
   'index.html',
@@ -52,7 +52,9 @@ const SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // v2.43 : { cache: 'reload' } : prendre les fichiers sur le serveur, pas une copie récente du navigateur
+  // (sinon une nouvelle version peut garder un ancien fichier JS pendant ~10 min après la publication)
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
