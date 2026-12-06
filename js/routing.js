@@ -5,7 +5,7 @@
 // donc seuls les tronçons touchés par une modification sont recalculés.
 
 import { loadCache, saveCache } from './kv.js';
-import { hav, decodePolyline } from './geo.js';
+import { hav, decodePolyline, decodePolyline3, encodePolyline } from './geo.js';
 
 const CACHE_KEY = 'capouest.routes.v1';
 const CACHE_MAX = 400;
@@ -50,6 +50,39 @@ function tollSeg(coords) {
   const step = Math.max(1, Math.ceil(coords.length / 60));
   const c = coords.filter((_, i) => i % step === 0 || i === coords.length - 1).map(([la, ln]) => [+la.toFixed(5), +ln.toFixed(5)]);
   return { km: +km.toFixed(1), c };
+}
+
+// v2.49 : ⛰ pentes raides d'après l'altitude des points ORS (modèle de terrain, estimation)
+// Profil rééchantillonné aux 100 m ; pente moyenne sur 1 km ; sections ≥ GRADE_MIN sur ≥ 1 km
+// → [{ km (début, depuis le départ du tronçon), len, pct (moyenne, + montée / − descente), max, drop (m), c }]
+export const GRADE_MIN = 0.06;
+export function gradeSegs(c3) {
+  if (c3.length < 3) return [];
+  const d = [0];
+  for (let i = 1; i < c3.length; i++) d.push(d[i - 1] + hav({ lat: c3[i - 1][0], lng: c3[i - 1][1] }, { lat: c3[i][0], lng: c3[i][1] }));
+  const S = 0.1, W = 10, n = Math.floor(d[d.length - 1] / S) + 1, e = [], idx = [];
+  let j = 0;
+  for (let k = 0; k < n; k++) {
+    const x = k * S;
+    while (j < d.length - 2 && d[j + 1] < x) j++;
+    const t = d[j + 1] > d[j] ? Math.min(1, Math.max(0, (x - d[j]) / (d[j + 1] - d[j]))) : 0;
+    e.push(c3[j][2] + t * (c3[j + 1][2] - c3[j][2])); idx.push(j);
+  }
+  const g = e.map((v, k) => k + W < n ? (e[k + W] - v) / (W * S * 1000) : 0);
+  const out = [];
+  for (let k = 0; k < n; ) {
+    if (Math.abs(g[k]) < GRADE_MIN) { k++; continue; }
+    const sg = Math.sign(g[k]); let m = k, max = 0;
+    while (m < n && Math.abs(g[m]) >= GRADE_MIN && Math.sign(g[m]) === sg) { max = Math.max(max, Math.abs(g[m])); m++; }
+    const end = Math.min(n - 1, m - 1 + W), len = (end - k) * S, drop = e[end] - e[k], pct = drop / (len * 1000);
+    if (len >= 1 && Math.abs(pct) >= GRADE_MIN * 0.9 && Math.abs(drop) >= 60) {
+      const pts = c3.slice(idx[k], idx[end] + 2), step = Math.max(1, Math.ceil(pts.length / 40));
+      out.push({ km: +(k * S).toFixed(1), len: +len.toFixed(1), pct: +(pct * 100).toFixed(1), max: +(max * 100 * sg).toFixed(1), drop: Math.round(drop),
+        c: pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(([la, ln]) => [+la.toFixed(5), +ln.toFixed(5)]) });
+    }
+    k = end + 1;
+  }
+  return out;
 }
 
 // Le tracé part bien de a et arrive bien à b (à 5 km près : rattachement à la route la plus proche)
@@ -101,6 +134,7 @@ function composeFerry(r1, f, t, r2) {
     ferry: true, ferryFrom: f.name, ferryTo: t.name,
     parts: [r1, cross, r2],
     tolls: r1.tolls && r2.tolls ? [...r1.tolls, ...r2.tolls] : (r1.tolls === undefined || r2.tolls === undefined ? undefined : null),
+    grades: r1.grades && r2.grades ? [...r1.grades, ...r2.grades] : (r1.grades === undefined || r2.grades === undefined ? undefined : null),
     ...(r1.pending || r2.pending ? { pending: true } : {}),
   };
 }
@@ -118,7 +152,7 @@ function roadCachedOrEstimate(a, b, opts) {
   const k = keyFor(a, b, opts), c = cache[k];
   if (c) {
     const coords = decodePolyline(c.poly);
-    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: c.tolls ?? (/^ors/.test(c.provider) ? undefined : null) };
+    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: c.tolls ?? (/^ors/.test(c.provider) ? undefined : null), grades: c.grades ?? (/^ors/.test(c.provider) ? undefined : null) };
     delete cache[k];   // tracé qui ne va pas jusqu'aux étapes : à recalculer
   }
   return { ...estimate(a, b), pending: true };
@@ -162,7 +196,7 @@ function crosses(coords, box) {
 
 async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
   const v = opts.vehicle;
-  const body = { coordinates: [a, ...via, b].map(p => [p.lng, p.lat]), extra_info: ['tollways'] };
+  const body = { coordinates: [a, ...via, b].map(p => [p.lng, p.lat]), extra_info: ['tollways'], elevation: true };
   if (profile === 'driving-hgv') {
     body.options = {
       vehicle_type: 'hgv',
@@ -189,7 +223,11 @@ async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
   }
   const rt = (await r.json()).routes[0];
   // v2.00 : extras.tollways.values = [[début, fin, 1 si péage], …] (indices des points du tracé)
-  const coords = decodePolyline(rt.geometry);
+  // v2.49 : géométrie avec altitude → pentes ; on garde une polyligne 2D dans le cache (comme avant)
+  let c3 = decodePolyline3(rt.geometry);
+  const ok3 = c3.length > 1 && hav({ lat: c3[0][0], lng: c3[0][1] }, [a, ...via][0]) < 20;
+  if (!ok3) c3 = decodePolyline(rt.geometry).map(([la, ln]) => [la, ln, 0]);
+  const coords = c3.map(([la, ln]) => [la, ln]), poly = ok3 ? encodePolyline(coords) : rt.geometry;
   // v2.42 : tracé qui passe dans un tunnel interdit au propane → recalcul par le point de contournement
   if (profile === 'driving-hgv' && !via.length) {
     const hit = PROPANE_ZONES.find(z => !inBox(a, z.box) && !inBox(b, z.box) && crosses(coords, z.box));
@@ -197,7 +235,7 @@ async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
   }
   const tolls = (rt.extras?.tollways?.values || []).filter(v => v[2] === 1)
     .map(([i0, i1]) => tollSeg(coords.slice(i0, i1 + 1))).filter(t => t.km >= 0.3);
-  return { poly: rt.geometry, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600, tolls };
+  return { poly, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600, tolls, grades: ok3 ? gradeSegs(c3) : null };
 }
 
 // ORS (API publique) ne cherche une route qu'à 350 m autour d'un point. Si une étape est plus loin
@@ -248,7 +286,8 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
     const k = keyFor(a, b, o), p = providerOf(o);
     // v1.85 : un tracé de secours (OSRM après un refus d'ORS) est recalculé avec ORS après une heure
     // v2.00 : un tracé gardé avant les péages (sans « tolls ») est recalculé une fois
-    if (cache[k] && ('tolls' in cache[k] || !/^ors/.test(cache[k].provider)) && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
+    // v2.49 : un tracé ORS sans « grades » (pentes) est recalculé une fois
+    if (cache[k] && (('tolls' in cache[k] && 'grades' in cache[k]) || !/^ors/.test(cache[k].provider)) && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
     let res, fb = 0;
     if (p === 'ors') {
       try { res = await orsWithSnap(a, b, o); }
@@ -262,7 +301,7 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
     // Tracé ORS qui n'arrive pas à l'étape : refaire avec OSRM
     if (!endsOk(decodePolyline(res.poly), a, b) && p === 'ors') res = { ...(await osrm(a, b)), provider: 'osrm' };
     if (!endsOk(decodePolyline(res.poly), a, b)) throw new Error('Tracé qui n’arrive pas à l’étape');
-    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, ...(fb ? { fb } : {}) };
+    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, grades: res.grades ?? null, ...(fb ? { fb } : {}) };
     persist();
     return true;
   }

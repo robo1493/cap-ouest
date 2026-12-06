@@ -19,6 +19,26 @@ export function lineKm(coords) {
 }
 
 // Format « encoded polyline » de Google (OSRM et ORS l'utilisent, précision 5)
+// v2.49 : polyligne ORS avec altitude (3 valeurs par point : lat, lng ×1e5, altitude ×100) → [[lat, lng, alt m], …]
+export function decodePolyline3(str) {
+  const out = []; let i = 0; const v = [0, 0, 0];
+  while (i < str.length) {
+    for (const axis of [0, 1, 2]) {
+      let shift = 0, result = 0, byte;
+      do { byte = str.charCodeAt(i++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20);
+      v[axis] += result & 1 ? ~(result >> 1) : result >> 1;
+    }
+    out.push([v[0] / 1e5, v[1] / 1e5, v[2] / 100]);
+  }
+  return out;
+}
+export function encodePolyline(coords) {
+  let s = '', pl = 0, pg = 0;
+  const enc = n => { n = n < 0 ? ~(n << 1) : n << 1; let r = ''; while (n >= 0x20) { r += String.fromCharCode((0x20 | (n & 0x1f)) + 63); n >>= 5; } return r + String.fromCharCode(n + 63); };
+  for (const [la, ln] of coords) { const a = Math.round(la * 1e5), b = Math.round(ln * 1e5); s += enc(a - pl) + enc(b - pg); pl = a; pg = b; }
+  return s;
+}
+
 export function decodePolyline(str, precision = 5) {
   const factor = 10 ** precision, out = [];
   let i = 0, lat = 0, lng = 0;

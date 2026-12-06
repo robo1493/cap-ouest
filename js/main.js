@@ -95,6 +95,7 @@ const layers = {
   clear: L.layerGroup().addTo(map),
   trail: L.layerGroup().addTo(map),
   tolls: L.layerGroup().addTo(map),   // v2.00 : 💲 routes à péage
+  grades: L.layerGroup().addTo(map),  // v2.49 : ⛰ pentes raides
 };
 const markers = new Map();   // id d'étape → marqueur Leaflet
 let legs = [];               // legs[i] : tronçon de steps[i] à steps[i+1]
@@ -295,7 +296,7 @@ function renderLines() {
       : { color: '#222', weight: 4, opacity: .8 };
     L.polyline(leg.coords, style).addTo(layers.lines);
   });
-  if (!same) renderTolls();
+  if (!same) { renderTolls(); renderGrades(); }
 
   // Pleins prévus : décomptés depuis le dernier plein complet réel s'il est près du trajet
   const real = lastFullOnRoute();
@@ -323,7 +324,7 @@ function renderLines() {
   renderStatus();
   if (blank) {
     $('routeStatus').textContent = 'Choisissez votre départ et votre destination'; $('routeStatus').className = 'chip';
-    [layers.lines, layers.stations, layers.pois, layers.fuel, layers.clear, layers.tolls, chainLayer, campLayer, coeLayer, bcrLayer].forEach(l => { try { l.clearLayers(); } catch {} });
+    [layers.lines, layers.stations, layers.pois, layers.fuel, layers.clear, layers.tolls, layers.grades, chainLayer, campLayer, coeLayer, bcrLayer].forEach(l => { try { l.clearLayers(); } catch {} });
     return;
   }
   loadStations();
@@ -351,6 +352,32 @@ function renderTolls() {
     L.marker(t.c[0], { icon: tollIcon, title: `Péage ~${fmt(t.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
   }));
 }
+// v2.49 : ⛰ pentes raides (≥ 6 % sur ≥ 1 km), calculées avec l'altitude du trajet ORS
+const GRADE_NOTE = 'Estimation d’après un modèle de terrain (pas les panneaux) : un pont ou un tunnel peut fausser la pente. Fiez-vous à la signalisation ; en descente, rapport inférieur et frein moteur.';
+const gradeIcon = g => L.divIcon({ className: '', html: `<div class="grade${Math.abs(g.pct) >= 8 ? ' hi' : ''}">${g.pct < 0 ? '⬇' : '⬆'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
+function renderGrades() {
+  layers.grades.clearLayers();
+  legs.forEach((leg, i) => (leg.grades || []).forEach(g => {
+    const a = trip.steps[i], b = trip.steps[i + 1], hi = Math.abs(g.pct) >= 8;
+    const pop = `<div class="pop"><b>⛰ ${g.pct < 0 ? 'Descente' : 'Montée'} ~${fmt(Math.abs(g.pct))} %</b> sur ~${fmt(g.len)} km
+      <div>Dénivelé : ${g.drop > 0 ? '+' : ''}${fmt(g.drop)} m · pente max. sur 1 km : ~${fmt(Math.abs(g.max))} %</div>
+      <div class="src">Entre ${esc(a.name.split(',')[0])} et ${esc(b.name.split(',')[0])}, à ~${fmt(g.km)} km du départ du tronçon</div>
+      <div class="src">${GRADE_NOTE}</div></div>`;
+    L.polyline(g.c, { color: hi ? '#c62828' : '#e67e00', weight: 8, opacity: .6 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.grades);
+    L.marker(g.c[0], { icon: gradeIcon(g), title: `${g.pct < 0 ? 'Descente' : 'Montée'} ~${fmt(Math.abs(g.pct))} %`, zIndexOffset: 1150 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.grades);
+  }));
+}
+function gradeSummary() {
+  const road = legs.filter(l => l.provider !== 'ferry' && l.provider !== 'estimate' && !l.pending);
+  const waiting = road.filter(l => l.grades === undefined).length, blind = road.filter(l => l.grades == null).length - waiting;
+  if (waiting) return { text: `⛰ Pentes… ${road.length - waiting}/${road.length}`, cls: '' };
+  if (road.length && blind === road.length) return { text: '⛰ Pentes : avec la clé route poids lourd seulement', cls: '' };
+  const segs = road.flatMap(l => l.grades || []), down = segs.filter(g => g.pct < 0).length, hi = segs.filter(g => Math.abs(g.pct) >= 8).length;
+  const more = blind ? ` · ${blind} tronçon(s) non vérifié(s)` : '';
+  return segs.length ? { text: `⛰ ${segs.length} pente${segs.length > 1 ? 's' : ''} raide${segs.length > 1 ? 's' : ''} (${down} descente${down > 1 ? 's' : ''}${hi ? ` · ${hi} ≥ 8 %` : ''})${more}`, cls: hi ? 'x' : 'b' }
+    : { text: '⛰ Aucune pente raide' + more, cls: blind ? '' : 'c' };
+}
+
 // v2.02 : coût estimé = km × settings.tollRate ($ CA/km) ; fourchette ×0,55 à ×1,65 (ponts et tunnels à prix fixe sous-évalués)
 const TOLL_LOW = 0.55, TOLL_HIGH = 1.65;
 function tollKm() {
@@ -437,6 +464,8 @@ function renderStatus() {
   $('hudClear').className = 'chip' + (danger ? ' x' : '');
   const ts = tollSummary();
   $('hudToll').textContent = ts.text; $('hudToll').className = 'chip ' + ts.cls;
+  const gs = gradeSummary();
+  $('hudGrade').textContent = gs.text; $('hudGrade').className = 'chip ' + gs.cls;
   const pp = poiProgress(legs);
   $('hudPoi').textContent = pp.done < pp.total
     ? `🧭 Découvertes… ${pp.done}/${pp.total} tronçons${poiErrors ? ` · ${poiErrors} en erreur` : ''}`
@@ -2121,7 +2150,8 @@ function renderList() {
       const long = tooLong(leg, s);
       const tag = leg.pending ? ' · ⏳' : leg.provider === 'estimate' ? ' · ≈ estimé'
         : leg.provider === 'ors-car' ? ' · 🚗 profil auto (fermé aux camions)' : '';
-      const ftag = (leg.ferry ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '');
+      const ftag = (leg.ferry ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '')
+        + (leg.grades?.length ? ` · ⛰ ${leg.grades.length} pente${leg.grades.length > 1 ? 's' : ''} raide${leg.grades.length > 1 ? 's' : ''} (max ~${fmt(Math.max(...leg.grades.map(g => Math.abs(g.pct))))} %)` : '');
       html += isBlankTrip()
         ? `<div class="leg">↓ Touchez le départ, puis la destination, pour les choisir</div>`
         : leg.provider === 'ferry'
@@ -3259,6 +3289,10 @@ $('orsClear').onclick = () => { orsKey.value = ''; $('orsSave').onclick(); };
 // v2.00 : 💲 éviter les routes à péage (cet appareil) : tout le trajet est recalculé
 $('avoidTolls').checked = settings.avoidTolls;
 $('avoidTolls').onchange = e => { settings.avoidTolls = e.target.checked; saveSettings(); recompute(); };
+$('hudGrade').onclick = () => {
+  const b = L.featureGroup(layers.grades.getLayers().filter(l => l instanceof L.Polyline));
+  if (b.getLayers().length) { if (!map.hasLayer(layers.grades)) { layers.grades.addTo(map); const cb = document.querySelector('[data-lyr=grades]'); if (cb) cb.checked = true; } map.fitBounds(b.getBounds(), { padding: [40, 40] }); }
+};
 $('hudToll').onclick = () => {
   const b = L.featureGroup(layers.tolls.getLayers().filter(l => l instanceof L.Polyline));
   if (b.getLayers().length) { if (!map.hasLayer(layers.tolls)) { layers.tolls.addTo(map); const cb = document.querySelector('[data-lyr=tolls]'); if (cb) cb.checked = true; } map.fitBounds(b.getBounds(), { padding: [40, 40] }); }
@@ -3725,12 +3759,12 @@ const lyrKey = cb => cb.id === 'publicLands' || cb.id === 'favShow' || cb.id ===
 const BASE = ['lyr:lines', 'lyr:b', 'lyr:c', 'favShow'];
 const MAP_VIEWS = [
   ['clean', '🧹 Épurée', 'Trajet et étapes seulement', ['lyr:lines', 'lyr:b', 'lyr:c']],
-  ['plan', '🗺 Planifier', 'Étapes, trajet et favoris seulement', [...BASE, 'lyr:trail', 'lyr:tolls']],
+  ['plan', '🗺 Planifier', 'Étapes, trajet et favoris seulement', [...BASE, 'lyr:trail', 'lyr:tolls', 'lyr:grades']],
   ['boon', '🏜 Boondock', 'Terres publiques, nuits iOverlander, Walmart et relais routiers',
     [...BASE, 'publicLands', 'bcrShow', 'io:night', 'io:warn', 'chain:w', 'chain:t', 'chain:c', 'chain:p']],
   ['camp', '🏕 Camping', 'Campings, parcs VR, Corps of Engineers et sites BC Rec', [...BASE, 'coeShow', 'bcrShow', 'camp:v', 'camp:c', 'io:night']],
   ['drive', '🚚 Conduite', 'Route, diesel, ponts bas et avertissements',
-    [...BASE, 'lyr:fuel', 'lyr:stations', 'lyr:clear', 'lyr:tolls', 'lyr:trail', 'io:warn', 'io:serv', 'chain:t', 'chain:p']],
+    [...BASE, 'lyr:fuel', 'lyr:stations', 'lyr:clear', 'lyr:tolls', 'lyr:grades', 'lyr:trail', 'io:warn', 'io:serv', 'chain:t', 'chain:p']],
   ['disc', '🧭 Découvertes', 'Sentiers, points de vue, musées, histoire et mes guides',
     [...BASE, 'poi:trail', 'poi:view', 'poi:museum', 'poi:history', 'lyr:guides']],
   ['all', '☰ Tout', 'Tous les calques', null],

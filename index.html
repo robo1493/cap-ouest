@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.48</small></div>
+  <div class="logo">CapRoute RV <small>v2.49</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -144,6 +144,7 @@
       <label><input type="checkbox" data-lyr="stations" checked> ⛽ Stations diesel</label>
       <label><input type="checkbox" data-lyr="clear" checked> ⚠ Ponts et passages bas (pour votre hauteur)<br><small class="src">Source OpenStreetMap : des ponts peuvent manquer. Vérifiez la signalisation.</small></label>
       <label><input type="checkbox" data-lyr="tolls" checked> 💲 Routes à péage</label>
+      <label><input type="checkbox" data-lyr="grades" checked> ⛰ Pentes raides (≥ 6 %)<br><small class="src">Estimées d’après l’altitude (clé route poids lourd) : vérifiez la signalisation.</small></label>
       <label><input type="checkbox" data-lyr="trail" checked> 📍 Chemin parcouru</label>
       <div class="legend">
         <span><i style="background:#2e8b3d"></i>Facile</span>
@@ -223,6 +224,7 @@
       <span class="chip f" id="hudFuel">Pleins : …</span>
       <span class="chip" id="hudSt">⛽ Stations : …</span>
       <span class="chip" id="hudClear">⚠ Passages bas : …</span>
+      <button class="chip" id="hudGrade" title="Pentes raides : toucher pour les voir">⛰ Pentes : …</button>
       <button class="chip" id="hudToll" title="Routes à péage : toucher pour les voir">💲 Péages : …</button>
       <span class="chip" id="hudPoi">🧭 Découvertes : …</span>
       <button class="chip" id="hudDays" data-t="dash" title="Compteurs de séjour">🇺🇸 …</button>
@@ -729,10 +731,11 @@
               <li>évite les <b>ponts et viaducs trop bas</b> pour votre hauteur ;</li>
               <li>évite les routes interdites selon le <b>poids</b>, la <b>longueur</b> ou la <b>largeur</b> ;</li>
               <li>évite les <b>tunnels interdits au propane</b> ;</li>
+              <li>signale les <b>pentes raides</b> (⛰ 6 % et plus sur au moins 1 km, d’après l’altitude) ;</li>
               <li>repère les <b>routes à péage</b> (et peut les éviter).</li>
             </ul>
             Une fois la clé enregistrée, tout se fait <b>automatiquement</b>. Sans clé, le trajet est celui d’une auto : vérifiez vous-même ponts bas et restrictions.<br>
-            ⚠️ Les <b>pentes raides</b> et les cols de montagne ne sont pas évités (le service ne les connaît pas) : vérifiez-les vous-même.
+            ⚠️ Les pentes raides sont <b>signalées</b> sur la carte, mais <b>pas évitées</b> : le trajet ne change pas. Fiez-vous aux panneaux.
           </div>
           <div class="field"><span>Moteur utilisé</span><b id="provName">—</b></div>
           <label class="lbl" for="orsKey">Clé OpenRouteService (profil poids lourd)</label>

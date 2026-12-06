@@ -411,5 +411,7 @@ details.pSec > summary h2 { margin: 0; }
 details.pSec[open] > summary { margin-bottom: 8px; }
 
 /* v2.00 : 💲 péage sur la carte */
+.grade { width: 22px; height: 22px; border-radius: 50%; background: #fff1e0; border: 2px solid #e67e00; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #b35c00; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+.grade.hi { background: #fde8e8; border-color: #c62828; color: #c62828; }
 .toll { width: 22px; height: 22px; border-radius: 50%; background: #fff7d6; border: 2px solid #e0a800; display: grid; place-items: center; font-size: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 .field .inp.eq { width: 60%; text-align: left; }
