@@ -5,7 +5,7 @@ import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, p
 import * as routing from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
 import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
-import { initSync, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, deleteAccount, syncNow, holdSync } from './sync.js';
+import { initSync, getToken, currentUser, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, deleteAccount, syncNow, holdSync } from './sync.js';
 import { CATS, poisAlong, fetchMissingPois, poiProgress, clearPoiCache, wikiLink, stopRadiusKm, leaveRigAt } from './pois.js';
 import { cityHistory } from './history.js';
 import { PLACE_CATS, DIFF, getPlaces, onPlacesChange, importPlaces } from './places.js';
@@ -50,7 +50,10 @@ const dayDiff = (a, b) => Math.round((b - a) / 864e5);
 const arrival = i => addDays(parseIso(trip.startIso), trip.steps.slice(0, i).reduce((t, s) => t + s.nights, 0));
 const shortDate = d => d.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' });
 
-const routeOpts = () => ({ orsKey: settings.orsKey, vehicle: settings.vehicle, avoidTolls: settings.avoidTolls });
+// v2.50 : poids lourd par sa propre clé, sinon par le relais CapRoute si le compte est connecté
+const hgvOn = () => !!(settings.orsKey || currentUser());
+const routeOpts = () => ({ orsKey: settings.orsKey, relay: !settings.orsKey && !!currentUser(), vehicle: settings.vehicle, avoidTolls: settings.avoidTolls });
+routing.setRelayToken(getToken);
 
 // Consommation et prix : réels (journal des pleins) si l'option est cochée et qu'il y a assez de mesures,
 // sinon la valeur saisie dans Carburant ; distance avant le seuil de plein (50 % du réservoir)
@@ -193,7 +196,7 @@ function popupHtml(i) {
     <input value="${esc(s.name)}" onchange="act('rename', ${i}, this.value)">
     <div>${km}</div>
     ${i ? ferryHtml(i) : ''}
-    ${i && (settings.orsKey || s.extra?.direct) && !s.extra?.ferry ? `<label style="display:block" title="Pour ce tronçon : calcul de base (OSRM) au lieu du profil poids lourds, qui fait parfois des détours absurdes. Les ponts bas restent vérifiés.">
+    ${i && (hgvOn() || s.extra?.direct) && !s.extra?.ferry ? `<label style="display:block" title="Pour ce tronçon : calcul de base (OSRM) au lieu du profil poids lourds, qui fait parfois des détours absurdes. Les ponts bas restent vérifiés.">
       <input type="checkbox"${s.extra?.direct ? ' checked' : ''} onchange="act('direct', ${i}, this.checked)"> 🛣️ Route directe pour arriver ici (sans détour « poids lourds »)</label>` : ''}
     ${milestoneHtml(i)}${s.extra?.note ? `<div class="src">ℹ ${esc(s.extra.note)}</div>` : ''}${s.type !== 'start' ? ioSummary(s) : ''}
     ${leg && leg.provider !== 'ferry' && leg.km > maxKm() ? `<label style="display:block"><input type="checkbox" ${s.extra?.longOk ? 'checked' : ''} onchange="act('longOk', ${i}, this.checked)">
@@ -425,8 +428,9 @@ function recompute() {
     // v1.85 : ORS a refusé (clé, quota…) : tracé OSRM de secours, on le dit une fois par ouverture
     if (routing.lastOrsError && !orsWarned) {
       orsWarned = true;
-      const why = /fetch|network/i.test(routing.lastOrsError) ? 'clé invalide ou pas de réseau' : routing.lastOrsError.slice(0, 80);
-      undoToast(`Clé ORS refusée (${why}) : route tracée sans le gabarit VR. Vérifiez la clé dans ⚙ Paramètres.`, false);
+      const why = /fetch|network/i.test(routing.lastOrsError) ? (settings.orsKey ? 'clé invalide ou pas de réseau' : 'pas de réseau') : routing.lastOrsError.slice(0, 80);
+      undoToast(settings.orsKey ? `Clé ORS refusée (${why}) : route tracée sans le gabarit VR. Vérifiez la clé dans ⚙ Paramètres.`
+        : `Calcul poids lourd CapRoute indisponible (${why}) : route tracée sans le gabarit VR pour l’instant.`, false);
     }
     clearOrsError();
   });
@@ -1706,7 +1710,7 @@ function clearWhy(c, rig) {
   const off = c.off * 1000, near = off > 25 ? ` Il est à ${fmt(off)} m du tracé : c’est peut-être une bretelle, une voie de service ou un stationnement à côté.` : '';
   const how = b?.extra?.direct ? '🛣️ Route directe (calcul OSRM, sans votre gabarit)'
     : c.provider === 'ors-car' ? '🚗 profil auto d’ORS (zone fermée aux camions), sans votre gabarit'
-    : c.provider === 'osrm' ? (settings.orsKey ? 'calcul de secours OSRM, sans votre gabarit' : 'OSRM (sans clé ORS), sans votre gabarit')
+    : c.provider === 'osrm' ? (hgvOn() ? 'calcul de secours OSRM, sans votre gabarit' : 'OSRM (sans clé ORS), sans votre gabarit')
     : c.provider === 'ors' ? 'ORS poids lourd, avec votre hauteur' : 'estimation (tronçon pas encore calculé)';
   let verdict, color;
   if (c.provider !== 'ors' || b?.extra?.direct) {
@@ -3298,13 +3302,17 @@ $('hudToll').onclick = () => {
   if (b.getLayers().length) { if (!map.hasLayer(layers.tolls)) { layers.tolls.addTo(map); const cb = document.querySelector('[data-lyr=tolls]'); if (cb) cb.checked = true; } map.fitBounds(b.getBounds(), { padding: [40, 40] }); }
   else { openView('params'); openParam('routeBox'); }
 };
+// v2.50 : message de la clé en couleur (✔ vert, ✖ rouge)
+new MutationObserver(() => { const t = orsMsg.textContent; orsMsg.className = 'acctMsg' + (/^✔|enregistrée/.test(t) ? ' ok' : /^✖/.test(t) ? ' err' : ''); }).observe(orsMsg, { childList: true, characterData: true, subtree: true });
 $('orsTest').onclick = async () => {
   const key = orsKey.value.trim();
-  if (!key) { orsMsg.textContent = 'Collez d\'abord une clé.'; return; }
+  // v2.50 : sans clé mais connecté → test du calcul poids lourd fourni par CapRoute (relais)
+  if (!key && !currentUser()) { orsMsg.textContent = '✖ Collez d’abord une clé, ou connectez-vous à votre compte (☁ Mon compte).'; return; }
   orsMsg.textContent = 'Test en cours…';
   try {
-    const km = await testOrs(key, settings.vehicle);
-    orsMsg.textContent = `✔ La clé fonctionne (trajet test : ${km.toFixed(1)} km). Cliquez sur Enregistrer.`;
+    const km = await testOrs(key, settings.vehicle, !key);
+    orsMsg.textContent = key ? `✔ La clé fonctionne (trajet test : ${km.toFixed(1)} km). Cliquez sur Enregistrer.`
+      : `✔ Le calcul poids lourd de CapRoute fonctionne avec votre compte (trajet test : ${km.toFixed(1)} km). Aucune clé nécessaire.`;
   } catch (e) {
     orsMsg.textContent = `✖ ${e.message}`;
   }
@@ -3333,12 +3341,12 @@ document.querySelectorAll('[data-veh]').forEach(inp => inp.onchange = () => {
     : n('weightLb') / LB_PER_T;
   settings.vehicle[k] = x > 0 ? +x.toFixed(3) : 0;   // v1.98 : champ vidé = dimension non inscrite
   saveSettings(); rigTouched(); renderVehicle(); renderClearances();
-  if (settings.orsKey) recompute();
+  if (hgvOn()) recompute();
 });
 renderVehicle();
 // v2.45 : fiche Équipement + dimensions sauvegardées dans le compte (sync.js, métadonnées de l'utilisateur)
 function rigTouched() { try { localStorage.setItem('capouest.rig.at', String(Date.now())); } catch {} }
-const vehChanged = () => { renderVehicle(); renderClearances(); if (settings.orsKey) recompute(); };
+const vehChanged = () => { renderVehicle(); renderClearances(); if (hgvOn()) recompute(); };
 
 // Export GPX : étapes (waypoints + route) et tracé calculé (track), pour une appli de navigation VR
 const xml = s => String(s).replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -3462,8 +3470,11 @@ let syncUserNow = null, syncStatusNow = 'init';
 function renderSyncLast() {
   $('syncLast').textContent = trip.local ? 'ce voyage reste sur cet appareil (📱)' : ago(trip.syncedAt);
 }
+let relayUser = null;
 onStatus((status, detail, user) => {
   syncUserNow = user; syncStatusNow = status;
+  // v2.50 : connexion / déconnexion → le calcul poids lourd (relais) s'active ou s'arrête
+  if ((user?.id || null) !== relayUser) { relayUser = user?.id || null; if (!settings.orsKey) recompute(); }
   let [chip, text, cls] = SYNC_LABEL[status] || SYNC_LABEL.init;
   if (user && trip.local && status === 'synced') { chip = '☁ Ce voyage : appareil seulement'; cls = 'b'; }
   $('syncChip').textContent = chip;

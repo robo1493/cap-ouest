@@ -29,11 +29,16 @@ function persist() {
   saveCache(CACHE_KEY, cache);
 }
 
-export const providerOf = opts => opts.orsKey ? 'ors' : 'osrm';
+// v2.50 : relais CapRoute (Cloudflare Worker, relais/worker.js) : un compte connecté a le calcul poids lourd
+// sans clé personnelle ; la clé de CapRoute reste secrète dans le relais. Jeton Supabase fourni par main.js.
+export const RELAY_URL = 'https://route.caprouterv.com/';
+let relayToken = async () => '';
+export const setRelayToken = fn => { relayToken = fn; };
+export const providerOf = opts => opts.orsKey || opts.relay ? 'ors' : 'osrm';
 // 🛣️ « Route directe » (extra.direct de l'étape d'arrivée, v1.55) : ce tronçon est calculé avec OSRM même si une clé ORS
 // est saisie, quand le profil poids lourds d'ORS fait un détour absurde (ex. pont tournant de Reedsport sur la 101, 14′ 6″).
 // Les ponts et passages bas restent vérifiés sur le tracé (clearances.js).
-export const legOpts = (b, opts) => b?.extra?.direct && opts.orsKey ? { ...opts, orsKey: '' } : opts;
+export const legOpts = (b, opts) => b?.extra?.direct && (opts.orsKey || opts.relay) ? { ...opts, orsKey: '', relay: false } : opts;
 
 const r5 = p => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 function keyFor(a, b, opts) {
@@ -209,9 +214,10 @@ async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
     body.options.profile_params = { restrictions: rs };
   }
   if (opts.avoidTolls) body.options = { ...(body.options || {}), avoid_features: ['tollways'] };
-  const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
+  const viaRelay = !opts.orsKey && opts.relay;
+  const r = await fetch(viaRelay ? RELAY_URL + profile : `https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
     method: 'POST',
-    headers: { 'Authorization': opts.orsKey, 'Content-Type': 'application/json' },
+    headers: { 'Authorization': viaRelay ? 'Bearer ' + (await relayToken()) : opts.orsKey, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
   if (!r.ok) {
@@ -332,8 +338,8 @@ export async function routeOnce(a, b, opts) {
 }
 
 // Vérifie une clé ORS sur un court trajet (Lévis → Québec)
-export async function testOrs(orsKey, vehicle) {
-  const res = await ors({ lat: 46.80, lng: -71.18 }, { lat: 46.81, lng: -71.21 }, { orsKey, vehicle });
+export async function testOrs(orsKey, vehicle, relay = false) {
+  const res = await ors({ lat: 46.80, lng: -71.18 }, { lat: 46.81, lng: -71.21 }, { orsKey, vehicle, relay });
   return res.km;
 }
 
