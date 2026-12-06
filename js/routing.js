@@ -39,7 +39,8 @@ const r5 = p => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
 function keyFor(a, b, opts) {
   const p = providerOf(opts);
   const v = p === 'ors' ? '|' + Object.values(opts.vehicle).join(',') : '';
-  return `${p}|${r5(a)}|${r5(b)}${v}${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
+  // v2.40 : « |hz » = calcul avec propane (tunnels interdits évités) ; les anciens tronçons ORS sont recalculés
+  return `${p}|${r5(a)}|${r5(b)}${v}${p === 'ors' ? '|hz' : ''}${p === 'ors' && opts.avoidTolls ? '|nt' : ''}`;
 }
 
 // v2.00 : 💲 tronçons à péage d'un trajet : [{ km, c: [[lat, lng], …] }] (points allégés)
@@ -143,7 +144,10 @@ async function ors(a, b, opts, profile = 'driving-hgv') {
     };
     // v1.98 : seules les dimensions inscrites (> 0) sont envoyées
     const rs = Object.fromEntries([['height', v.heightM], ['length', v.lengthM], ['width', v.widthM], ['weight', v.weightT]].filter(([, x]) => x > 0));
-    if (Object.keys(rs).length) body.options.profile_params = { restrictions: rs };
+    // v2.40 : un VR transporte du propane → éviter les routes interdites aux matières dangereuses
+    // (OpenStreetMap hazmat=no : tunnels Louis-Hippolyte-La Fontaine, Ville-Marie, Viger, plusieurs tunnels US…)
+    rs.hazmat = true;
+    body.options.profile_params = { restrictions: rs };
   }
   if (opts.avoidTolls) body.options = { ...(body.options || {}), avoid_features: ['tollways'] };
   const r = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/json`, {
