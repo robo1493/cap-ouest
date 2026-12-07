@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.59</small></div>
+  <div class="logo">CapRoute RV <small>v2.60</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -264,6 +264,17 @@
     <div class="row"><input id="passDlgPass" class="inp" type="password" autocomplete="new-password"><button class="btn eye" type="button" data-eye="passDlgPass" title="Afficher le mot de passe">👁</button></div>
     <div class="acctMsg" id="passDlgMsg" role="status" aria-live="polite"></div>
     <div class="row mt"><button class="btn pri" id="passDlgSave" type="button">Enregistrer</button><button class="btn" id="passDlgLater" type="button">Plus tard</button></div>
+  </dialog>
+
+  <dialog id="welcomeDlg" class="ntDlg">
+    <h2 style="margin-top:0">👋 Bienvenue dans CapRoute RV !</h2>
+    <p style="font-size:17px;line-height:1.5">Nouveau ? Le guide <b>🚀 Premiers pas</b> vous montre, en 6 étapes (environ 30 minutes), comment entrer votre VR, créer votre compte et planifier un premier trajet.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px">
+      <a class="btn pri" id="welcomeGo" href="premiers-pas.html" style="text-decoration:none">🚀 Ouvrir les Premiers pas</a>
+      <button class="btn" id="welcomeLater">Plus tard</button>
+      <button class="btn" id="welcomeNo">Je connais déjà</button>
+    </div>
+    <div class="src mt">Vous le retrouverez toujours dans ⚙ Paramètres › 📖 Guide des réglages.</div>
   </dialog>
 
   <dialog id="lieuDlg" class="ntDlg">
@@ -737,7 +748,8 @@
         <div class="box real">
           <h2>📖 Guide des réglages</h2>
           <div class="src">Tous les réglages de l’application expliqués : où les trouver et à quoi ils servent.</div>
-          <a class="btn pri mt" href="guide.html" style="display:inline-block;text-decoration:none">Ouvrir le guide</a>
+          <a class="btn pri mt" href="premiers-pas.html" style="display:inline-block;text-decoration:none">🚀 Premiers pas (nouveau ? commencez ici)</a>
+          <a class="btn mt" href="guide.html" style="display:inline-block;text-decoration:none">Ouvrir le guide</a>
           <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a> <a class="src" href="confidentialite.html" style="margin-left:10px">Confidentialité</a>
           <div class="src mt">✉️ Une question, un problème, une idée ? Écrivez-nous : <a href="mailto:commentaires@caprouterv.com?subject=CapRoute%20RV%20%E2%80%93%20commentaires">commentaires@caprouterv.com</a></div>
         </div>

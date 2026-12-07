@@ -4353,6 +4353,19 @@ $('orgNights').onclick = proposeNights;
 // v1.63 : fin du démarrage, on retire l'écran de chargement
 { const s = document.getElementById('splash'); if (s) { s.classList.add('gone'); setTimeout(() => s.remove(), 400); } }
 
+// v2.60 : 👋 accueil au premier démarrage (voyage encore vide) → guide 🚀 Premiers pas.
+// « Plus tard » : revient au prochain démarrage ; « Je connais déjà » ou ouvrir le guide : ne revient plus.
+{
+  const WK = 'capouest.welcome.v1';
+  const done = () => { try { localStorage.setItem(WK, '1'); } catch {} };
+  let seen = false; try { seen = !!localStorage.getItem(WK); } catch {}
+  $('welcomeGo').onclick = done;
+  $('welcomeLater').onclick = () => $('welcomeDlg').close();
+  $('welcomeNo').onclick = () => { done(); $('welcomeDlg').close(); };
+  // Petit délai : un voyage synchronisé peut arriver juste après le démarrage
+  if (!seen) setTimeout(() => { if (isBlankTrip() && !document.querySelector('dialog[open]')) $('welcomeDlg').showModal(); }, 2500);
+}
+
 // v1.91 : Paramètres en sections déroulantes (titre = menu ; état ouvert retenu sur l'appareil)
 const PARAM_KEY = 'capouest.paramsOpen.v1';
 const paramOpen = (() => { try { return JSON.parse(localStorage.getItem(PARAM_KEY)) || {}; } catch { return {}; } })();
