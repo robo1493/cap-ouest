@@ -4014,7 +4014,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 // 🕑🌡️ Heure et température locales (bande de l’en-tête)
 initMeteo($('meteo'), stepToday, nextLeg, $('meteoBox'), tankAlerts);
 const outils = initOutils({ checks: $('ckBox'), tanksNode: $('tkBox'), conv: $('cvBox'), getRate: () => settings.usdCad, onTanks: meteoRender });
-$('meteo').onclick = () => { openView('outils', true); meteoRefresh(); };
+$('meteo').onclick = () => { openView('outils', true); window.openParam?.('meteoSec'); if (tankAlerts().length) window.openParam?.('tanksSec'); meteoRefresh(); };
 $('meteoGps').onclick = () => meteoRefresh();
 document.querySelector('nav [data-t=outils]').addEventListener('click', () => { outils.refreshTanks(); outils.refreshConv(); });
 
@@ -4384,6 +4384,7 @@ function initSections(sectionId, { bar: withBar = true } = {}) {
 }
 window.openParam = id => { const d = $(id)?.querySelector('details.pSec'); if (d) d.open = true; };
 initSections('params');
+initSections('outils');   // v2.58 : 🧰 Outils en sections déroulantes, comme ⚙ Paramètres
 initSections('equip', { bar: false });
 
 // v2.20 : 💬 Commentaire : courriel prêt à écrire, avec la version, l'écran et l'appareil (aucune donnée du voyage)
