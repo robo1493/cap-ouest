@@ -26,6 +26,7 @@ import { addPoint, trailKm, trailSegments, onTrailChange, clearTrail } from './t
 import { isNight as sunDown } from './night.js';
 import { getFills, addFill, delFill, fuelStats, onFuelChange } from './fuel.js';
 import { getFavs, addFav, editFav, delFav, favAt, onFavsChange } from './favs.js';
+import { LIEU_KINDS, LIEU_SVC, getLieux, onLieuxChange, loadLieux, saveLieu, delLieu, isMine, getPseudo } from './lieux.js';
 import { NIGHT_KINDS, NIGHT_SVC, getNights, getNight, setNight, delNight, onNightsChange } from './nights.js';
 import { ready as routesReady } from './routing.js';
 import { ready as stationsReady } from './stations.js';
@@ -99,6 +100,7 @@ const layers = {
   trail: L.layerGroup().addTo(map),
   tolls: L.layerGroup().addTo(map),   // v2.00 : 💲 routes à péage
   grades: L.layerGroup().addTo(map),  // v2.49 : ⛰ pentes raides
+  lieux: L.layerGroup().addTo(map),   // v2.54 : 📍 Lieux CapRoute (communauté)
 };
 const markers = new Map();   // id d'étape → marqueur Leaflet
 let legs = [];               // legs[i] : tronçon de steps[i] à steps[i+1]
@@ -1038,6 +1040,7 @@ function favPopup(f) {
     ${st.type !== 'start' ? `<button class="btn sm" onclick="act('altAdd', ${near}, [${esc(JSON.stringify(f.name))}, '${f.lat}, ${f.lng}'])">🔁 Choix de rechange pour ${city}</button>` : ''}
     <div class="row">
       <button class="btn sm" onclick="favNote('${f.id}')">✏ Note</button>
+      <button class="btn sm" onclick="lieuFromFav('${f.id}')">📍 Partager avec la communauté</button>
       ${FAV_COLORS.filter(([c]) => c !== (f.color || '')).map(([c, l]) => `<button class="btn sm" onclick="favColor('${f.id}', '${c}')">${l}</button>`).join('')}
       <button class="btn sm" onclick="viewAt(${f.lat}, ${f.lng}, 17)">Vue satellite</button>
       <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}">Y aller ↗</a>
@@ -1096,6 +1099,105 @@ $('favAdd').onclick = () => {
 };
 onFavsChange(() => { renderFavs(); syncNow(); });
 renderFavs();
+
+// ---------- 📍 Lieux CapRoute (v2.54) : lieux partagés par la communauté ----------
+const lieuIcon = (l, mine) => L.divIcon({ className: 'lieu-ico' + (mine ? ' mine' : ''), html: (LIEU_KINDS[l.kind] || LIEU_KINDS.autre)[0], iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] });
+const lieuDate = d => d ? new Date(d + (d.length === 10 ? 'T12:00' : '')).toLocaleDateString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+function lieuPopup(l) {
+  const [ico, kind] = LIEU_KINDS[l.kind] || LIEU_KINDS.autre, mine = isMine(l);
+  const svc = (l.services || []).map(s => LIEU_SVC[s]).filter(Boolean).join(' · ');
+  const signal = `mailto:commentaires@caprouterv.com?subject=${encodeURIComponent('🚩 Lieu CapRoute à vérifier : ' + l.name)}&body=${encodeURIComponent(`Lieu : ${l.name}\nIdentifiant : ${l.id}\nGPS : ${l.lat}, ${l.lng}\n\nCe qui ne va pas :\n`)}`;
+  return `<div class="pop">
+    <span class="chip" style="border-color:#c06a2b;color:#c06a2b">${ico} Lieu CapRoute · ${esc(kind)}</span>
+    <div><b>${esc(l.name)}</b></div>
+    ${l.descr ? `<div>${esc(l.descr)}</div>` : ''}
+    ${l.big_rig === true ? '<div style="color:#1e7d32">🚛 Accessible à un gros VR</div>' : l.big_rig === false ? '<div style="color:#b42318">🚫 Pas pour un gros VR</div>' : ''}
+    ${svc ? `<div>${svc}</div>` : ''}
+    ${l.price ? `<div>💲 ${esc(l.price)}</div>` : ''}
+    <div class="src">Partagé par <b>${esc(l.pseudo)}</b>${l.visited ? ` · visité le ${lieuDate(l.visited)}` : ''} · ${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}</div>
+    ${favBtn({ name: l.name, lat: l.lat, lng: l.lng, note: l.descr || '' })}
+    <div class="row">
+      <button class="btn sm" onclick="viewAt(${l.lat}, ${l.lng}, 17)">Vue satellite</button>
+      <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lng}">Y aller ↗</a>
+      ${mine ? `<button class="btn sm" onclick="lieuEdit('${l.id}')">✏ Modifier</button>
+      <button class="btn sm" onclick="lieuDel('${l.id}')">🗑 Retirer</button>`
+      : `<a class="btn sm" href="${signal}">🚩 Signaler</a>`}
+    </div>
+  </div>`;
+}
+function renderLieux() {
+  layers.lieux.clearLayers();
+  const list = getLieux();
+  $('lieuxCount').textContent = list.length ? `(${list.length})` : '';
+  list.forEach(l => {
+    const mine = isMine(l);
+    L.marker([l.lat, l.lng], { icon: lieuIcon(l, mine), zIndexOffset: 900, title: l.name })
+      .bindPopup(() => lieuPopup(l), { minWidth: 240 }).addTo(layers.lieux);
+  });
+}
+onLieuxChange(renderLieux);
+renderLieux();
+onStatus(() => renderLieux());
+$('lieuKind').innerHTML = Object.entries(LIEU_KINDS).map(([k, [i, t]]) => `<option value="${k}">${i} ${t}</option>`).join('');
+$('lieuSvc').innerHTML = Object.entries(LIEU_SVC).map(([k, t]) => `<label><input type="checkbox" value="${k}"> ${t}</label>`).join('');
+let lieuId = null;
+const lieuMsg = (txt, ok) => { const m = $('lieuMsg'); m.className = 'acctMsg' + (txt ? (ok ? ' ok' : ' err') : ''); m.textContent = txt; };
+window.lieuOpen = (l = {}) => {
+  lieuId = l.id || null;
+  $('lieuDlgTitle').textContent = lieuId ? '✏ Modifier mon lieu' : '📍 Partager un lieu';
+  $('lieuSave').textContent = lieuId ? 'Enregistrer' : 'Partager';
+  $('lieuKind').value = l.kind || 'libre';
+  $('lieuName').value = l.name || '';
+  $('lieuGps').value = isFinite(l.lat) ? `${(+l.lat).toFixed(5)}, ${(+l.lng).toFixed(5)}` : '';
+  $('lieuDescr').value = l.descr || '';
+  $('lieuBig').value = l.big_rig === true ? '1' : l.big_rig === false ? '0' : '';
+  $('lieuSvc').querySelectorAll('input').forEach(cb => cb.checked = (l.services || []).includes(cb.value));
+  $('lieuPrice').value = l.price || '';
+  $('lieuVisited').value = l.visited || '';
+  $('lieuPseudo').value = l.pseudo || getPseudo();
+  $('lieuOk').checked = !!lieuId;
+  const signed = !!currentUser();
+  $('lieuSave').disabled = !signed;
+  lieuMsg(signed ? '' : '✖ Connectez-vous à votre compte CapRoute (⚙ Paramètres › ☁ Mon compte) pour partager un lieu.', false);
+  $('lieuDlg').showModal();
+  if (signed) $(isFinite(l.lat) ? 'lieuName' : 'lieuGps').focus();
+};
+window.lieuEdit = id => { map.closePopup(); const l = getLieux().find(x => x.id === id); if (l) lieuOpen(l); };
+window.lieuDel = async id => {
+  const l = getLieux().find(x => x.id === id);
+  if (!l || !confirm(`Retirer « ${l.name} » des Lieux CapRoute ?\nIl ne sera plus visible par la communauté.`)) return;
+  map.closePopup();
+  try { await delLieu(id); undoToast('🗑 Lieu retiré', false); } catch (e) { alert('✖ ' + e.message); }
+};
+window.lieuFromFav = id => {
+  map.closePopup();
+  const f = getFavs().find(x => x.id === id);
+  if (f) lieuOpen({ name: f.name, lat: f.lat, lng: f.lng, descr: f.note || '', kind: 'camping' });
+};
+$('lieuNew').onclick = () => lieuOpen();
+$('lieuCancel').onclick = () => $('lieuDlg').close();
+$('lieuSave').onclick = async () => {
+  const p = parseGps($('lieuGps').value);
+  if (!p) return lieuMsg('✖ Position GPS non reconnue. ' + GPS_HELP, false);
+  if (!$('lieuOk').checked) return lieuMsg('✖ Cochez la case : vous l’avez vu vous-même et vous le partagez librement.', false);
+  lieuMsg('Envoi…', true);
+  $('lieuSave').disabled = true;
+  try {
+    const l = await saveLieu({
+      id: lieuId, kind: $('lieuKind').value, name: $('lieuName').value, descr: $('lieuDescr').value,
+      lat: p.lat, lng: p.lng, big_rig: $('lieuBig').value === '' ? null : $('lieuBig').value === '1',
+      services: [...$('lieuSvc').querySelectorAll('input:checked')].map(cb => cb.value),
+      price: $('lieuPrice').value, visited: $('lieuVisited').value, pseudo: $('lieuPseudo').value,
+    });
+    $('lieuDlg').close();
+    if (!map.hasLayer(layers.lieux)) { layers.lieux.addTo(map); const cb = document.querySelector('[data-lyr=lieux]'); if (cb) cb.checked = true; }
+    openView('map');
+    goTo(l.lat, l.lng, 13);
+    undoToast(lieuId ? '✔ Lieu modifié' : '✔ Merci ! Lieu partagé avec la communauté', false);
+  } catch (e) {
+    lieuMsg('✖ ' + e.message, false);
+  } finally { $('lieuSave').disabled = !currentUser(); }
+};
 // Lien d'ajout : …/cap-ouest/#fav=Nom|lat,lng|note (ex. envoyé par Claude) : ajoute le favori à l'ouverture
 function favFromHash() {
   const m = location.hash.match(/^#fav=(.*)$/);
@@ -2670,6 +2772,7 @@ map.on('contextmenu', e => {
       <button class="btn sm pri" onclick="ctxAdd()">➕ Ajouter une étape ici</button>
       <button class="btn sm mt" onclick="ctxAdd(0)">📍 Arrêt de visite ici (sans nuit)</button>
       <button class="btn sm mt" onclick="ctxStar()">⭐ Marquer d'une étoile</button>
+      <button class="btn sm mt" onclick="map.closePopup(); lieuOpen({ lat: ${p.lat}, lng: ${p.lng} })">📍 Partager ce lieu avec la communauté</button>
       <div class="src mt">GPS : ${gps} <button class="btn sm" onclick="navigator.clipboard?.writeText('${gps}'); this.textContent='✔ Copié'">Copier</button></div>
     </div>`).openOn(map);
 });
@@ -3695,7 +3798,8 @@ const authBack = (() => {
 })();
 // v2.31 : retour d'un lien « Sign in » réussi → fenêtre « Choisissez votre mot de passe » ; la synchro attend
 if (authBack?.ok) holdSync(true);
-initSync();
+initSync().then(() => loadLieux());
+setInterval(() => { if (document.visibilityState === 'visible') loadLieux(); }, 10 * 60e3);
 if (authBack?.ok) {
   const dlg = $('passDlg'), msg = $('passDlgMsg');
   const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname); if (text) { openView('params'); openParam('syncBox'); $('syncMsg').textContent = text; } };
@@ -3773,8 +3877,8 @@ const MAP_VIEWS = [
   ['clean', '🧹 Épurée', 'Trajet et étapes seulement', ['lyr:lines', 'lyr:b', 'lyr:c']],
   ['plan', '🗺 Planifier', 'Étapes, trajet et favoris seulement', [...BASE, 'lyr:trail', 'lyr:tolls', 'lyr:grades']],
   ['boon', '🏜 Boondock', 'Terres publiques, nuits iOverlander, Walmart et relais routiers',
-    [...BASE, 'publicLands', 'bcrShow', 'io:night', 'io:warn', 'chain:w', 'chain:t', 'chain:c', 'chain:p']],
-  ['camp', '🏕 Camping', 'Campings, parcs VR, Corps of Engineers et sites BC Rec', [...BASE, 'coeShow', 'bcrShow', 'camp:v', 'camp:c', 'io:night']],
+    [...BASE, 'publicLands', 'bcrShow', 'lyr:lieux', 'io:night', 'io:warn', 'chain:w', 'chain:t', 'chain:c', 'chain:p']],
+  ['camp', '🏕 Camping', 'Campings, parcs VR, Corps of Engineers et sites BC Rec', [...BASE, 'coeShow', 'bcrShow', 'lyr:lieux', 'camp:v', 'camp:c', 'io:night']],
   ['drive', '🚚 Conduite', 'Route, diesel, ponts bas et avertissements',
     [...BASE, 'lyr:fuel', 'lyr:stations', 'lyr:clear', 'lyr:tolls', 'lyr:grades', 'lyr:trail', 'io:warn', 'io:serv', 'chain:t', 'chain:p']],
   ['disc', '🧭 Découvertes', 'Sentiers, points de vue, musées, histoire et mes guides',

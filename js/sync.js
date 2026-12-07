@@ -30,6 +30,7 @@ function setStatus(status, detail = '') {
 export const onStatus = cb => { statusListeners.push(cb); cb(state.status, state.detail, user); };
 export const onRemoteChange = cb => remoteListeners.push(cb);
 export const currentUser = () => user;
+export const getSb = () => sb;   // v2.54 : Lieux CapRoute (lecture même sans compte)
 // v2.50 : jeton de session pour le relais CapRoute (renouvelé par supabase-js)
 export const getToken = async () => { try { return (await sb?.auth.getSession())?.data.session?.access_token || ''; } catch { return ''; } };
 

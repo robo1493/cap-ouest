@@ -390,6 +390,9 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 
 /* Fenêtre « Nouveau voyage » */
 .ntDlg { border: 0; border-radius: 12px; width: min(460px, calc(100% - 32px)); padding: 16px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+.lieu-ico { display: grid; place-items: center; background: #fff; border: 2px solid #c06a2b; border-radius: 50%; font-size: 15px; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.lieu-ico.mine { border-color: #1e7d32; }
+#lieuDlg { max-height: 90vh; overflow: auto; }
 .ntDlg::backdrop { background: rgba(0,0,0,.4); }
 .ntDlg .row .inp { flex: 1; }
 

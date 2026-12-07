@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.53</small></div>
+  <div class="logo">CapRoute RV <small>v2.54</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -162,6 +162,8 @@
       <label><input type="checkbox" id="poiCheck"> Inclure les accès rig à vérifier</label>
       <label><input type="checkbox" data-lyr="guides" checked> 📘 Mes guides <span id="guidesCount" class="src"></span></label>
       <label><input type="checkbox" id="favShow" checked> ⭐ Mes campings favoris <span id="favCount" class="src"></span></label>
+      <label><input type="checkbox" data-lyr="lieux" checked> 📍 Lieux CapRoute (communauté) <span id="lieuxCount" class="src"></span></label>
+      <div class="legend"><span>Partagés par les utilisateurs · <button class="btn sm" id="lieuNew" type="button">➕ Partager un lieu</button> · aussi : appui long sur la carte</span></div>
       <details class="fav-box"><summary class="src">Voir la liste · ajouter par GPS</summary>
         <ul id="favList" class="fav-list"></ul>
         <div class="alt-add"><input id="favName" placeholder="Nom du camping">
@@ -262,6 +264,32 @@
     <div class="row"><input id="passDlgPass" class="inp" type="password" autocomplete="new-password"><button class="btn eye" type="button" data-eye="passDlgPass" title="Afficher le mot de passe">👁</button></div>
     <div class="acctMsg" id="passDlgMsg" role="status" aria-live="polite"></div>
     <div class="row mt"><button class="btn pri" id="passDlgSave" type="button">Enregistrer</button><button class="btn" id="passDlgLater" type="button">Plus tard</button></div>
+  </dialog>
+
+  <dialog id="lieuDlg" class="ntDlg">
+    <h2 style="margin-top:0" id="lieuDlgTitle">📍 Partager un lieu</h2>
+    <div class="src">Le lieu sera visible par toute la communauté CapRoute.</div>
+    <label class="lbl" for="lieuKind">Type</label>
+    <select id="lieuKind" class="inp"></select>
+    <label class="lbl" for="lieuName">Nom</label>
+    <input id="lieuName" class="inp" maxlength="80" placeholder="ex. Chemin BLM au bord de la rivière">
+    <label class="lbl" for="lieuGps">Position GPS</label>
+    <input id="lieuGps" class="inp" placeholder="ex. 48.4284, -123.3656 ou lien Google Maps">
+    <label class="lbl" for="lieuDescr">Description</label>
+    <textarea id="lieuDescr" class="inp" rows="3" maxlength="1000" placeholder="Accès, sol, ombre, bruit, conseils…"></textarea>
+    <label class="lbl" for="lieuBig">Accessible à un gros VR (fifth wheel, classe A) ?</label>
+    <select id="lieuBig" class="inp"><option value="">Je ne sais pas</option><option value="1">Oui</option><option value="0">Non</option></select>
+    <div class="lbl">Services</div>
+    <div id="lieuSvc" class="row" style="flex-wrap:wrap;gap:4px 12px"></div>
+    <label class="lbl" for="lieuPrice">Prix</label>
+    <input id="lieuPrice" class="inp" maxlength="40" placeholder="ex. Gratuit, 25 $ / nuit">
+    <label class="lbl" for="lieuVisited">Date de votre visite</label>
+    <input id="lieuVisited" class="inp" type="date">
+    <label class="lbl" for="lieuPseudo">Votre pseudonyme (affiché ; jamais votre courriel)</label>
+    <input id="lieuPseudo" class="inp" maxlength="30" placeholder="ex. Les Nomades du Québec">
+    <label class="row mt" style="align-items:flex-start"><input type="checkbox" id="lieuOk"> <span>Je l’ai vu moi-même, et je le partage librement (licence ODbL) : tout le monde pourra le voir et le réutiliser. Je ne copie rien d’iOverlander, de Campendium ni d’une autre appli.</span></label>
+    <div class="acctMsg" id="lieuMsg" role="status" aria-live="polite"></div>
+    <div class="row mt"><button class="btn pri" id="lieuSave" type="button">Partager</button><button class="btn" id="lieuCancel" type="button">Annuler</button></div>
   </dialog>
 
   <!-- ============ TIROIR / PAGES ============ -->
