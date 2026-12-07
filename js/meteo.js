@@ -1,6 +1,9 @@
 // 🕑🌡️ Heure et météo de l'endroit où l'on est (bande dans l'en-tête) + détails dans 🧰 Outils (#meteoBox).
 // Position : GPS si déjà permis (ou au toucher), sinon l'étape prévue aujourd'hui (fonction fallback).
-// Météo : Open-Meteo (gratuit, sans clé), fuseau horaire fourni par la même réponse. Vents en km/h.
+// Météo (v2.57) : sources gouvernementales gratuites, permises en usage commercial :
+//   États-Unis : National Weather Service (api.weather.gov, grille de prévision, ~7 jours, fuseau fourni) ;
+//   Canada : Environnement Canada (api.weather.gc.ca, prévision de la ville la plus proche, eccc-villes.json, ~6 jours).
+// Les deux réponses sont ramenées au même format (codes météo WMO) que l'ancienne source Open-Meteo. Vents en km/h.
 // Alertes qui CLIGNOTENT (demande de l'utilisateur) : rafales ≥ 50 km/h (maintenant ou d'ici 12 h), gel d'ici 18 h,
 // et, pour le prochain jour de route (≤ 2 jours), neige, verglas possible ou vent fort au départ, à mi-chemin ou à l'arrivée.
 // Sans Internet : on garde la dernière réponse et on dit quand elle a été prise.
@@ -16,10 +19,13 @@ const ZONES = {
   'America/Indiana/Knox': 'heure du Centre', 'America/North_Dakota/Center': 'heure du Centre',
   'America/Denver': 'heure des Rocheuses', 'America/Edmonton': 'heure des Rocheuses', 'America/Boise': 'heure des Rocheuses',
   'America/Phoenix': "heure de l'Arizona", 'America/Los_Angeles': 'heure du Pacifique', 'America/Vancouver': 'heure du Pacifique',
+  'America/Dawson_Creek': 'heure des Rocheuses', 'America/Creston': 'heure des Rocheuses', 'America/St_Johns': 'heure de Terre-Neuve',
+  'America/Goose_Bay': "heure de l'Atlantique", 'America/Whitehorse': 'heure du Yukon', 'America/Iqaluit': "heure de l'Est",
+  'America/Anchorage': "heure de l'Alaska", 'America/Juneau': "heure de l'Alaska",
 };
 // Codes météo WMO → pictogramme et mot
 const SKY = [[0, '☀️', 'ciel dégagé'], [2, '⛅', 'peu nuageux'], [3, '☁️', 'nuageux'], [48, '🌫️', 'brouillard'], [57, '🌦️', 'bruine'],
-  [67, '🌧️', 'pluie'], [77, '🌨️', 'neige'], [82, '🌧️', 'averses'], [86, '🌨️', 'averses de neige'], [99, '⛈️', 'orage']];
+  [65, '🌧️', 'pluie'], [67, '🧊', 'pluie verglaçante'], [77, '🌨️', 'neige'], [82, '🌧️', 'averses'], [86, '🌨️', 'averses de neige'], [99, '⛈️', 'orage']];
 const sky = c => SKY.find(([max]) => c <= max) || ['', '❔', ''];
 const toF = c => Math.round(c * 9 / 5 + 32);
 const toMph = k => Math.round(k / 1.609);
@@ -43,29 +49,191 @@ function gps() {
     : ko(new Error('GPS non disponible')));
 }
 
-// Prévision d'un jour de route : départ, mi-chemin (en ligne droite, approx.) et arrivée, en une seule requête
+// ---------- Sources météo ----------
+const getJ = async u => { const r = await fetch(u); if (!r.ok) { const e = new Error('météo ' + r.status); e.status = r.status; throw e; } return r.json(); };
+// Valeur numérique (Environnement Canada met parfois « calm » ou du texte) ; « calme » = 0
+const val = x => {
+  let y = x?.value; if (y && typeof y === 'object') y = y.en;
+  if (y == null || y === '') return null;
+  if (typeof y === 'number') return y;
+  if (/calm/i.test(y)) return 0;
+  const n = parseFloat(y); return isFinite(n) ? n : null;
+};
+const en = x => (x && typeof x === 'object' ? x.en : x) || '';
+// Décalage (minutes) d'un fuseau à un instant donné, et début / fin d'une journée locale
+function offMin(tz, t) {
+  try {
+    const s = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(t).find(p => p.type === 'timeZoneName').value;
+    const m = /GMT([+-])(\d\d):?(\d\d)?/.exec(s);
+    return m ? (m[1] === '-' ? -1 : 1) * (+m[2] * 60 + (+m[3] || 0)) : 0;
+  } catch { return -new Date(t).getTimezoneOffset(); }
+}
+const dayRange = (iso, tz) => { const s = Date.parse(iso + 'T00:00Z') - offMin(tz, Date.parse(iso + 'T12:00Z')) * 60e3; return [s, s + 864e5]; };
+const isoIn = (t, tz) => { try { return new Date(t).toLocaleDateString('en-CA', { timeZone: tz }); } catch { return isoDay(new Date(t)); } };
+const tzAbbr = tz => { try { return new Intl.DateTimeFormat('fr-CA', { timeZone: tz, timeZoneName: 'short' }).formatToParts(Date.now()).find(p => p.type === 'timeZoneName').value; } catch { return ''; } };
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const maxOf = a => a.length ? Math.max(...a) : null, minOf = a => a.length ? Math.min(...a) : null;
+
+// Texte anglais (Environnement Canada) → code WMO
+const TXT = [[/thunder/i, 95], [/freezing|ice pellets|sleet/i, 67], [/snow|flurr|blizzard/i, 73], [/shower/i, 80], [/rain/i, 63],
+  [/drizzle/i, 53], [/fog|mist|haze|smoke/i, 45], [/mainly sunny|mainly clear|partly|few clouds|mix of sun|increasing|clearing/i, 2],
+  [/cloud|overcast/i, 3], [/sunny|clear/i, 0]];
+const txtCode = t => (TXT.find(([re]) => re.test(t || '')) || [, null])[1];
+// Phénomènes NWS → code WMO (le premier trouvé dans cet ordre l'emporte)
+const NWS_W = [['thunderstorms', 95], ['freezing_rain', 67], ['freezing_drizzle', 67], ['ice_pellets', 67], ['sleet', 67],
+  ['snow_showers', 85], ['blowing_snow', 77], ['snow', 73], ['rain_showers', 80], ['rain', 63], ['drizzle', 53],
+  ['fog', 45], ['freezing_fog', 45], ['haze', 45], ['smoke', 45]];
+const nwsRank = c => { const i = NWS_W.findIndex(([, x]) => x === c); return i < 0 ? 99 : i; };
+
+// ----- États-Unis : National Weather Service -----
+const PTS = 'capOuest.nwsPts';
+let pts = {}; try { pts = JSON.parse(localStorage.getItem(PTS)) || {}; } catch { pts = {}; }
+async function nwsPoint(lat, lng) {
+  const k = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  if (k in pts) return pts[k];
+  let v = 0;
+  try {
+    const p = (await getJ(`https://api.weather.gov/points/${lat.toFixed(4)},${lng.toFixed(4)}`)).properties;
+    v = { u: p.forecastGridData, tz: p.timeZone };
+  } catch (e) { if (e.status !== 404) throw e; } // 404 = hors des États-Unis
+  const keys = Object.keys(pts); if (keys.length > 400) keys.slice(0, 100).forEach(x => delete pts[x]);
+  pts[k] = v; try { localStorage.setItem(PTS, JSON.stringify(pts)); } catch {}
+  return v;
+}
+const dur = s => { const m = /P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/.exec(s || '') || []; return ((+m[1] || 0) * 24 + (+m[2] || 0)) * 3600e3 + (+m[3] || 0) * 60e3; };
+// Série NWS → valeurs heure par heure ; spread = quantité répartie (neige, pluie)
+function hourly(v, spread) {
+  const out = new Map();
+  for (const { validTime, value } of v?.values || []) {
+    const [a, d] = validTime.split('/'), t0 = Date.parse(a), n = Math.max(1, Math.round(dur(d) / 3600e3));
+    for (let i = 0; i < n; i++) out.set(t0 + i * 3600e3, spread && value != null ? value / n : value);
+  }
+  return out;
+}
+function nwsSeries(g) {
+  const temp = hourly(g.temperature), gust = hourly(g.windGust), wind = hourly(g.windSpeed), sky = hourly(g.skyCover);
+  const snow = hourly(g.snowfallAmount, true), qpf = hourly(g.quantitativePrecipitation, true), wx = hourly(g.weather);
+  const codeAt = t => {
+    let best = null;
+    for (const w of wx.get(t) || []) {
+      if (!w?.weather || w.coverage === 'slight_chance') continue;
+      const hit = NWS_W.find(([n]) => n === w.weather);
+      if (hit && (best == null || nwsRank(hit[1]) < nwsRank(best))) best = hit[1];
+    }
+    if (best != null) return best;
+    const c = sky.get(t); return c == null ? null : c < 25 ? 0 : c < 70 ? 2 : 3;
+  };
+  return { temp, gust, wind, sky, snow, qpf, codeAt };
+}
+function nwsDay(S, iso, tz) {
+  const [a, b] = dayRange(iso, tz), hrs = [];
+  for (let t = a; t < b; t += 3600e3) hrs.push(t);
+  const pick = m => hrs.map(t => m.get(t)).filter(x => x != null);
+  const temps = pick(S.temp);
+  if (!temps.length) throw new Error('hors de la portée des prévisions');
+  const codes = hrs.map(S.codeAt).filter(c => c != null && c > 3);
+  const code = codes.length ? codes.sort((x, y) => nwsRank(x) - nwsRank(y))[0] : (c => c == null ? 2 : c < 25 ? 0 : c < 70 ? 2 : 3)(mean(pick(S.sky)));
+  const gusts = pick(S.gust), winds = pick(S.wind);
+  return { code, min: minOf(temps), max: maxOf(temps), gust: maxOf(gusts.length ? gusts : winds) ?? 0,
+    snow: Math.round(pick(S.snow).reduce((x, y) => x + y, 0)) / 10, rain: Math.round(pick(S.qpf).reduce((x, y) => x + y, 0)) };
+}
+async function nwsGet(pt) { return nwsSeries((await getJ(pt.u)).properties); }
+
+// ----- Canada : Environnement Canada (ville la plus proche) -----
+let villes = null;
+async function ecCity(lat, lng) {
+  if (!villes) villes = await getJ('./eccc-villes.json');
+  const c = Math.cos(lat * Math.PI / 180);
+  let best = null, bd = Infinity;
+  for (const v of villes) { const d = (v[1] - lat) ** 2 + ((v[2] - lng) * c) ** 2; if (d < bd) { bd = d; best = v; } }
+  if (!best || Math.sqrt(bd) * 111 > 150) throw new Error('aucune prévision météo pour cet endroit');
+  return best;
+}
+// Fuseau approximatif d'après la province (Environnement Canada ne le donne pas)
+function caTz(id, lat, lng) {
+  const pr = id.split('-')[0];
+  if (pr === 'bc') return lat > 55 && lng > -122.5 ? 'America/Dawson_Creek' : lng > -118 && lat < 51.8 ? 'America/Edmonton' : 'America/Vancouver';
+  if (pr === 'on') return lng < -90 ? 'America/Winnipeg' : 'America/Toronto';
+  if (pr === 'qc') return lng > -63 ? 'America/Halifax' : 'America/Toronto';
+  if (pr === 'nl') return lat > 52 && lng < -57 ? 'America/Goose_Bay' : 'America/St_Johns';
+  return { mb: 'America/Winnipeg', sk: 'America/Regina', ab: 'America/Edmonton', nb: 'America/Moncton', ns: 'America/Halifax',
+    pe: 'America/Halifax', yt: 'America/Whitehorse', nt: 'America/Edmonton', nu: 'America/Iqaluit' }[pr] || 'America/Toronto';
+}
+const ecGet = async id => (await getJ(`https://api.weather.gc.ca/collections/citypageweather-realtime/items/${id}?f=json`)).properties;
+const ecTemp = (f, cls) => (f?.temperatures?.temperature || []).filter(x => en(x.class) === cls).map(val).find(x => x != null) ?? null;
+const ecGust = f => maxOf([...(f?.winds?.periods || []).map(w => val(w.gust) ?? val(w.speed)).filter(x => x != null),
+  ...[...String(en(f?.textSummary)).matchAll(/(?:gusting to |wind \w+ )(\d+)/gi)].map(m => +m[1])]) ?? 0;
+function ecDay(p, iso) {
+  const F = p.forecastGroup?.forecasts || [];
+  const wd = new Date(iso + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' });
+  const i = F.findIndex(f => en(f.period?.value) === wd);
+  const iN = F.findIndex(f => en(f.period?.value) === wd + ' night');
+  if (i < 0 && iN < 0) throw new Error('hors de la portée des prévisions');
+  const day = i >= 0 ? F[i] : null, night = iN >= 0 ? F[iN] : null, before = i > 0 ? F[i - 1] : null;
+  const acc = (f, n) => (f && en(f.precipitation?.accumulation?.name) === n ? val(f.precipitation.accumulation.amount) || 0 : 0);
+  const hrs = (p.hourlyForecastGroup?.hourlyForecasts || []).filter(h => en(h.timestamp).startsWith(iso));
+  const max = ecTemp(day, 'high') ?? maxOf(hrs.map(h => val(h.temperature)).filter(x => x != null));
+  const min = ecTemp(before, 'low') ?? ecTemp(night, 'low') ?? minOf(hrs.map(h => val(h.temperature)).filter(x => x != null));
+  const f = day || night;
+  return { code: txtCode(en(f.abbreviatedForecast?.textSummary)) ?? 2, min, max, gust: maxOf([ecGust(day), ecGust(night)].filter(x => x != null)) ?? 0,
+    snow: acc(day, 'snow') + acc(night, 'snow'), rain: acc(day, 'rain') + acc(night, 'rain') };
+}
+
+// Prévision d'un endroit pour une journée (iso), quelle que soit la source
+async function dayAt(lat, lng, iso) {
+  const pt = await nwsPoint(lat, lng);
+  if (pt) return nwsDay(await nwsGet(pt), iso, pt.tz);
+  const [id] = await ecCity(lat, lng);
+  return ecDay(await ecGet(id), iso);
+}
+
+// Prévision d'un jour de route : départ, mi-chemin (en ligne droite, approx.) et arrivée
 export async function legForecast(leg) {
   const mid = { name: 'mi-chemin (approx.)', lat: (leg.from.lat + leg.to.lat) / 2, lng: (leg.from.lng + leg.to.lng) / 2 };
-  const pts = [{ name: leg.from.name, lat: leg.from.lat, lng: leg.from.lng }, mid, { name: leg.to.name, lat: leg.to.lat, lng: leg.to.lng }];
+  const pts3 = [{ name: leg.from.name, lat: leg.from.lat, lng: leg.from.lng }, mid, { name: leg.to.name, lat: leg.to.lat, lng: leg.to.lng }];
   const day = isoDay(leg.date);
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${pts.map(p => p.lat.toFixed(3)).join(',')}`
-    + `&longitude=${pts.map(p => p.lng.toFixed(3)).join(',')}`
-    + '&daily=weather_code,temperature_2m_min,temperature_2m_max,wind_gusts_10m_max,snowfall_sum,precipitation_sum'
-    + `&timezone=auto&start_date=${day}&end_date=${day}`;
-  const r = await fetch(u);
-  if (!r.ok) throw new Error('météo ' + r.status);
-  let j = await r.json(); if (!Array.isArray(j)) j = [j];
-  const spots = pts.map((p, i) => {
-    const d = j[i].daily;
-    const s = { name: p.name, code: d.weather_code[0], min: d.temperature_2m_min[0], max: d.temperature_2m_max[0],
-      gust: d.wind_gusts_10m_max[0], snow: d.snowfall_sum[0], rain: d.precipitation_sum[0] };
+  const res = await Promise.all(pts3.map(p => dayAt(p.lat, p.lng, day)));
+  const spots = pts3.map((p, i) => {
+    const s = { name: p.name, ...res[i] };
     s.alerts = [];
     if (s.snow > 0) s.alerts.push(`🌨️ neige ${s.snow} cm`);
-    if (s.min <= 0 && s.rain > 0 && !(s.snow > 0)) s.alerts.push('🧊 verglas possible');
+    else if ((s.code >= 71 && s.code <= 77) || s.code === 85 || s.code === 86) s.alerts.push('🌨️ neige prévue');
+    if (s.code === 66 || s.code === 67) s.alerts.push('🧊 pluie verglaçante');
+    else if (s.min != null && s.min <= 0 && s.rain > 0 && !(s.snow > 0)) s.alerts.push('🧊 verglas possible');
     if (s.gust >= GUST_ALERT) s.alerts.push(`🌬️ rafales ${r0(s.gust)} km/h`);
     return s;
   });
   return { date: day, to: leg.to.name, spots, alerts: spots.flatMap(s => s.alerts.map(a => `${a} (${s.name.split(',')[0]})`)) };
+}
+
+// Conditions actuelles + heures à venir, ramenées au même format
+export async function nowAt(pos) {
+  const now = Date.now();
+  const pt = await nwsPoint(pos.lat, pos.lng);
+  if (pt) {
+    const S = await nwsGet(pt), h0 = Math.floor(now / 3600e3) * 3600e3, tz = pt.tz;
+    const hours = [];
+    for (let t = h0; t <= h0 + 24 * 3600e3; t += 3600e3) if (S.temp.get(t) != null) hours.push({ t, temp: S.temp.get(t), gust: S.gust.get(t) ?? S.wind.get(t) ?? 0 });
+    if (!hours.length) throw new Error('météo vide');
+    const today = nwsDay(S, isoIn(now, tz), tz);
+    return { tz, temp: hours[0].temp, code: S.codeAt(h0) ?? today.code, wind: S.wind.get(h0) ?? 0, gustNow: S.gust.get(h0) ?? S.wind.get(h0) ?? 0,
+      min: today.min, max: today.max, hours };
+  }
+  const [id, clat, clng] = await ecCity(pos.lat, pos.lng);
+  const p = await ecGet(id);
+  const tz = pos.src === 'gps' ? Intl.DateTimeFormat().resolvedOptions().timeZone : caTz(id, clat, clng);
+  const H = (p.hourlyForecastGroup?.hourlyForecasts || []).map(h => ({ t: Date.parse(en(h.timestamp)), temp: val(h.temperature),
+    gust: val(h.wind?.gust) ?? val(h.wind?.speed) ?? 0, wind: val(h.wind?.speed) ?? 0, cond: en(h.condition) })).filter(h => h.temp != null);
+  const cc = p.currentConditions || {};
+  const h1 = H[0] || {};
+  const temp = val(cc.temperature) ?? h1.temp;
+  if (temp == null) throw new Error('météo vide');
+  let today = null; try { today = ecDay(p, isoIn(now, tz)); } catch { /* fin de journée */ }
+  const todayH = H.filter(h => isoIn(h.t, tz) === isoIn(now, tz)).map(h => h.temp);
+  return { tz, temp, code: txtCode(en(cc.condition)) ?? txtCode(h1.cond) ?? 2, wind: val(cc.wind?.speed) ?? h1.wind ?? 0,
+    gustNow: val(cc.wind?.gust) ?? val(cc.wind?.speed) ?? h1.gust ?? 0,
+    min: minOf([temp, ...todayH, today?.min].filter(x => x != null)), max: maxOf([temp, ...todayH, today?.max].filter(x => x != null)),
+    hours: H.map(({ t, temp: tp, gust }) => ({ t, temp: tp, gust })) };
 }
 
 async function refresh(askGps = false) {
@@ -75,30 +243,22 @@ async function refresh(askGps = false) {
     if (askGps || await gpsAllowed()) { try { pos = await gps(); } catch { pos = null; } }
     if (!pos) { const s = fallback(); if (s) pos = { lat: s.lat, lng: s.lng, src: 'step', name: s.name }; }
     if (!pos) return;
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${pos.lat.toFixed(3)}&longitude=${pos.lng.toFixed(3)}`
-      + '&current=temperature_2m,weather_code,wind_speed_10m,wind_gusts_10m&hourly=temperature_2m,wind_gusts_10m'
-      + '&daily=temperature_2m_min,temperature_2m_max&timezone=auto&forecast_days=2';
-    const r = await fetch(u);
-    if (!r.ok) throw new Error('météo ' + r.status);
-    const j = await r.json();
+    const j = await nowAt(pos);
     const now = Date.now();
-    // Heures locales ramenées en heure UTC avec le décalage du fuseau
-    const hours = j.hourly.time.map((t, i) => ({ t: Date.parse(t + 'Z') - j.utc_offset_seconds * 1000, temp: j.hourly.temperature_2m[i], gust: j.hourly.wind_gusts_10m[i] }))
-      .filter(h => h.t >= now - 3600e3);
+    const hours = j.hours.filter(h => h.t >= now - 3600e3);
     const in18 = hours.filter(h => h.t <= now + 18 * 3600e3), in12 = hours.filter(h => h.t <= now + 12 * 3600e3);
     const peak = in12.reduce((a, h) => (!a || h.gust > a.gust ? h : a), null);
     data = {
-      at: now, src: pos.src, name: pos.name || '', tz: j.timezone, abbr: j.timezone_abbreviation,
-      temp: j.current.temperature_2m, code: j.current.weather_code, wind: j.current.wind_speed_10m, gustNow: j.current.wind_gusts_10m,
-      min: j.daily.temperature_2m_min[0], max: j.daily.temperature_2m_max[0],
+      at: now, src: pos.src, name: pos.name || '', tz: j.tz, abbr: tzAbbr(j.tz),
+      temp: j.temp, code: j.code, wind: j.wind, gustNow: j.gustNow, min: j.min, max: j.max,
       low18: in18.length ? Math.min(...in18.map(h => h.temp)) : null,
       gust12: peak ? peak.gust : null, gust12At: peak ? peak.t : null, leg: null,
     };
-    // Prochain jour de route, s'il est dans la portée des prévisions (16 jours)
+    // Prochain jour de route, s'il est dans la portée des prévisions (environ 6 jours)
     const leg = legOf?.();
     if (leg) {
       const days = Math.round((new Date(leg.date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5);
-      if (days >= 0 && days <= 15) { try { data.leg = { ...(await legForecast(leg)), days }; } catch { /* plus tard */ } }
+      if (days >= 0 && days <= 6) { try { data.leg = { ...(await legForecast(leg)), days }; } catch { /* plus tard */ } }
     }
     save(data);
   } catch { /* hors ligne : on garde la dernière valeur */ } finally { busy = false; render(); }
@@ -163,7 +323,8 @@ function renderBox() {
       + '</table>';
     h += L.alerts.length ? `<div class="mBig blink">⚠️ ${L.alerts.map(esc).join(' · ')}</div>` : '<p class="src">✔ Rien à signaler pour ce jour de route.</p>';
     h += '<p class="src">Mi-chemin = point au milieu en ligne droite : pour un col de montagne, vérifier aussi les conditions routières (511 de l’État ou de la province).</p>';
-  } else h += '<p class="src">🚐 Prochain jour de route : prévision affichée quand il est à moins de 16 jours.</p>';
+  } else h += '<p class="src">🚐 Prochain jour de route : prévision affichée quand il est à moins de 7 jours.</p>';
+  h += '<p class="src">Prévisions : National Weather Service (États-Unis) et Environnement Canada (ville la plus proche).</p>';
   box.innerHTML = h;
 }
 
