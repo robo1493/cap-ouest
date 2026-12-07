@@ -2772,10 +2772,11 @@ map.on('contextmenu', e => {
       <button class="btn sm pri" onclick="ctxAdd()">➕ Ajouter une étape ici</button>
       <button class="btn sm mt" onclick="ctxAdd(0)">📍 Arrêt de visite ici (sans nuit)</button>
       <button class="btn sm mt" onclick="ctxStar()">⭐ Marquer d'une étoile</button>
-      <button class="btn sm mt" onclick="map.closePopup(); lieuOpen({ lat: ${p.lat}, lng: ${p.lng} })">📍 Partager ce lieu avec la communauté</button>
+      <button class="btn sm mt" onclick="ctxShare()">📍 Partager ce lieu avec la communauté</button>
       <div class="src mt">GPS : ${gps} <button class="btn sm" onclick="navigator.clipboard?.writeText('${gps}'); this.textContent='✔ Copié'">Copier</button></div>
     </div>`).openOn(map);
 });
+window.ctxShare = () => { map.closePopup(); if (window._ctxP) lieuOpen({ ...window._ctxP }); };
 window.ctxAdd = nights => { map.closePopup(); if (window._ctxP) addStepAt(window._ctxP, nights); };
 // v1.76 : étoile (favori, ne change pas la route)
 window.ctxStar = () => {
