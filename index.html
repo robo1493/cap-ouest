@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.58</small></div>
+  <div class="logo">CapRoute RV <small>v2.59</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -430,6 +430,8 @@
         <div class="box real" id="meteoSec">
           <h2>🌡️ Météo et route</h2>
           <button class="btn sm pri" id="meteoGps">📍 Actualiser avec le GPS</button>
+          <label class="mt" style="display:flex;gap:8px;align-items:flex-start;flex-wrap:nowrap"><input type="checkbox" id="blinkOn" style="flex:none;margin-top:3px"> <span>🔔 Faire clignoter les alertes (vent fort, gel, vidange, plein d’eau)</span></label>
+          <div class="src">Décoché : les alertes restent affichées en rouge, mais sans clignoter.</div>
           <div id="meteoBox" class="mt"></div>
         </div>
         <div class="box real" id="tanksSec">
@@ -782,11 +784,6 @@
           <div class="src">Au-delà, le tronçon est signalé en rouge. Pour une route facile, cochez « Tronçon long accepté » dans la fiche de l’étape.</div>
         </div>
 
-        <div class="box real">
-          <h2>🔔 Alertes météo</h2>
-          <label class="row"><input type="checkbox" id="blinkOn"> Faire clignoter les alertes (vent fort, gel, vidange, plein d’eau)</label>
-          <div class="src">Décoché : les alertes restent affichées en rouge, mais sans clignoter.</div>
-        </div>
 
 
         <div class="box real">
