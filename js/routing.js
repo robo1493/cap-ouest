@@ -58,31 +58,40 @@ function tollSeg(coords) {
 }
 
 // v2.49 : ⛰ pentes raides d'après l'altitude des points ORS (modèle de terrain, estimation)
-// Profil rééchantillonné aux 100 m ; pente moyenne sur 1 km ; sections ≥ GRADE_MIN sur ≥ 1 km
+// v2.56 : réglage revu sur de vraies routes (A20, Beauce, Appalaches = 0 ; Vail Pass, Coquihalla, Kootenay Pass = trouvées) :
+// profil aux 100 m lissé (médiane sur 500 m : enlève les creux sous les ponts), pente sur 1 km ;
+// une côte commence à ≥ GRADE_MIN et continue tant que la pente reste ≥ 4 % dans le même sens ;
+// gardée si ≥ 1,5 km, moyenne ≥ 5 % et dénivelé ≥ 100 m.
 // → [{ km (début, depuis le départ du tronçon), len, pct (moyenne, + montée / − descente), max, drop (m), c }]
 export const GRADE_MIN = 0.06;
+export const GRADE_V = 2;   // version du calcul : les tronçons en cache d'une autre version sont recalculés
+const G_KEEP = 0.04, G_AVG = 0.05, G_LEN = 1.5, G_DROP = 100;
 export function gradeSegs(c3) {
   if (c3.length < 3) return [];
   const d = [0];
   for (let i = 1; i < c3.length; i++) d.push(d[i - 1] + hav({ lat: c3[i - 1][0], lng: c3[i - 1][1] }, { lat: c3[i][0], lng: c3[i][1] }));
-  const S = 0.1, W = 10, n = Math.floor(d[d.length - 1] / S) + 1, e = [], idx = [];
+  const S = 0.1, W = 10, n = Math.floor(d[d.length - 1] / S) + 1, raw = [], idx = [];
   let j = 0;
   for (let k = 0; k < n; k++) {
     const x = k * S;
     while (j < d.length - 2 && d[j + 1] < x) j++;
     const t = d[j + 1] > d[j] ? Math.min(1, Math.max(0, (x - d[j]) / (d[j + 1] - d[j]))) : 0;
-    e.push(c3[j][2] + t * (c3[j + 1][2] - c3[j][2])); idx.push(j);
+    raw.push(c3[j][2] + t * (c3[j + 1][2] - c3[j][2])); idx.push(j);
   }
+  const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const e = raw.map((_, k) => med(raw.slice(Math.max(0, k - 2), k + 3)));
   const g = e.map((v, k) => k + W < n ? (e[k + W] - v) / (W * S * 1000) : 0);
   const out = [];
   for (let k = 0; k < n; ) {
     if (Math.abs(g[k]) < GRADE_MIN) { k++; continue; }
-    const sg = Math.sign(g[k]); let m = k, max = 0;
-    while (m < n && Math.abs(g[m]) >= GRADE_MIN && Math.sign(g[m]) === sg) { max = Math.max(max, Math.abs(g[m])); m++; }
-    const end = Math.min(n - 1, m - 1 + W), len = (end - k) * S, drop = e[end] - e[k], pct = drop / (len * 1000);
-    if (len >= 1 && Math.abs(pct) >= GRADE_MIN * 0.9 && Math.abs(drop) >= 60) {
-      const pts = c3.slice(idx[k], idx[end] + 2), step = Math.max(1, Math.ceil(pts.length / 40));
-      out.push({ km: +(k * S).toFixed(1), len: +len.toFixed(1), pct: +(pct * 100).toFixed(1), max: +(max * 100 * sg).toFixed(1), drop: Math.round(drop),
+    const sg = Math.sign(g[k]);
+    let a = k, m = k, max = 0;
+    while (a > 0 && g[a - 1] * sg >= G_KEEP) a--;
+    while (m < n && g[m] * sg >= G_KEEP) { max = Math.max(max, Math.abs(g[m])); m++; }
+    const end = Math.min(n - 1, m - 1 + W), len = (end - a) * S, drop = e[end] - e[a], pct = drop / (len * 1000);
+    if (len >= G_LEN && Math.abs(pct) >= G_AVG && Math.abs(drop) >= G_DROP) {
+      const pts = c3.slice(idx[a], idx[end] + 2), step = Math.max(1, Math.ceil(pts.length / 40));
+      out.push({ km: +(a * S).toFixed(1), len: +len.toFixed(1), pct: +(pct * 100).toFixed(1), max: +(max * 100 * sg).toFixed(1), drop: Math.round(drop),
         c: pts.filter((_, i) => i % step === 0 || i === pts.length - 1).map(([la, ln]) => [+la.toFixed(5), +ln.toFixed(5)]) });
     }
     k = end + 1;
@@ -157,7 +166,7 @@ function roadCachedOrEstimate(a, b, opts) {
   const k = keyFor(a, b, opts), c = cache[k];
   if (c) {
     const coords = decodePolyline(c.poly);
-    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: c.tolls ?? (/^ors/.test(c.provider) ? undefined : null), grades: c.grades ?? (/^ors/.test(c.provider) ? undefined : null) };
+    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: c.tolls ?? (/^ors/.test(c.provider) ? undefined : null), grades: (c.gv === GRADE_V ? c.grades : undefined) ?? (/^ors/.test(c.provider) ? undefined : null) };
     delete cache[k];   // tracé qui ne va pas jusqu'aux étapes : à recalculer
   }
   return { ...estimate(a, b), pending: true };
@@ -292,8 +301,8 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
     const k = keyFor(a, b, o), p = providerOf(o);
     // v1.85 : un tracé de secours (OSRM après un refus d'ORS) est recalculé avec ORS après une heure
     // v2.00 : un tracé gardé avant les péages (sans « tolls ») est recalculé une fois
-    // v2.49 : un tracé ORS sans « grades » (pentes) est recalculé une fois
-    if (cache[k] && (('tolls' in cache[k] && 'grades' in cache[k]) || !/^ors/.test(cache[k].provider)) && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
+    // v2.49 : un tracé ORS sans « grades » (pentes) est recalculé une fois ; v2.56 : aussi si le calcul des pentes a changé (gv)
+    if (cache[k] && (('tolls' in cache[k] && cache[k].gv === GRADE_V) || !/^ors/.test(cache[k].provider)) && !(cache[k].fb && Date.now() - cache[k].fb > 3600e3)) return false;
     let res, fb = 0;
     if (p === 'ors') {
       try { res = await orsWithSnap(a, b, o); }
@@ -307,7 +316,7 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
     // Tracé ORS qui n'arrive pas à l'étape : refaire avec OSRM
     if (!endsOk(decodePolyline(res.poly), a, b) && p === 'ors') res = { ...(await osrm(a, b)), provider: 'osrm' };
     if (!endsOk(decodePolyline(res.poly), a, b)) throw new Error('Tracé qui n’arrive pas à l’étape');
-    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, grades: res.grades ?? null, ...(fb ? { fb } : {}) };
+    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, grades: res.grades ?? null, gv: GRADE_V, ...(fb ? { fb } : {}) };
     persist();
     return true;
   }

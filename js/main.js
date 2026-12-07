@@ -357,7 +357,7 @@ function renderTolls() {
     L.marker(t.c[0], { icon: tollIcon, title: `Péage ~${fmt(t.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
   }));
 }
-// v2.49 : ⛰ pentes raides (≥ 6 % sur ≥ 1 km), calculées avec l'altitude du trajet ORS
+// v2.49 : ⛰ pentes raides (v2.56 : côte ≥ 1,5 km, moyenne ≥ 5 %, au moins 1 km à ≥ 6 %, dénivelé ≥ 100 m), calculées avec l'altitude du trajet ORS
 const GRADE_NOTE = 'Estimation d’après un modèle de terrain (pas les panneaux) : un pont ou un tunnel peut fausser la pente. Fiez-vous à la signalisation ; en descente, rapport inférieur et frein moteur.';
 const gradeIcon = g => L.divIcon({ className: '', html: `<div class="grade${Math.abs(g.pct) >= 8 ? ' hi' : ''}">${g.pct < 0 ? '⬇' : '⬆'}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
 function renderGrades() {
