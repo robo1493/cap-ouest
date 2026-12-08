@@ -99,15 +99,18 @@ function classify(s, urban) {
   if (truck || s.hd || s.hgv) return { level: 1, why };
   if (urban) why.push('Secteur urbain (plusieurs stations proches)');
   if (s.off > 1) why.push(`À ${s.off.toFixed(1).replace('.', ',')} km du trajet`);
-  return { level: urban || s.off > 1 ? 3 : 2, why: why.length ? why : ['Diesel, hors ville, en bordure du trajet'] };
+  return { level: urban || s.off > 1 ? 3 : 2, why: why.length ? why : [gas ? 'Hors ville, en bordure du trajet' : 'Diesel, hors ville, en bordure du trajet'] };
 }
 
 // Liste ordonnée des stations diesel le long du trajet, avec km, distance et niveau
 // Le calcul (projection de chaque station sur le tracé) est lourd : refait seulement si un tronçon
 // ou ses stations ont changé (changer des nuits ou le type d'une étape ne touche pas au tracé)
 let memo = { key: [], out: [] };
+// v2.63 : VR à essence : toutes les stations (sauf cardlock), sans le filtre diesel
+let gas = false;
+export const setGas = v => { gas = !!v; };
 export function stationsAlong(legs) {
-  const key = legs.flatMap(l => [l.coords, l.km, cachedStations(l)]);
+  const key = [gas, ...legs.flatMap(l => [l.coords, l.km, cachedStations(l)])];
   if (key.length === memo.key.length && key.every((k, i) => k === memo.key[i])) return memo.out;
   memo = { key, out: alongUncached(legs) };
   return memo.out;
@@ -142,8 +145,8 @@ function alongUncached(legs) {
   all.forEach(s => {
     const label = `${s.n} ${s.b} ${s.o}`;
     const heavy = s.hd || s.hgv || TRUCKSTOP.test(label) || /^TA$/i.test(s.b);
-    if (s.d === 'n' && !s.hd) return;
-    const unsure = s.d !== 'y' && !heavy;
+    if (!gas && s.d === 'n' && !s.hd) return;
+    const unsure = !gas && s.d !== 'y' && !heavy;
     if (unsure && !DIESEL_BRANDS.test(label)) return;
     const near = all.filter(o => o !== s && hav(o, s) <= URBAN_KM).length;
     const c = classify(s, near >= 2);

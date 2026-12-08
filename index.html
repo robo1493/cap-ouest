@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.62</small></div>
+  <div class="logo">CapRoute RV <small>v2.63</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -141,7 +141,7 @@
       <label><input type="checkbox" data-lyr="fuel" checked> ■ Pleins calculés (50 %)</label>
       <label><input type="checkbox" data-lyr="b" checked> ● Boondock</label>
       <label><input type="checkbox" data-lyr="c" checked> ● Campings / parcs</label>
-      <label><input type="checkbox" data-lyr="stations" checked> ⛽ Stations diesel</label>
+      <label><input type="checkbox" data-lyr="stations" checked> ⛽ Stations de carburant</label>
       <label><input type="checkbox" data-lyr="clear" checked> ⚠ Ponts et passages bas (pour votre hauteur)<br><small class="src">Source OpenStreetMap : des ponts peuvent manquer. Vérifiez la signalisation.</small></label>
       <label><input type="checkbox" data-lyr="tolls" checked> 💲 Routes à péage</label>
       <label><input type="checkbox" data-lyr="grades" checked> ⛰ Pentes raides (≥ 6 %)<br><small class="src">Côtes d’au moins 1,5 km, estimées d’après l’altitude (route poids lourd) : vérifiez la signalisation.</small></label>
@@ -357,9 +357,9 @@
         <div class="box real kpi"><b id="kHours">—</b><span>heures de conduite</span></div>
         <div class="box real kpi"><b id="kDays">—</b><span>nuits planifiées</span></div>
         <div class="box real kpi"><b id="kAvg">—</b><span>km / jour de route</span></div>
-        <div class="box real kpi"><b id="kL">—</b><span>diesel (tout le voyage)</span></div>
+        <div class="box real kpi"><b id="kL">—</b><span><span class="fuelW">diesel</span> (tout le voyage)</span></div>
         <div class="box real kpi"><b id="kCost">—</b><span>carburant (tout le voyage)</span></div>
-        <div class="box real kpi"><b id="kSpent">—</b><span>diesel payé à ce jour</span></div>
+        <div class="box real kpi"><b id="kSpent">—</b><span><span class="fuelW">diesel</span> payé à ce jour</span></div>
         <div class="box real kpi"><b id="kNightsB">—</b><span>nuits en boondock</span></div>
         <div class="box real kpi"><b id="kNightsC">—</b><span>nuits en camping</span></div>
       </div>
@@ -571,8 +571,10 @@
     <section id="fuel" data-title="Carburant">
       <div class="box real">
         <h2>Paramètres</h2>
-        <div class="field"><span>Réservoir</span><b>189 L</b></div>
-        <div class="field"><span>Plein déclenché à</span><b>50 % (94 L)</b></div>
+        <div class="field"><span>Carburant</span><b id="fType">—</b></div>
+        <div class="field"><span>Réservoir</span><b id="fTank">—</b></div>
+        <div class="field"><span>Plein déclenché à</span><b id="fTrig">—</b></div>
+        <div class="src" id="fTankHelp"></div>
         <div class="field"><span>Conso. en remorquage (L/100 km)</span><input class="inp" type="number" id="lPer100" min="10" max="60" step="0.5"></div>
         <label class="field chk"><input type="checkbox" id="fuelAuto"> <span id="fuelAutoTxt">Utiliser ma consommation et mon prix réels (journal des pleins)</span></label>
         <div class="field"><span>Autonomie avant seuil</span><b id="fuelRange">—</b></div>
@@ -608,7 +610,7 @@
       </div>
       <div class="box real mt">
         <div class="row between" style="margin-bottom: 8px;">
-          <h2 style="margin:0">Stations diesel le long du trajet</h2>
+          <h2 style="margin:0">Stations <span class="fuelW">diesel</span> le long du trajet</h2>
           <select class="inp" id="stMax" style="width:auto">
             <option value="1">Faciles seulement</option>
             <option value="2" selected>Faciles et faisables</option>
@@ -677,6 +679,11 @@
           <option value="A">Autocaravane Classe A</option>
           <option value="B">Classe B (fourgonnette aménagée, van)</option>
           <option value="C">Autocaravane Classe C</option>
+        </select></div>
+      <div class="field" id="fuelTypeRow" style="max-width:520px"><span><b>Carburant</b></span>
+        <select class="inp" id="fuelType" style="width:auto;max-width:100%;text-align:left">
+          <option value="diesel">⛽ Diesel</option>
+          <option value="essence">⛽ Essence</option>
         </select></div>
       <div class="note" id="rigPick">Choisissez d’abord votre type d’équipement dans la liste ci-dessus : les cases à remplir apparaîtront.</div>
       <div class="grid auto" id="rigMine">

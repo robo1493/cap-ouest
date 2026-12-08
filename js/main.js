@@ -4,7 +4,7 @@ import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip,
 import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, providerOf, testOrs, clearRouteCache, PROVIDER_LABEL, nearestRoad, clearOrsError } from './routing.js';
 import * as routing from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
-import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache } from './stations.js';
+import { LEVEL, stationsAlong, fetchMissingStations, stationProgress, clearStationCache, setGas } from './stations.js';
 import { initSync, getToken, currentUser, onStatus, onRemoteChange, signIn, verifyCode, signInPassword, setPassword, signOut, deleteAccount, syncNow, holdSync } from './sync.js';
 import { CATS, poisAlong, fetchMissingPois, poiProgress, clearPoiCache, wikiLink, stopRadiusKm, leaveRigAt } from './pois.js';
 import { cityHistory } from './history.js';
@@ -60,12 +60,25 @@ routing.setRelayToken(getToken);
 // sinon la valeur saisie dans Carburant ; distance avant le seuil de plein (50 % du réservoir)
 let fstats = fuelStats();
 const useReal = () => settings.fuelAuto !== false;
-const lPer100 = () => useReal() && fstats.lPer100 ? Math.round(fstats.lPer100 * 10) / 10 : settings.lPer100 || FUEL.lPer100;
-const priceL = () => useReal() && fstats.priceL ? fstats.priceL : FUEL.priceCad;
+// v2.63 : diesel ou essence (fiche Équipement) : prix et consommation par défaut, stations, textes
+const fiche = () => { try { return equip || {}; } catch { try { return JSON.parse(localStorage.getItem('capouest.equip.v1') || '{}') || {}; } catch { return {}; } } };
+const isGas = () => fiche().fuelType === 'essence';
+const fuelWord = () => isGas() ? 'essence' : 'diesel';
+// Réservoir : case de la fiche (camion ou autocaravane), « 189 L » ou « 50 gal » ; sinon 189 L
+const tankFromFiche = () => {
+  const f = fiche(), mh = /^[ABC]$/.test(f.rigType || '');
+  const s = String((mh ? f.mhTank : f.truckTank) || '').replace(',', '.'), m = s.match(/(\d+(?:\.\d+)?)/);
+  if (!m) return 0;
+  const v = +m[1] * (/gal/i.test(s) ? 3.785 : 1);
+  return v >= 30 && v <= 1500 ? Math.round(v) : 0;
+};
+const tankL = () => tankFromFiche() || FUEL.tankL;
+const lPer100 = () => useReal() && fstats.lPer100 ? Math.round(fstats.lPer100 * 10) / 10 : settings.lPer100 || (isGas() ? FUEL.lPer100Gas : FUEL.lPer100);
+const priceL = () => useReal() && fstats.priceL ? fstats.priceL : isGas() ? FUEL.priceGas : FUEL.priceCad;
 // Distance maximale par jour (réglable) ; un tronçon peut être accepté plus long (route facile)
 const maxKm = () => settings.maxKmDay || 400;
 const tooLong = (leg, s) => leg.provider !== 'ferry' && leg.km > maxKm() && !s.extra?.longOk;
-const fuelKm = () => FUEL.tankL * FUEL.threshold / (lPer100() / 100);
+const fuelKm = () => tankL() * FUEL.threshold / (lPer100() / 100);
 
 // ---------- Carte ----------
 // rotate : extension leaflet-rotate (carte orientée « route devant » en mode conduite), sans gestes de rotation
@@ -460,7 +473,7 @@ function renderStatus() {
   const easy = stations.filter(s => s.level === 1).length;
   $('hudSt').textContent = sp.done < sp.total
     ? `⛽ Stations… ${sp.done}/${sp.total} tronçons${stationErrors ? ` · ${stationErrors} en erreur` : ''}`
-    : `⛽ ${stations.filter(s => s.level).length} stations diesel · ${easy} faciles`;
+    : `⛽ ${stations.filter(s => s.level).length} stations ${fuelWord()} · ${easy} faciles`;
   const real = clearances.filter(c => c.level !== 'green');   // v2.07 : les ✔ verts ne comptent pas
   const cp = clearanceProgress(legs), danger = real.filter(c => c.danger).length;
   $('hudClear').textContent = !settings.vehicle.heightM ? '⚠ Passages bas : inscrire la hauteur (Équipement)'
@@ -1891,7 +1904,7 @@ function renderStationTable() {
   const shown = stations.filter(s => s.level && s.level <= +$('stMax').value);
   $('stTable').innerHTML = '<tr><th>Km</th><th>Station</th><th>Niveau</th><th>Écart</th></tr>' +
     shown.map(s => `<tr onclick="viewStation('${s.id}')" style="cursor:pointer"><td>${fmt(s.km)}</td><td>${esc(s.name)}</td>
-      <td><span class="dot" style="background:${LEVEL[s.level].color}"></span>${LEVEL[s.level].label}${s.unsure ? ' <span title="Diesel non confirmé">(diesel ?)</span>' : ''}</td><td>${s.off.toFixed(1).replace('.', ',')} km</td></tr>`).join('');
+      <td><span class="dot" style="background:${LEVEL[s.level].color}"></span>${LEVEL[s.level].label}${s.unsure && !isGas() ? ' <span title="Diesel non confirmé">(diesel ?)</span>' : ''}</td><td>${s.off.toFixed(1).replace('.', ',')} km</td></tr>`).join('');
 }
 $('stMax').onchange = renderStations;
 $('maxKmDay').onchange = e => {
@@ -1902,7 +1915,7 @@ $('maxKmDay').onchange = e => {
 };
 $('lPer100').onchange = e => {
   const v = parseFloat(e.target.value);
-  settings.lPer100 = v >= 10 && v <= 60 ? v : FUEL.lPer100;
+  settings.lPer100 = v >= 10 && v <= 60 ? v : (isGas() ? FUEL.lPer100Gas : FUEL.lPer100);
   saveSettings();
   renderLines();   // pleins, litres et coûts recalculés
 };
@@ -1946,7 +1959,7 @@ function renderBudget(litres) {
   const plan = nightPlan + fuelPlan + ferryPlan + tollPlan, paid = nightPaid + fuelPaid + ferryPaid;
   $('budgetTable').innerHTML = '<tr><th></th><th class="num">Prévu</th><th class="num">Payé à ce jour</th></tr>'
     + row('🏕 Nuitées', nightPlan, nightPaid, `${priced}/${camps} campings avec leur prix`)
-    + row('⛽ Diesel', fuelPlan, fuelPaid, `${fmt(litres)} L × ${priceL().toFixed(2).replace('.', ',')} $`)
+    + row(isGas() ? '⛽ Essence' : '⛽ Diesel', fuelPlan, fuelPaid, `${fmt(litres)} L × ${priceL().toFixed(2).replace('.', ',')} $`)
     + row('⛴ Traversiers', ferryPlan, ferryPaid, `${ferries.length} traversée${ferries.length > 1 ? 's' : ''}`)
     + row('💲 Péages (estimé)', tollPlan, 0, tk.known ? `${tk.n} péage${tk.n > 1 ? 's' : ''} · ~${fmt(tk.km)} km × ${settings.tollRate.toFixed(2).replace('.', ',')} $ · fourchette ${fmt(tollPlan * TOLL_LOW)}–${fmt(tollPlan * TOLL_HIGH)} $` : 'inconnus sans clé ORS')
     + `<tr class="total"><td><b>Total</b> <small class="src">${fmt(plan / nights)} $ par jour en moyenne</small></td><td class="num"><b>${fmt(plan)} $</b></td><td class="num"><b>${paid ? fmt(paid) + ' $' : '—'}</b></td></tr>`;
@@ -2587,6 +2600,13 @@ function renderKpis() {
   set('kNightsC', nc + pct(nc));
   set('kFuel', fuelPts.length);
   $('fuelRange').textContent = `~${fmt(fuelKm())} km`;
+  // v2.63 : carburant et réservoir de la fiche
+  const tk = tankL(), fromFiche = !!tankFromFiche();
+  $('fType').textContent = isGas() ? 'Essence' : 'Diesel';
+  $('fTank').textContent = `${fmt(tk)} L${fromFiche ? '' : ' (par défaut)'}`;
+  $('fTrig').textContent = `${Math.round(FUEL.threshold * 100)} % (${fmt(tk * FUEL.threshold)} L)`;
+  $('fTankHelp').textContent = fromFiche ? '' : 'Inscrivez votre réservoir dans Équipement (case Réservoir du camion ou de l’autocaravane, ex. « 189 L » ou « 50 gal »).';
+  document.querySelectorAll('.fuelW').forEach(el => { el.textContent = fuelWord(); });
   $('routeMaxTxt').textContent = `${fmt(maxKm())} km`;
   if (document.activeElement !== $('maxKmDay')) $('maxKmDay').value = maxKm();
   if (document.activeElement !== $('lPer100')) $('lPer100').value = lPer100();
@@ -2598,11 +2618,11 @@ function renderKpis() {
 }
 
 function renderFuelTable() {
-  const cost = FUEL.tankL * FUEL.threshold * priceL();
+  const cost = tankL() * FUEL.threshold * priceL();
   $('fuelTable').innerHTML = '<tr><th>#</th><th>Km</th><th>Secteur</th><th>Plein</th><th>Coût ~</th></tr>' +
     fuelPts.map((p, k) => {
       const a = trip.steps[p.leg], b = trip.steps[p.leg + 1];
-      return `<tr><td>${k + 1}</td><td>${fmt(p.km)}</td><td>${esc(a.name.split(',')[0])} → ${esc(b.name.split(',')[0])}</td><td>~${fmt(FUEL.tankL * FUEL.threshold)} L</td><td>${fmt(cost)} $</td></tr>`;
+      return `<tr><td>${k + 1}</td><td>${fmt(p.km)}</td><td>${esc(a.name.split(',')[0])} → ${esc(b.name.split(',')[0])}</td><td>~${fmt(tankL() * FUEL.threshold)} L</td><td>${fmt(cost)} $</td></tr>`;
     }).join('');
 }
 
@@ -3880,7 +3900,7 @@ const MAP_VIEWS = [
   ['boon', '🏜 Boondock', 'Terres publiques, nuits iOverlander, Walmart et relais routiers',
     [...BASE, 'publicLands', 'bcrShow', 'lyr:lieux', 'io:night', 'io:warn', 'chain:w', 'chain:t', 'chain:c', 'chain:p']],
   ['camp', '🏕 Camping', 'Campings, parcs VR, Corps of Engineers et sites BC Rec', [...BASE, 'coeShow', 'bcrShow', 'lyr:lieux', 'camp:v', 'camp:c', 'io:night']],
-  ['drive', '🚚 Conduite', 'Route, diesel, ponts bas et avertissements',
+  ['drive', '🚚 Conduite', 'Route, carburant, ponts bas et avertissements',
     [...BASE, 'lyr:fuel', 'lyr:stations', 'lyr:clear', 'lyr:tolls', 'lyr:grades', 'lyr:trail', 'io:warn', 'io:serv', 'chain:t', 'chain:p']],
   ['disc', '🧭 Découvertes', 'Sentiers, points de vue, musées, histoire et mes guides',
     [...BASE, 'poi:trail', 'poi:view', 'poi:museum', 'poi:history', 'lyr:guides']],
@@ -4041,7 +4061,7 @@ if (!equip || typeof equip !== 'object') equip = {};
 const saveEquip = (touch = true) => { try { localStorage.setItem(EQUIP_KEY, JSON.stringify(equip)); } catch {} if (touch) rigTouched(); };
 if (!equip.clean26) {
   Object.entries(OLD_PREFILL).forEach(([k, v]) => { if (equip[k] === v) delete equip[k]; });
-  if (!Object.keys(equip).some(k => k !== 'rigType' && equip[k])) delete equip.rigType;   // fiche vide : type à choisir
+  if (!Object.keys(equip).some(k => k !== 'rigType' && k !== 'fuelType' && equip[k])) delete equip.rigType;   // fiche vide : type à choisir
   equip.clean26 = 1; saveEquip(false);
 }
 // v2.24 : type de VR (roulotte / caravane à sellette, Classe A, Classe C) : affiche les cases qui s'appliquent.
@@ -4059,7 +4079,7 @@ $('rigType').onchange = () => {
   const filled = Object.entries(equip).some(([k, v]) => k !== 'rigType' && k !== 'clean26' && v);
   if (filled && !confirm('Changer le type de VR vide toute la fiche Équipement (y compris Énergie, Ensemble et les dimensions 🚛).\nContinuer ?')) { $('rigType').value = equip.rigType || ''; return; }
   const hadType = !!equip.rigType;
-  equip = { clean26: 1, ...(t ? { rigType: t } : {}) };
+  equip = { clean26: 1, ...(t ? { rigType: t } : {}), ...(equip.fuelType ? { fuelType: equip.fuelType } : {}) };   // v2.63 : garder le carburant
   document.querySelectorAll('input.eq').forEach(inp => { inp.value = ''; });
   // v2.45 : les dimensions du trajet font partie de la fiche : vidées aussi (sauf au tout premier choix du type)
   if (hadType) { settings.vehicle = { heightM: 0, lengthM: 0, widthM: 0, weightT: 0 }; saveSettings(); vehChanged(); }
@@ -4076,8 +4096,21 @@ document.querySelectorAll('input.eq').forEach(inp => {
 // v2.45 : fiche reçue du compte (autre appareil) : tout réafficher
 addEventListener('capouest-rig', () => {
   try { equip = JSON.parse(localStorage.getItem(EQUIP_KEY) || '{}') || {}; } catch { equip = {}; }
-  fillEquipInputs(); renderRigType(); fillResv(); vehChanged();
+  fillEquipInputs(); renderRigType(); fillResv(); vehChanged(); fuelTypeChanged();
 });
+// v2.63 : ⛽ Diesel ou essence : prix et consommation par défaut, stations proposées, textes
+function fuelTypeChanged() {
+  $('fuelType').value = isGas() ? 'essence' : 'diesel';
+  setGas(isGas());
+  try { renderStations(); renderKpis(); renderFuelTable(); renderFuelLog(); renderStatus(); } catch {}
+}
+$('fuelType').onchange = () => {
+  if ($('fuelType').value === 'essence') equip.fuelType = 'essence'; else delete equip.fuelType;
+  saveEquip();
+  fuelTypeChanged();
+};
+fuelTypeChanged();
+document.querySelectorAll('input.eq[data-eq$="Tank"]').forEach(inp => inp.addEventListener('change', () => { try { renderKpis(); renderFuelTable(); renderFuelLog(); } catch {} }));
 
 // v2.45 : 🧮 Calculer les 4 dimensions du trajet à partir des autres cases de la fiche (texte libre)
 // « 12' 4" », « 12 pi 4 po », « ~34'–35' » (on prend le plus grand), « 3,76 m » ; poids : dernier nombre (« 9 575 / 12 000 lb » → GVWR)
@@ -4383,7 +4416,7 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
       <p class="src">Déjà un compte ? Touchez « J’ai déjà un compte ».</p>` },
     { t: '🚛 Le trajet poids lourd', ids: ['routeBox'], html: `<p>Une fois connecté, vos trajets sont calculés <b>pour votre VR</b> : ponts bas, poids, longueur, tunnels interdits au propane, péages. Les pentes raides sont signalées (⛰), pas évitées. <b>Aucune clé à créer.</b></p>
       <p>Touchez <b>Tester</b> ci-dessous : le message doit être vert.</p>` },
-    { t: '🚐 Décrire votre VR', ids: ['rigTypeRow', 'rigPick', 'rigMine', 'rythmeBox'], html: `<p>Choisissez d’abord votre <b>type de VR</b>, puis remplissez ce que vous savez. Le plus important : <b>📏 Ensemble › 🚛 Dimensions pour le trajet</b> (surtout la hauteur, pour les ponts bas), ou touchez <b>🧮 Calculer à partir de ma fiche</b>.</p>
+    { t: '🚐 Décrire votre VR', ids: ['rigTypeRow', 'fuelTypeRow', 'rigPick', 'rigMine', 'rythmeBox'], html: `<p>Choisissez d’abord votre <b>type de VR</b> et votre <b>carburant</b> (diesel ou essence), puis remplissez ce que vous savez. Le plus important : <b>📏 Ensemble › 🚛 Dimensions pour le trajet</b> (surtout la hauteur, pour les ponts bas), ou touchez <b>🧮 Calculer à partir de ma fiche</b>.</p>
       <p>Tout en bas : vos <b>kilomètres maximum par jour</b>.</p>` },
     { t: '🗺 Planifier un premier trajet', ids: ['ppTrip', 'orgSec'], on: ppTripFill, html: `<p>Entrez votre départ et votre destination, puis touchez <b>✔ Placer sur la carte</b>.</p>
       <p>Pour ajouter des arrêts : <b>🗺 Voir la carte</b>, puis <b>+ Étape</b> et touchez la carte ; revenez ensuite avec <b>🚀</b> en bas à gauche. Enfin, les deux aides ci-dessous remettent les étapes en ordre et proposent les nuits.</p>` },
