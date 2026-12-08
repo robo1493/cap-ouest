@@ -395,6 +395,19 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 #lieuDlg { max-height: 90vh; overflow: auto; }
 .ntDlg::backdrop { background: rgba(0,0,0,.4); }
 .ntDlg .row .inp { flex: 1; }
+/* v2.61 : 🚀 Premiers pas (assistant) */
+.ppDlg { width: min(860px, calc(100% - 20px)); max-height: 92vh; padding: 0; flex-direction: column; }
+.ppDlg[open] { display: flex; }
+.ppHead { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
+.ppHead h2 { flex: 1; margin: 0; }
+.ppDots { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 10px; }
+.ppDots button { border: 1px solid var(--line); background: var(--fill); color: var(--ink); border-radius: 14px; padding: 5px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+.ppDots button.on { background: var(--accent, #b4733d); border-color: transparent; color: #fff; font-weight: 700; }
+.ppBody { flex: 1; overflow: auto; padding: 6px 16px 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.45; }
+.ppBody > .box, .ppBody > .grid { margin: 12px 0; }
+.ppBody .ppIntro { background: var(--fill); border-radius: 8px; padding: 10px 12px; margin: 10px 0; }
+.ppFoot { padding: 10px 16px; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ppBack { position: fixed; left: 12px; bottom: 14px; z-index: 2500; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
 
 /* Création d'un voyage : carte vierge (voyage ouvert caché : étapes, trajet, marques, liste, calendrier) */
 .stage.drafting { grid-template-columns: 0 minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 0; }

@@ -4050,8 +4050,8 @@ function renderRigType() {
   const t = equip.rigType || '', mh = t === 'A' || t === 'B' || t === 'C';   // v2.28 : + Classe B (fourgonnette)
   $('rigType').value = t;
   $('rigMine').hidden = !t; $('rigPick').hidden = !!t;
-  document.querySelectorAll('#equip [data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
-  document.querySelectorAll('#equip .rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t + (t === 'B' ? ' (fourgonnette)' : '') : ''; });
+  document.querySelectorAll('[data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
+  document.querySelectorAll('.rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t + (t === 'B' ? ' (fourgonnette)' : '') : ''; });
 }
 // v2.25 : changer de type vide toute la fiche (Énergie et Ensemble compris), après confirmation s'il y a des valeurs
 $('rigType').onchange = () => {
@@ -4359,11 +4359,110 @@ $('orgNights').onclick = proposeNights;
   const WK = 'capouest.welcome.v1';
   const done = () => { try { localStorage.setItem(WK, '1'); } catch {} };
   let seen = false; try { seen = !!localStorage.getItem(WK); } catch {}
-  $('welcomeGo').onclick = done;
+  $('welcomeGo').onclick = () => { done(); $('welcomeDlg').close(); window.ppOpen(0); };
   $('welcomeLater').onclick = () => $('welcomeDlg').close();
   $('welcomeNo').onclick = () => { done(); $('welcomeDlg').close(); };
   // Petit délai : un voyage synchronisé peut arriver juste après le démarrage
-  if (!seen) setTimeout(() => { if (isBlankTrip() && !document.querySelector('dialog[open]')) $('welcomeDlg').showModal(); }, 2500);
+  if (!seen) setTimeout(() => { if (isBlankTrip() && !document.querySelector('dialog[open]') && !ppStarted()) $('welcomeDlg').showModal(); }, 2500);
+}
+
+// v2.61 : 🚀 Premiers pas DANS l'application (commentaire d'un pilote : ne pas chercher dans les menus).
+// Chaque étape déplace dans la fenêtre les vrais panneaux de réglage (mêmes cases, mêmes boutons) et les remet
+// à leur place quand on change d'étape ou qu'on ferme. L'étape en cours est retenue : 🚀 en bas à gauche y ramène.
+function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== null; } catch { return false; } }
+{
+  const PK = 'capouest.pp.v1';
+  const S = [
+    { t: '👋 Bienvenue', ids: ['installBox'], html: `<p>Ces 6 étapes (environ 30 minutes) préparent CapRoute RV pour votre VR. <b>Tout se fait dans cette fenêtre</b> : remplissez les cases, puis touchez <b>Suivant ▶</b>.</p>
+      <p>Vous pouvez fermer et revenir quand vous voulez : le bouton <b>🚀 Revenir aux Premiers pas</b>, en bas à gauche, vous ramène à l’étape où vous étiez.</p>
+      <p class="src">Facultatif : installez l’application pour l’avoir en plein écran, avec une icône.</p>` },
+    { t: '☁ Créer votre compte', ids: ['syncBox'], html: `<ol style="margin:0;padding-left:22px">
+      <li>Touchez <b>Créer mon compte</b>, entrez votre courriel, cochez la case, puis <b>Créer mon compte</b>.</li>
+      <li>Ouvrez le courriel de <b>Supabase Auth</b> (en anglais ; regardez aussi dans les indésirables) et cliquez <b>Sign in</b>, dans ce même navigateur.</li>
+      <li>CapRoute RV s’ouvre, connecté : choisissez votre <b>mot de passe</b> 🔑, puis touchez <b>🚀 Revenir aux Premiers pas</b> en bas à gauche.</li></ol>
+      <p class="src">Déjà un compte ? Touchez « J’ai déjà un compte ».</p>` },
+    { t: '🚛 Le trajet poids lourd', ids: ['routeBox'], html: `<p>Une fois connecté, vos trajets sont calculés <b>pour votre VR</b> : ponts bas, poids, longueur, tunnels interdits au propane, péages. Les pentes raides sont signalées (⛰), pas évitées. <b>Aucune clé à créer.</b></p>
+      <p>Touchez <b>Tester</b> ci-dessous : le message doit être vert.</p>` },
+    { t: '🚐 Décrire votre VR', ids: ['rigTypeRow', 'rigPick', 'rigMine', 'rythmeBox'], html: `<p>Choisissez d’abord votre <b>type de VR</b>, puis remplissez ce que vous savez. Le plus important : <b>📏 Ensemble › 🚛 Dimensions pour le trajet</b> (surtout la hauteur, pour les ponts bas), ou touchez <b>🧮 Calculer à partir de ma fiche</b>.</p>
+      <p>Tout en bas : vos <b>kilomètres maximum par jour</b>.</p>` },
+    { t: '🗺 Planifier un premier trajet', ids: ['ppTrip', 'orgSec'], on: ppTripFill, html: `<p>Entrez votre départ et votre destination, puis touchez <b>✔ Placer sur la carte</b>.</p>
+      <p>Pour ajouter des arrêts : <b>🗺 Voir la carte</b>, puis <b>+ Étape</b> et touchez la carte ; revenez ensuite avec <b>🚀</b> en bas à gauche. Enfin, les deux aides ci-dessous remettent les étapes en ordre et proposent les nuits.</p>` },
+    { t: '💬 Vos commentaires', ids: ['ppFeed'], html: `<p>Merci d’essayer CapRoute RV ! Votre avis aide à l’améliorer.</p>` },
+  ];
+  let cur = 0, mini = false;
+  try { cur = Math.min(S.length - 1, Math.max(0, +localStorage.getItem(PK) || 0)); } catch {}
+  const moved = [];
+  const putBack = () => {
+    moved.forEach(({ el, ph, ds, open }) => { ph.replaceWith(el); ds.forEach((d, k) => { d.open = open[k]; }); });
+    moved.length = 0;
+  };
+  const show = i => {
+    putBack();
+    cur = Math.max(0, Math.min(S.length - 1, i));
+    try { localStorage.setItem(PK, String(cur)); } catch {}
+    const st = S[cur], body = $('ppBody');
+    $('ppTitle').textContent = `🚀 Étape ${cur + 1} sur ${S.length} : ${st.t}`;
+    body.innerHTML = `<div class="ppIntro">${st.html}</div>`;
+    st.ids.forEach(id => {
+      const el = $(id); if (!el) return;
+      const ph = document.createComment('pp:' + id); el.before(ph);
+      const ds = [...el.querySelectorAll('details.pSec')];
+      moved.push({ el, ph, ds, open: ds.map(d => d.open) });
+      ds.forEach(d => { d.open = true; });
+      body.appendChild(el);
+    });
+    $('ppDots').innerHTML = S.map((s, k) => `<button type="button" class="${k === cur ? 'on' : ''}" data-k="${k}">${k + 1}. ${s.t.replace(/^\S+\s/, '')}</button>`).join('');
+    $('ppPrev').disabled = !cur;
+    $('ppNext').textContent = cur === S.length - 1 ? '✔ Terminer' : 'Suivant ▶';
+    body.scrollTop = 0;
+    st.on?.();
+  };
+  const open = (i = cur) => { $('ppBack').hidden = true; if (!$('ppDlg').open) $('ppDlg').showModal(); show(i); };
+  window.ppOpen = open;
+  $('ppDots').onclick = e => { const b = e.target.closest('button[data-k]'); if (b) show(+b.dataset.k); };
+  $('ppPrev').onclick = () => show(cur - 1);
+  $('ppNext').onclick = () => {
+    if (cur < S.length - 1) { show(cur + 1); return; }
+    try { localStorage.removeItem(PK); localStorage.setItem('capouest.welcome.v1', '1'); } catch {}
+    $('ppDlg').close();
+    openView('map');
+  };
+  $('ppMap').onclick = () => { mini = true; $('ppDlg').close(); openView('map'); };
+  $('ppClose').onclick = () => $('ppDlg').close();
+  // Fermeture (✕, Échap, carte) : panneaux remis en place ; 🚀 reste offert tant que ce n'est pas terminé
+  $('ppDlg').addEventListener('close', () => { putBack(); $('ppBack').hidden = !ppStarted(); mini = false; });
+  $('ppBack').onclick = () => open(cur);
+  $('ppParam').onclick = () => open(ppStarted() ? cur : 0);
+  $('ppFeedBtn').onclick = () => $('feedbackBtn').click();
+  $('ppPlace').onclick = async () => {
+    const from = $('ppFrom').value.trim(), to = $('ppTo').value.trim(), m = $('ppTripMsg');
+    const say = (t, ok) => { m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
+    if (!from || !to) { say('Indiquez le départ et la destination (ville, adresse ou GPS).', false); return; }
+    say('Recherche des endroits…');
+    let a, b;
+    try { [a, b] = await Promise.all([placeFromText(from), placeFromText(to)]); }
+    catch { say('Recherche impossible (Internet ?). Réessayez dans un moment.', false); return; }
+    if (!a || !b) { say(`Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »).`, false); return; }
+    const s0 = trip.steps[0], sN = trip.steps[trip.steps.length - 1];
+    Object.assign(s0, { name: a.name, lat: a.lat, lng: a.lng });
+    Object.assign(sN, { name: b.name, lat: b.lat, lng: b.lng });
+    if ($('ppDate').value) trip.startIso = $('ppDate').value;
+    refresh(true); renderList();
+    $('ppFrom').value = a.name; $('ppTo').value = b.name;
+    say(`✔ Départ : ${a.name} → Destination : ${b.name}. Le trajet se calcule ; touchez « 🗺 Voir la carte » pour le voir.`, true);
+  };
+  function ppTripFill() {
+    const blank = isBlankTrip();
+    $('ppFrom').value = blank ? '' : trip.steps[0].name;
+    $('ppTo').value = blank ? '' : trip.steps[trip.steps.length - 1].name;
+    $('ppDate').value = trip.startIso || '';
+  }
+  // Lien « ?pp=1 » (page Premiers pas) : ouvre l'assistant ; sinon 🚀 offert si commencé et pas terminé
+  if (new URLSearchParams(location.search).has('pp')) {
+    history.replaceState(null, '', location.pathname + location.hash);
+    try { localStorage.setItem('capouest.welcome.v1', '1'); } catch {}
+    setTimeout(() => open(ppStarted() ? cur : 0), 600);
+  } else $('ppBack').hidden = !ppStarted();
 }
 
 // v1.91 : Paramètres en sections déroulantes (titre = menu ; état ouvert retenu sur l'appareil)

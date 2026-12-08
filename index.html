@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.60</small></div>
+  <div class="logo">CapRoute RV <small>v2.61</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -270,12 +270,51 @@
     <h2 style="margin-top:0">👋 Bienvenue dans CapRoute RV !</h2>
     <p style="font-size:17px;line-height:1.5">Nouveau ? Le guide <b>🚀 Premiers pas</b> vous montre, en 6 étapes (environ 30 minutes), comment entrer votre VR, créer votre compte et planifier un premier trajet.</p>
     <div class="row" style="flex-wrap:wrap;gap:8px">
-      <a class="btn pri" id="welcomeGo" href="premiers-pas.html" style="text-decoration:none">🚀 Ouvrir les Premiers pas</a>
+      <button class="btn pri" id="welcomeGo" type="button">🚀 Commencer les Premiers pas</button>
       <button class="btn" id="welcomeLater">Plus tard</button>
       <button class="btn" id="welcomeNo">Je connais déjà</button>
     </div>
     <div class="src mt">Vous le retrouverez toujours dans ⚙ Paramètres › 📖 Guide des réglages.</div>
   </dialog>
+
+  <!-- v2.61 : 🚀 Premiers pas dans l'application : les vrais panneaux s'affichent ici, étape par étape -->
+  <dialog id="ppDlg" class="ntDlg ppDlg">
+    <div class="ppHead"><h2 id="ppTitle">🚀 Premiers pas</h2><button class="btn sm" id="ppClose" type="button" title="Fermer (vous pourrez revenir)">✕</button></div>
+    <div class="ppDots" id="ppDots"></div>
+    <div class="ppBody" id="ppBody"></div>
+    <div class="row ppFoot">
+      <button class="btn" id="ppPrev" type="button">◀ Précédent</button>
+      <button class="btn" id="ppMap" type="button">🗺 Voir la carte</button>
+      <button class="btn pri" id="ppNext" type="button">Suivant ▶</button>
+    </div>
+  </dialog>
+  <button class="btn pri ppBack" id="ppBack" type="button" hidden>🚀 Revenir aux Premiers pas</button>
+  <div id="ppParts" hidden>
+    <div class="box real" id="ppTrip">
+      <h2>🗺 Départ et destination</h2>
+      <label class="lbl" for="ppFrom">Départ</label>
+      <input id="ppFrom" class="inp" placeholder="ex. Montréal (ville, adresse ou GPS)" autocomplete="off">
+      <label class="lbl" for="ppTo">Destination</label>
+      <input id="ppTo" class="inp" placeholder="ex. Yuma, AZ (ville, adresse ou GPS)" autocomplete="off">
+      <label class="lbl" for="ppDate">Date de départ</label>
+      <input id="ppDate" class="inp" type="date" style="width:auto">
+      <div class="row mt"><button class="btn pri" id="ppPlace" type="button">✔ Placer sur la carte</button></div>
+      <div class="acctMsg" id="ppTripMsg" role="status" aria-live="polite"></div>
+    </div>
+    <div class="box real" id="ppFeed">
+      <h2>💬 Vos commentaires</h2>
+      <p>Touchez le bouton : un courriel s’ouvre, déjà adressé. Une capture d’écran aide beaucoup. Quelques questions pour vous guider :</p>
+      <ol>
+        <li>Qu’est-ce qui a été <b>facile</b> ? Qu’est-ce qui vous a <b>bloqué</b> ?</li>
+        <li>Une étape où vous ne saviez pas quoi faire ?</li>
+        <li>Le trajet proposé vous semble-t-il <b>sûr pour votre VR</b> ?</li>
+        <li>Qu’est-ce qui <b>manque</b> pour planifier votre vrai voyage ?</li>
+        <li>Sur quel appareil l’utilisez-vous : ordinateur, tablette, téléphone, écran du camion ?</li>
+        <li>Payeriez-vous pour cette application ? Si oui, combien par année ?</li>
+      </ol>
+      <button class="btn pri" id="ppFeedBtn" type="button">💬 Écrire mon commentaire</button>
+    </div>
+  </div>
 
   <dialog id="lieuDlg" class="ntDlg">
     <h2 style="margin-top:0" id="lieuDlgTitle">📍 Partager un lieu</h2>
@@ -450,7 +489,7 @@
           <div class="src" style="margin-bottom:6px">Pour compléter les sondes : touchez le bouton après chaque vidange ou plein d’eau.</div>
           <div id="tkBox"></div>
         </div>
-        <div class="box real">
+        <div class="box real" id="orgSec">
           <h2>🧭 Organiser le voyage</h2>
           <div class="src" style="margin:6px 0">Deux aides pour un voyage entré en vrac. Rien ne change sans votre accord, et ↶ Annuler défait la dernière modification.</div>
           <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -630,7 +669,7 @@
     <section id="equip" data-title="Équipement">
       <div class="box real" id="rigBlank" hidden></div>
       <div class="src" style="margin:0 0 8px">Inscrivez votre équipement. Avec un compte, la fiche est sauvegardée et vous suit sur vos autres appareils. Les 4 dimensions 🚛 de la case Ensemble servent au calcul du trajet poids lourd et aux ponts bas.</div>
-      <div class="field" style="max-width:520px"><span><b>Type de VR</b></span>
+      <div class="field" id="rigTypeRow" style="max-width:520px"><span><b>Type de VR</b></span>
         <select class="inp" id="rigType" style="width:auto;max-width:100%;text-align:left">
           <option value="">— Choisissez le type d’équipement —</option>
           <option value="5w">Roulotte / Caravane à sellette (avec camion)</option>
@@ -748,7 +787,7 @@
         <div class="box real">
           <h2>📖 Guide des réglages</h2>
           <div class="src">Tous les réglages de l’application expliqués : où les trouver et à quoi ils servent.</div>
-          <a class="btn pri mt" href="premiers-pas.html" style="display:inline-block;text-decoration:none">🚀 Premiers pas (nouveau ? commencez ici)</a>
+          <button class="btn pri mt" id="ppParam" type="button">🚀 Premiers pas (nouveau ? commencez ici)</button>
           <a class="btn mt" href="guide.html" style="display:inline-block;text-decoration:none">Ouvrir le guide</a>
           <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a> <a class="src" href="confidentialite.html" style="margin-left:10px">Confidentialité</a>
           <div class="src mt">✉️ Une question, un problème, une idée ? Écrivez-nous : <a href="mailto:commentaires@caprouterv.com?subject=CapRoute%20RV%20%E2%80%93%20commentaires">commentaires@caprouterv.com</a></div>
@@ -790,7 +829,7 @@
           </details>
         </div>
 
-        <div class="box real">
+        <div class="box real" id="rythmeBox">
           <h2>🚚 Rythme de route</h2>
           <div class="field"><span>Distance maximale par jour (km)</span><input class="inp" type="number" id="maxKmDay" min="100" max="1200" step="25"></div>
           <div class="src">Au-delà, le tronçon est signalé en rouge. Pour une route facile, cochez « Tronçon long accepté » dans la fiche de l’étape.</div>
@@ -798,7 +837,7 @@
 
 
 
-        <div class="box real">
+        <div class="box real" id="installBox">
           <h2>📲 Installer l’application (mode tablette sur PC)</h2>
           <div id="appState" class="src"></div>
           <button class="btn pri mt" id="installBtn2" hidden>📲 Installer l'application</button>
