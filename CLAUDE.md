@@ -225,3 +225,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.62 : Premiers pas étape 5 : boutons 📍 Sur la carte (départ, destination) ; window.ppPick, pickCancel revient à l'assistant ; ppTripFill garde ce qui est tapé.
 - v2.63 : ⛽ Carburant Diesel / Essence (#fuelType, equip.fuelType, synchronisé avec la fiche ; gardé quand on change de type de VR). Essence : prix 1,60 $/L et 32 L/100 par défaut (FUEL.priceGas, lPer100Gas), toutes les stations (setGas dans stations.js), textes .fuelW. Réservoir lu dans la fiche (truckTank / mhTank, L ou gal ; sinon 189 L « par défaut »). Calque : « ⛽ Stations de carburant ».
 - v2.64 : fenêtre étroite (< 900 px) : bouton « 📋 Étapes » sur la carte, ✕ pour fermer la liste, et 🧰 Outils › Organiser › 📋 Voir les étapes.
+- v2.65 : 🔓 cadenas ouvert par défaut pour un nouvel utilisateur (store.js lockSteps === true) ; c’est lui qui verrouille. Les appareils déjà réglés gardent leur choix.

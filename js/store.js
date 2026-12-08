@@ -85,7 +85,7 @@ function loadSettings() {
     maxKmDay: s.maxKmDay || 0,
     avoidTolls: !!s.avoidTolls,
     tollRate: s.tollRate ?? 0.20,   // v2.02 : 💲 tarif moyen estimé des péages, $ CA par km (4 essieux)   // v2.00 : 💲 éviter les routes à péage
-    lockSteps: s.lockSteps !== false,   // 🔒 étapes verrouillées sur la carte (pas de déplacement par erreur) ; cet appareil
+    lockSteps: s.lockSteps === true,   // 🔒 étapes verrouillées sur la carte ; v2.65 : ouvert par défaut (nouvel utilisateur), c’est lui qui verrouille ; cet appareil
     follow: !!s.follow, // suivi GPS relancé à l'ouverture (cet appareil seulement)
     headUp: s.headUp !== false, // en mode conduite, la carte tourne : route devant (sinon nord en haut)
     night: ['auto', 'on', 'off'].includes(s.night) ? s.night : 'auto',
