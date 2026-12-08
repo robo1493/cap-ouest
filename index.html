@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.61</small></div>
+  <div class="logo">CapRoute RV <small>v2.62</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -293,9 +293,10 @@
     <div class="box real" id="ppTrip">
       <h2>🗺 Départ et destination</h2>
       <label class="lbl" for="ppFrom">Départ</label>
-      <input id="ppFrom" class="inp" placeholder="ex. Montréal (ville, adresse ou GPS)" autocomplete="off">
+      <div class="row"><input id="ppFrom" class="inp" placeholder="ex. Montréal (ville, adresse ou GPS)" autocomplete="off"><button class="btn sm" id="ppFromMap" type="button">📍 Sur la carte</button></div>
       <label class="lbl" for="ppTo">Destination</label>
-      <input id="ppTo" class="inp" placeholder="ex. Yuma, AZ (ville, adresse ou GPS)" autocomplete="off">
+      <div class="row"><input id="ppTo" class="inp" placeholder="ex. Yuma, AZ (ville, adresse ou GPS)" autocomplete="off"><button class="btn sm" id="ppToMap" type="button">📍 Sur la carte</button></div>
+      <div class="src">Tapez un endroit, ou touchez « 📍 Sur la carte » puis l’endroit voulu.</div>
       <label class="lbl" for="ppDate">Date de départ</label>
       <input id="ppDate" class="inp" type="date" style="width:auto">
       <div class="row mt"><button class="btn pri" id="ppPlace" type="button">✔ Placer sur la carte</button></div>

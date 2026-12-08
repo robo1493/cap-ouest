@@ -2950,7 +2950,7 @@ function newTripFlow() {
   };
 });
 const pickEnd = () => { picking = null; $('pickHint').classList.remove('on'); $('map').classList.remove('adding'); };
-$('pickCancel').onclick = e => { e.stopPropagation(); pickEnd(); $('ntDlg').showModal(); };
+$('pickCancel').onclick = e => { e.stopPropagation(); pickEnd(); if (window.ppPick) { window.ppPick = null; window.ppOpen(4); } else $('ntDlg').showModal(); };
 map.on('click', async e => {
   if (!picking) return;
   const k = picking, K = k === 'from' ? 'From' : 'To';
@@ -4434,13 +4434,33 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
   $('ppBack').onclick = () => open(cur);
   $('ppParam').onclick = () => open(ppStarted() ? cur : 0);
   $('ppFeedBtn').onclick = () => $('feedbackBtn').click();
+  const say = (t, ok) => { const m = $('ppTripMsg'); m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
+  // v2.62 : 📍 Sur la carte : la fenêtre se ferme, on touche la carte, elle revient avec l'endroit trouvé
+  const ppPicked = { From: null, To: null };
+  ['From', 'To'].forEach(K => {
+    $('pp' + K).addEventListener('input', () => { ppPicked[K] = null; });
+    $('pp' + K + 'Map').onclick = () => {
+      window.ppPick = K; mini = true; $('ppDlg').close(); $('ppBack').hidden = true; openView('map');
+      $('pickHintTxt').textContent = `Touchez la carte pour placer ${K === 'From' ? 'le départ' : 'la destination'}`;
+      $('pickHint').classList.add('on'); $('map').classList.add('adding');
+    };
+  });
+  map.on('click', async e => {
+    const K = window.ppPick; if (!K) return;
+    window.ppPick = null;
+    $('pickHint').classList.remove('on'); $('map').classList.remove('adding');
+    open(4);
+    say('Recherche du nom de l’endroit…');
+    const pl = await placeFromLatLng(e.latlng.lat, e.latlng.lng);
+    ppPicked[K] = pl; $('pp' + K).value = pl.name;
+    say(`✔ ${K === 'From' ? 'Départ' : 'Destination'} choisi sur la carte : ${pl.name}. Touchez « ✔ Placer sur la carte » quand les deux sont prêts.`, true);
+  });
   $('ppPlace').onclick = async () => {
-    const from = $('ppFrom').value.trim(), to = $('ppTo').value.trim(), m = $('ppTripMsg');
-    const say = (t, ok) => { m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
+    const from = $('ppFrom').value.trim(), to = $('ppTo').value.trim();
     if (!from || !to) { say('Indiquez le départ et la destination (ville, adresse ou GPS).', false); return; }
     say('Recherche des endroits…');
     let a, b;
-    try { [a, b] = await Promise.all([placeFromText(from), placeFromText(to)]); }
+    try { [a, b] = await Promise.all([ppPicked.From || placeFromText(from), ppPicked.To || placeFromText(to)]); }
     catch { say('Recherche impossible (Internet ?). Réessayez dans un moment.', false); return; }
     if (!a || !b) { say(`Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »).`, false); return; }
     const s0 = trip.steps[0], sN = trip.steps[trip.steps.length - 1];
@@ -4453,9 +4473,10 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
   };
   function ppTripFill() {
     const blank = isBlankTrip();
-    $('ppFrom').value = blank ? '' : trip.steps[0].name;
-    $('ppTo').value = blank ? '' : trip.steps[trip.steps.length - 1].name;
-    $('ppDate').value = trip.startIso || '';
+    // v2.62 : ce qui est déjà tapé reste (retour de « 📍 Sur la carte »)
+    if (!$('ppFrom').value) $('ppFrom').value = blank ? '' : trip.steps[0].name;
+    if (!$('ppTo').value) $('ppTo').value = blank ? '' : trip.steps[trip.steps.length - 1].name;
+    if (!$('ppDate').value) $('ppDate').value = trip.startIso || '';
   }
   // Lien « ?pp=1 » (page Premiers pas) : ouvre l'assistant ; sinon 🚀 offert si commencé et pas terminé
   if (new URLSearchParams(location.search).has('pp')) {
