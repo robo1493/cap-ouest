@@ -3367,6 +3367,15 @@ $('toggleSteps').addEventListener('click', () => {
   stage.classList.toggle(matchMedia('(max-width: 900px)').matches ? 'showsteps' : 'nosteps');
   setTimeout(() => map.invalidateSize(), 50);
 });
+// v2.64 : accès visible à la liste des étapes quand la fenêtre est étroite
+const showSteps = (on = true) => {
+  if (matchMedia('(max-width: 900px)').matches) stage.classList.toggle('showsteps', on);
+  else stage.classList.toggle('nosteps', !on);
+  setTimeout(() => map.invalidateSize(), 50);
+};
+$('stepsPill').addEventListener('click', () => showSteps(true));
+$('stepsClose').addEventListener('click', () => showSteps(false));
+$('orgSteps').addEventListener('click', () => { openView('map'); showSteps(true); });
 
 // ---------- Largeur des panneaux (glisser la poignée) ----------
 const applyWidths = () => {

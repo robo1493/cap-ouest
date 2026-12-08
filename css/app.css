@@ -197,6 +197,9 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .bar { height: 10px; background: var(--fill); border-radius: 99px; overflow: hidden; margin: 4px 0 8px; }
 .bar > div { height: 100%; background: var(--ok); }
 
+/* v2.64 : bouton « 📋 Étapes » visible seulement quand la liste est cachée (fenêtre étroite) */
+.stepsPill, #stepsClose { display: none; }
+.stage.driving .stepsPill { display: none !important; }
 /* Tablette portrait : liste d'étapes repliable */
 @media (max-width: 900px) {
   .stage { grid-template-columns: 0 minmax(0, 1fr); }
@@ -205,6 +208,9 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
   #stepsGrip { display: none; }
   .stage.showsteps #stepsGrip { display: flex; }
   .trip { margin-left: 0; width: 100%; }
+  .stepsPill { display: inline-flex; position: absolute; top: 52px; left: 10px; z-index: 999; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .stage.showsteps .stepsPill { display: none; }
+  #stepsClose { display: inline-block; }
 }
 /* Mode conduite */
 /* Mode conduite : carte plein écran (étapes, calendrier et pastilles cachés), gros boutons */

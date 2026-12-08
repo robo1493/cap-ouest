@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.63</small></div>
+  <div class="logo">CapRoute RV <small>v2.64</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -90,7 +90,7 @@
   <aside class="steps">
     <div class="row between" style="margin-bottom: 8px;">
       <h2 style="margin:0">Étapes</h2>
-      <button class="btn pri" id="addBtn">+ Étape</button>
+      <span class="row" style="gap:6px"><button class="btn pri" id="addBtn">+ Étape</button><button class="btn" id="stepsClose" title="Fermer la liste des étapes">✕</button></span>
     </div>
     <div class="src" id="dragHint" style="margin-bottom:8px">Glisser un point sur la carte pour le déplacer · ↑↓ pour réordonner</div>
     <div id="stepList"></div>
@@ -207,6 +207,8 @@
 
     <div class="drive" id="drive" hidden></div>
     <div class="undo-toast" id="undoToast" hidden></div>
+
+    <button class="btn stepsPill" id="stepsPill" title="Afficher la liste des étapes">📋 Étapes</button>
 
     <div class="tools">
       <button class="btn" id="searchBtn" title="Rechercher un camping, une ville, une adresse">🔍</button>
@@ -496,6 +498,7 @@
           <div class="row" style="flex-wrap:wrap;gap:8px">
             <button class="btn sm pri" id="orgOrder">🔀 Remettre en ordre</button>
             <button class="btn sm pri" id="orgNights">🌙 Proposer les nuits de passage</button>
+            <button class="btn sm" id="orgSteps">📋 Voir les étapes</button>
           </div>
           <div id="orgBox" class="mt"></div>
         </div>
