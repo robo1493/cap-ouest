@@ -227,3 +227,4 @@ Boîte « Alertes » fixe du tableau de bord (Yellowstone, Roosevelt, North Port
 - v2.64 : fenêtre étroite (< 900 px) : bouton « 📋 Étapes » sur la carte, ✕ pour fermer la liste, et 🧰 Outils › Organiser › 📋 Voir les étapes.
 - v2.65 : 🔓 cadenas ouvert par défaut pour un nouvel utilisateur (store.js lockSteps === true) ; c’est lui qui verrouille. Les appareils déjà réglés gardent leur choix.
 - v2.66 : fenêtre étroite : le titre du voyage (.trip) reste à droite, sur la ligne de la météo si la place le permet (avant : seul à gauche sur sa ligne).
+- v2.67 : codes postaux. nomQuery() : A1A 1A1 → postalcode + Canada seulement, ZIP 12345 → États-Unis seulement (avant : J5T 3K9 tombait en Iowa). Message rouge « Code postal introuvable : tapez la ville ». parseGps refuse tout texte avec des lettres autres que N S E W O (avant : « J5T 3K9 » → 5, 3 ; « 45 rue X, app 3 » → 45, 3).

@@ -140,6 +140,7 @@ function parseGps(str) {
   const at = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || t.match(/[?&](?:q|query|destination|ll)=(-?\d+\.\d+)(?:,|%2C)(-?\d+\.\d+)/i);
   let lat, lng;
   if (at) { lat = +at[1]; lng = +at[2]; }
+  else if (/[^\d\s.,;°'′″"+\-NSEWO]/i.test(t)) return null;   // v2.67 : seulement des chiffres et symboles GPS (« J5T 3K9 » ou « 45 rue X, app 3 » ne sont pas des positions)
   else {
     // Chaque coordonnée : nombre signé, puis minutes / secondes facultatives, puis lettre N S E W O facultative
     const re = /([-+]?\d+(?:[.,]\d+)?)\s*°?\s*(?:(\d+(?:[.,]\d+)?)\s*['′]\s*)?(?:(\d+(?:[.,]\d+)?)\s*(?:["″]|''))?\s*([NSEWO])?/gi;
@@ -1552,7 +1553,7 @@ async function geoSearch(q) {
   if (searchCat !== 'all' && searchCat !== 'city') return;
   if (q.length < 3 || parseGps(q)) { geoQ = q; geoHits = []; return; }
   try {
-    const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'json', limit: 6, countrycodes: 'us,ca', 'accept-language': 'fr' });
+    const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ ...nomQuery(q), format: 'json', limit: 6, 'accept-language': 'fr' });
     const list = await fetch(u).then(r => r.json());
     geoHits = list.map(x => ({ g: '📍 Villes et adresses (OpenStreetMap)', name: x.display_name.split(',').slice(0, 2).join(','),
       sub: x.display_name.split(',').slice(2).join(',').trim(), lat: +x.lat, lng: +x.lon,
@@ -2642,7 +2643,7 @@ async function altLocate(id, q) {
   if (fav) { s.lat = fav.lat; s.lng = fav.lng; refresh(true); focusStep(i); return; }
   let r = null;
   try {
-    const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'json', limit: 1, countrycodes: 'us,ca', 'accept-language': 'fr' });
+    const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ ...nomQuery(q), format: 'json', limit: 1, 'accept-language': 'fr' });
     r = (await (await fetch(u)).json())[0];
   } catch {}
   if (!r) { alert(`Position de « ${q} » introuvable : la route passe encore par l’ancien endroit.
@@ -2916,10 +2917,19 @@ function renderTrips() {
 const tripsReload = msg => { $('tripsMsg').textContent = msg; undoToast(msg, false); setTimeout(() => location.reload(), 600); };
 // Ville, adresse ou GPS → { name: « Ville, XX », lat, lng } (OpenStreetMap, Canada et États-Unis) ;
 // le code « , XX » sert aux compteurs de jours (États-Unis / hors Québec)
+// v2.67 : code postal canadien (A1A 1A1) → cherché au Canada seulement ; ZIP américain (12345) → aux États-Unis seulement.
+// Sans ça, un code inconnu d’OpenStreetMap pouvait tomber n’importe où (ex. J5T 3K9 → une route de l’Iowa).
+function nomQuery(q) {
+  const t = String(q).trim(), ca = t.toUpperCase().match(/^([A-CEGHJ-NPR-TVXY]\d[A-CEGHJ-NPR-TV-Z])\s*-?\s*(\d[A-CEGHJ-NPR-TV-Z]\d)$/);
+  if (ca) return { postalcode: ca[1] + ' ' + ca[2], countrycodes: 'ca' };
+  if (/^\d{5}(-\d{4})?$/.test(t)) return { postalcode: t.slice(0, 5), countrycodes: 'us' };
+  return { q: t, countrycodes: 'us,ca' };
+}
+const isPostal = q => !('q' in nomQuery(q));
 async function placeFromText(q) {
   const g = parseGps(q);
   if (g) return { name: q, lat: g.lat, lng: g.lng };
-  const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'json', limit: 1, addressdetails: 1, countrycodes: 'us,ca', 'accept-language': 'fr' });
+  const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ ...nomQuery(q), format: 'json', limit: 1, addressdetails: 1, 'accept-language': 'fr' });
   const x = (await fetch(u).then(r => r.json()))[0];
   if (!x) return null;
   const a = x.address || {}, code = (a['ISO3166-2-lvl4'] || '').split('-')[1];
@@ -2995,7 +3005,7 @@ $('ntGo').onclick = async () => {
   let a, b;
   try { [a, b] = await Promise.all([ntPick.from || placeFromText(from), ntPick.to || placeFromText(to)]); }
   catch { msg.textContent = 'Recherche impossible (Internet ?). Réessayez, ou touchez « 📍 Sur la carte ».'; return; }
-  if (!a || !b) { msg.textContent = `Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».`; return; }
+  if (!a || !b) { msg.textContent = isPostal(!a ? from : to) ? `Code postal introuvable : « ${!a ? from : to} ». Tapez plutôt la ville (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».` : `Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».`; return; }
   $('ntDlg').close();
   const id = addTrip('blank', n, [a, b]);
   layersFor(id, { clean: true });
@@ -4504,7 +4514,7 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
     let a, b;
     try { [a, b] = await Promise.all([ppPicked.From || placeFromText(from), ppPicked.To || placeFromText(to)]); }
     catch { say('Recherche impossible (Internet ?). Réessayez dans un moment.', false); return; }
-    if (!a || !b) { say(`Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »).`, false); return; }
+    if (!a || !b) { say(isPostal(!a ? from : to) ? `Code postal introuvable : « ${!a ? from : to} ». Tapez plutôt la ville (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».` : `Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »).`, false); return; }
     const s0 = trip.steps[0], sN = trip.steps[trip.steps.length - 1];
     Object.assign(s0, { name: a.name, lat: a.lat, lng: a.lng });
     Object.assign(sN, { name: b.name, lat: b.lat, lng: b.lng });
