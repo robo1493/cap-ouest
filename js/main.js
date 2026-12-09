@@ -2972,15 +2972,58 @@ const blankMap = on => {
 };
 function newTripFlow() {
   blankMap(true);
-  ntPick.from = ntPick.to = null;
+  ntPick.from = ntPick.to = null; ntBusy = false;
   $('ntName').value = $('ntFrom').value = $('ntTo').value = '';
-  $('ntFromOk').textContent = $('ntToOk').textContent = $('ntMsg').textContent = '';
+  ['ntFromOk', 'ntToOk', 'ntMsg'].forEach(id => { $(id).textContent = ''; $(id).className = 'acctMsg'; });
   $('ntDlg').showModal();
   $('ntName').focus();
 }
+// v2.72 : comme les Premiers pas : chaque case vérifiée en la quittant (✔ vert / ✖ rouge dessous) ;
+// quand les deux endroits sont trouvés, le voyage se crée tout seul (nom facultatif) et la carte s'affiche.
+const ntLbl = k => k === 'from' ? 'Départ' : 'Destination';
+const ntK = k => k === 'from' ? 'From' : 'To';
+const ntFieldMsg = (k, t, ok) => { const m = $('nt' + ntK(k) + 'Ok'); m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
+const ntSay = (t, ok) => { const m = $('ntMsg'); m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
+const ntSetPicked = (k, pl) => { ntPick[k] = pl; $('nt' + ntK(k)).value = pl.name; ntFieldMsg(k, `✔ ${ntLbl(k)} trouvé : ${pl.name} (GPS ${pl.lat.toFixed(4)}, ${pl.lng.toFixed(4)})`, true); };
+const ntSeq = { from: 0, to: 0 };
+async function ntCheck(k) {
+  const v = $('nt' + ntK(k)).value.trim();
+  if (!v) { ntPick[k] = null; ntFieldMsg(k, ''); return null; }
+  if (ntPick[k] && ntPick[k].name === v) return ntPick[k];
+  const n = ++ntSeq[k];
+  ntFieldMsg(k, 'Recherche…');
+  let pl = null;
+  try { pl = await placeFromText(v); }
+  catch { if (n === ntSeq[k]) ntFieldMsg(k, '✖ Recherche impossible (Internet ?). Réessayez dans un moment.', false); return null; }
+  if (n !== ntSeq[k]) return ntPick[k];
+  if (!pl) {
+    ntPick[k] = null;
+    ntFieldMsg(k, isPostal(v) ? `✖ Code postal introuvable : « ${v} ». Tapez plutôt la ville (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».` : `✖ Endroit introuvable : « ${v} ». Ajoutez la province ou l’État (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».`, false);
+    return null;
+  }
+  ntSetPicked(k, pl);
+  return pl;
+}
+let ntBusy = false;
+function ntCreate() {
+  const a = ntPick.from, b = ntPick.to;
+  if (!a || !b || ntBusy || !$('ntDlg').open) return;
+  ntBusy = true;
+  const n = $('ntName').value.trim() || `${a.name.split(',')[0]} → ${b.name.split(',')[0]}`;
+  ntSay(`✔ Les deux endroits sont trouvés. Création de « ${n} »…`, true);
+  setTimeout(() => {
+    if (!$('ntDlg').open) { ntBusy = false; return; }   // annulé entre-temps
+    $('ntDlg').close();
+    const id = addTrip('blank', n, [a, b]);
+    layersFor(id, { clean: true });
+    tripsReload(`Création de « ${n} » : ${a.name} → ${b.name}…`);
+  }, 1200);
+}
 ['from', 'to'].forEach(k => {
   const K = k === 'from' ? 'From' : 'To';
-  $('nt' + K).oninput = () => { ntPick[k] = null; $('nt' + K + 'Ok').textContent = ''; };
+  $('nt' + K).oninput = () => { ntPick[k] = null; ntFieldMsg(k, ''); ntSay(''); };
+  $('nt' + K).addEventListener('change', async () => { if (await ntCheck(k) && ntPick.from && ntPick.to) ntCreate(); });
+  $('nt' + K).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
   $('nt' + K + 'Map').onclick = () => {
     picking = k;
     $('ntDlg').close();
@@ -2998,29 +3041,21 @@ map.on('click', async e => {
   pickEnd();
   if (pickMark) map.removeLayer(pickMark);
   pickMark = L.circleMarker(e.latlng, { pane: 'pickPane', radius: 12, color: '#e53935', weight: 3, fill: false, interactive: false }).addTo(map);
-  $('nt' + K + 'Ok').textContent = 'Recherche du nom de l’endroit…';
+  ntFieldMsg(k, 'Recherche du nom de l’endroit…');
   $('ntDlg').showModal();
   const pl = await placeFromLatLng(e.latlng.lat, e.latlng.lng);
-  ntPick[k] = pl;
-  $('nt' + K).value = pl.name;
-  $('nt' + K + 'Ok').textContent = `✔ Placé sur la carte (GPS ${pl.lat.toFixed(5)}, ${pl.lng.toFixed(5)})`;
+  ntSetPicked(k, pl);
   if (pickMark) { map.removeLayer(pickMark); pickMark = null; }
+  if (ntPick.from && ntPick.to) ntCreate();
 });
 $('ntCancel').onclick = () => { $('ntDlg').close(); blankMap(false); };
 $('ntDlg').addEventListener('cancel', () => blankMap(false));   // touche Échap
 $('ntGo').onclick = async () => {
-  const n = $('ntName').value.trim(), from = $('ntFrom').value.trim(), to = $('ntTo').value.trim(), msg = $('ntMsg');
-  if (!n) { msg.textContent = 'Donnez un nom au voyage.'; return; }
-  if (!from || !to) { msg.textContent = 'Indiquez le départ et la destination (tapez un endroit ou touchez « 📍 Sur la carte »).'; return; }
-  msg.textContent = 'Recherche des endroits…';
-  let a, b;
-  try { [a, b] = await Promise.all([ntPick.from || placeFromText(from), ntPick.to || placeFromText(to)]); }
-  catch { msg.textContent = 'Recherche impossible (Internet ?). Réessayez, ou touchez « 📍 Sur la carte ».'; return; }
-  if (!a || !b) { msg.textContent = isPostal(!a ? from : to) ? `Code postal introuvable : « ${!a ? from : to} ». Tapez plutôt la ville (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».` : `Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».`; return; }
-  $('ntDlg').close();
-  const id = addTrip('blank', n, [a, b]);
-  layersFor(id, { clean: true });
-  tripsReload(`Création de « ${n} » : ${a.name} → ${b.name}…`);
+  if (!$('ntFrom').value.trim() || !$('ntTo').value.trim()) { ntSay('Indiquez le départ et la destination (tapez un endroit ou touchez « 📍 Sur la carte »).', false); return; }
+  ntSay('Vérification des endroits…');
+  const [a, b] = await Promise.all([ntCheck('from'), ntCheck('to')]);
+  if (!a || !b) { ntSay(`✖ ${!a ? 'Le départ' : 'La destination'} n’est pas trouvé : voyez le message rouge sous la case.`, false); return; }
+  ntCreate();
 };
 function copyTripFlow() {
   const n = prompt('Nom de la copie :', 'Copie de ' + trip.name)?.trim();

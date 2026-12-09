@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.71</small></div>
+  <div class="logo">CapRoute RV <small>v2.72</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -246,16 +246,16 @@
   <!-- ============ 🗺 NOUVEAU VOYAGE (fenêtre) ============ -->
   <dialog id="ntDlg" class="ntDlg">
     <h2 style="margin-top:0">🗺 Nouveau voyage</h2>
-    <label class="lbl" for="ntName">Nom du voyage</label>
-    <input id="ntName" class="inp" placeholder="ex. Essais Montréal">
+    <label class="lbl" for="ntName">Nom du voyage (facultatif)</label>
+    <input id="ntName" class="inp" placeholder="ex. Essais Montréal (sinon : « Départ → Destination »)">
     <label class="lbl" for="ntFrom">Départ</label>
-    <div class="row"><input id="ntFrom" class="inp" placeholder="ex. Montréal (ville, adresse ou GPS)" autocomplete="off"><button class="btn sm" id="ntFromMap" type="button">📍 Sur la carte</button></div>
-    <div class="src" id="ntFromOk"></div>
+    <div class="row"><input id="ntFrom" class="inp" placeholder="ex. Montréal (ville, adresse, code postal ou GPS)" autocomplete="off"><button class="btn sm" id="ntFromMap" type="button">📍 Sur la carte</button></div>
+    <div class="acctMsg" id="ntFromOk" role="status" aria-live="polite"></div>
     <label class="lbl" for="ntTo">Destination</label>
-    <div class="row"><input id="ntTo" class="inp" placeholder="ex. Joliette (ville, adresse ou GPS)" autocomplete="off"><button class="btn sm" id="ntToMap" type="button">📍 Sur la carte</button></div>
-    <div class="src" id="ntToOk"></div>
-    <div class="src">Tapez un endroit, ou touchez « 📍 Sur la carte » puis l’endroit voulu.</div>
-    <div class="src" id="ntMsg" style="color:var(--warn)"></div>
+    <div class="row"><input id="ntTo" class="inp" placeholder="ex. Joliette (ville, adresse, code postal ou GPS)" autocomplete="off"><button class="btn sm" id="ntToMap" type="button">📍 Sur la carte</button></div>
+    <div class="acctMsg" id="ntToOk" role="status" aria-live="polite"></div>
+    <div class="src">Chaque endroit est vérifié dès que vous quittez la case. Quand les deux sont trouvés, le voyage se crée et la carte s’affiche avec le trajet.</div>
+    <div class="acctMsg" id="ntMsg" role="status" aria-live="polite"></div>
     <div class="row mt"><button class="btn pri" id="ntGo" type="button">Créer le voyage</button><button class="btn" id="ntCancel" type="button">Annuler</button></div>
   </dialog>
 
