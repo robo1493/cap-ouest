@@ -77,6 +77,11 @@ function loadSettings() {
     baseMap: (!s.baseMapTemp && s.baseMap) || 'plan',   // satellite temporaire (« Vue satellite ») oublié au redémarrage
     usEntry: s.usEntry || '',
     septennial: !!s.septennial,
+    nationality: s.nationality || 'ca',   // v2.75 : gardés au redémarrage (avant : perdus)
+    i94: s.i94 || '',
+    // v2.75 : province de résidence ; la partie RAMQ ne s'affiche que pour le Québec.
+    // Appareil de l'auteur (profil perso) ou année septennale déjà cochée → Québec d'office.
+    province: s.province ?? (profile === 'perso' || s.septennial ? 'QC' : ''),
     lPer100: s.lPer100 || 0,
     fuelAuto: s.fuelAuto !== false,   // consommation et prix tirés du journal des pleins quand il y en a assez
     usdCad: s.usdCad || 1.38,

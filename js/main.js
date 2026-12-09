@@ -2398,7 +2398,14 @@ function renderDays() {
   $('dNatNote').textContent = NAT_NOTE[rule.n];
   $('dI94Row').hidden = rule.n !== 'b2';
   $('dI94').value = settings.i94 || '';
-  $('dQcCol').hidden = rule.n !== 'ca';
+  // v2.75 : RAMQ seulement pour un résident du Québec (province choisie en tête de la boîte)
+  const prov = settings.province || '';
+  $('dProvRow').hidden = rule.n !== 'ca';
+  $('dProv').value = prov;
+  $('dQcCol').hidden = rule.n !== 'ca' || prov !== 'QC';
+  $('dProvNote').textContent = rule.n !== 'ca' ? ''
+    : !prov ? 'Résident du Québec ? Choisissez Québec pour voir les jours hors Québec (RAMQ).'
+    : prov !== 'QC' ? 'Le compteur d’absence de la province (assurance maladie) n’existe que pour le Québec pour l’instant ; vérifiez la règle de votre province.' : '';
   $('dUsMaxLbl').textContent = rule.per === 'year' ? 'Maximum sur 12 mois glissants' : 'Plus long séjour continu';
   $('dUsPlanned').textContent = `${planned} j`;
   $('dUsMax').textContent = `${max} / ${LIM} j`;
@@ -2458,6 +2465,7 @@ function renderDays() {
 }
 $('dQcSept').onchange = e => { settings.septennial = e.target.checked; saveSettings(); renderDays(); };
 $('dUsEntry').onchange = e => { settings.usEntry = e.target.value; saveSettings(); renderDays(); };
+$('dProv').onchange = e => { settings.province = e.target.value; saveSettings(); renderDays(); };
 $('dNat').onchange = e => { settings.nationality = e.target.value; saveSettings(); renderDays(); };
 $('dI94').onchange = e => { settings.i94 = e.target.value; saveSettings(); renderDays(); };
 

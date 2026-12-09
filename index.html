@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.74</small></div>
+  <div class="logo">CapRoute RV <small>v2.75</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -391,7 +391,15 @@
           <button class="btn pri" id="daysAckBtn">J’ai compris</button>
           <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a> <a class="src" href="confidentialite.html" style="margin-left:10px">Confidentialité</a>
         </div>
-        <div class="note" id="dNoUs" hidden>🇺🇸 Ce trajet ne passe pas par les États-Unis : aucun compteur de jours américains. Il apparaîtra dès qu’une étape sera aux États-Unis.</div>
+        <div class="field" id="dProvRow"><span>Votre province de résidence</span><select class="inp" id="dProv" style="width:auto">
+          <option value="">— à choisir —</option>
+          <option value="QC">Québec</option><option value="ON">Ontario</option><option value="NB">Nouveau-Brunswick</option>
+          <option value="NS">Nouvelle-Écosse</option><option value="PE">Île-du-Prince-Édouard</option><option value="NL">Terre-Neuve-et-Labrador</option>
+          <option value="MB">Manitoba</option><option value="SK">Saskatchewan</option><option value="AB">Alberta</option>
+          <option value="BC">Colombie-Britannique</option><option value="YT">Yukon</option><option value="NT">Territoires du Nord-Ouest</option><option value="NU">Nunavut</option>
+        </select></div>
+        <div class="src" id="dProvNote"></div>
+        <div class="note" id="dNoUs" hidden>Ce trajet ne passe pas par les États-Unis : aucun compteur de jours américains. Il apparaîtra dès qu’une étape sera aux États-Unis.</div>
         <div class="grid auto">
           <div id="dUsCol">
             <h3>🇺🇸 Jours aux États-Unis</h3>
