@@ -242,6 +242,10 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .stage.night:not(.sat) .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9); }
 .stage.night.sat .leaflet-tile-pane { filter: brightness(.6); }
 .stage.night .leaflet-container { background: #1b1d1f; }
+/* v2.77 : tracé presque noir invisible sur la carte de nuit → bleu clair vif (le jaune se confondait avec les péages), plus épais */
+.stage.night path.rtMain { stroke: #3fd2ff; stroke-opacity: .95; stroke-width: 5px; }
+.stage.night path.rtCar { stroke: #ff9f4a; stroke-opacity: .95; stroke-width: 5px; }
+.stage.night path.rtEst { stroke: #d0d0d0; stroke-opacity: .9; }
 .stage.night .drive { background: #1f2326; color: #e8e8e8; border-color: #3a3f44; }
 .stage.night .drive span, .stage.night .drive small, .stage.night .drive .src { color: #a9b0b6; }
 .stage.night .drive .big span { color: #e8e8e8; }

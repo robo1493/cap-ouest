@@ -310,9 +310,9 @@ function renderLines() {
   layers.fuel.clearLayers();
   if (!same && !blank) legs.flatMap(leg => leg.parts || [leg]).forEach(leg => {
     const style = leg.provider === 'ferry' ? { color: '#3d6fb4', weight: 3, opacity: .9, dashArray: '2 8' }
-      : leg.provider === 'estimate' ? { color: '#777', weight: 3, opacity: .8, dashArray: '6 8' }
-      : leg.provider === 'ors-car' ? { color: '#b4733d', weight: 4, opacity: .9 }
-      : { color: '#222', weight: 4, opacity: .8 };
+      : leg.provider === 'estimate' ? { color: '#777', weight: 3, opacity: .8, dashArray: '6 8', className: 'rtEst' }
+      : leg.provider === 'ors-car' ? { color: '#b4733d', weight: 4, opacity: .9, className: 'rtCar' }
+      : { color: '#222', weight: 4, opacity: .8, className: 'rtMain' };   // v2.77 : couleurs de nuit dans app.css (.stage.night)
     L.polyline(leg.coords, style).addTo(layers.lines);
   });
   if (!same) { renderTolls(); renderGrades(); }
