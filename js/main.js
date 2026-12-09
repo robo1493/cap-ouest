@@ -2273,7 +2273,7 @@ function renderList() {
       const ftag = (leg.ferry ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '')
         + (leg.grades?.length ? ` · ⛰ ${leg.grades.length} pente${leg.grades.length > 1 ? 's' : ''} raide${leg.grades.length > 1 ? 's' : ''} (max ~${fmt(Math.max(...leg.grades.map(g => Math.abs(g.pct))))} %)` : '');
       html += isBlankTrip()
-        ? `<div class="leg">↓ Touchez le départ, puis la destination, pour les choisir</div>`
+        ? `<div class="leg"><button class="btn sm pri" onclick="newTripFlow(true)">📍 Choisir le départ et la destination</button></div>`
         : leg.provider === 'ferry'
         ? `<div class="leg">↓ ⛴ traversier · ~${fmtH(leg.h)}</div>`
         : `<div class="leg ${long ? 'long' : ''}">↓ ${fmt(leg.km)} km${ftag}${leg.h ? ' · ' + fmtH(leg.h) : ''}${tag}${long ? ` · plus de ${fmt(maxKm())} km` : leg.km > maxKm() && s.extra?.longOk ? ' · long accepté ✔' : ''}</div>`;
@@ -2283,9 +2283,9 @@ function renderList() {
     const nightsInput = isNight(s) ? ` · <input type="number" class="nt" min="0" max="365" value="${s.nights}" onchange="act('setNights', ${i}, +this.value)" title="Nuits (0 = arrêt de visite)"> ${s.nights === 0 ? 'nuit · 📍 visite' : 'nuit' + (s.nights > 1 ? 's' : '')}` : '';
     html += `<div class="step">
       <span class="n ${s.type}">${s.type === 'start' ? '⌂' : s.type === 'dest' ? '★' : s.nights === 0 ? '📍' : n}</span>
-      <div class="d"><b onclick="focusStep(${i})">${esc(s.name)}</b>
+      <div class="d"><b onclick="${isBlankTrip() ? 'newTripFlow(true)' : `focusStep(${i})`}">${esc(s.name)}</b>
         <small>${s.type === 'start' ? 'Départ ' : s.type === 'dest' ? 'Arrivée ' : ''}${dateInput}${nightsInput}</small>
-        <small class="gps">GPS <input value="${gpsText(s)}" title="${esc(GPS_HELP)}" onchange="act('gps', ${i}, this.value)"></small>
+        <small class="gps">GPS <input value="${isBlankTrip() ? '' : gpsText(s)}" title="${esc(GPS_HELP)}" onchange="act('gps', ${i}, this.value)"></small>
         ${milestoneHtml(i)}${s.extra?.note ? `<small>ℹ ${esc(s.extra.note)}</small>` : ''}${s.extra?.addr ? `<small>📍 <a href="${goUrl(s)}" target="_blank" rel="noopener">${esc(s.extra.addr)}</a></small>` : ''}${s.extra?.alts?.length ? `<small>🔁 Rechange : ${s.extra.alts.map(a => esc(a.name)).join(' · ')}</small>` : ''}</div>
       ${isNight(s) ? `<div class="ctl"><button onclick="act('up', ${i})" title="Monter">↑</button><button onclick="act('down', ${i})" title="Descendre">↓</button></div>` : ''}
     </div>`;
@@ -2983,10 +2983,21 @@ const blankMap = on => {
   if (on) { map.closePopup(); openView('map'); setTimeout(() => map.invalidateSize(), 50); $('tripTitle').textContent = '🗺 Nouveau voyage en préparation…'; }
   else renderTripTitle();
 };
-function newTripFlow() {
+// v2.78 : fill = même fenêtre pour remplir le voyage OUVERT (voyage effacé : départ et destination « à changer »)
+let ntFill = false;
+window.newTripFlow = (...a) => newTripFlow(...a);
+function newTripFlow(fill = false) {
+  ntFill = fill === true;
   blankMap(true);
+  if (ntFill) $('tripTitle').textContent = '🗺 Choix du départ et de la destination…';
   ntPick.from = ntPick.to = null; ntBusy = false;
   $('ntName').value = $('ntFrom').value = $('ntTo').value = '';
+  if (ntFill && !/^Mon voyage$| → /.test(trip.name || '')) $('ntName').value = trip.name || '';   // nom automatique « A → B » : refait avec les nouveaux endroits
+  $('ntTitle').textContent = ntFill ? '🗺 Départ et destination du voyage' : '🗺 Nouveau voyage';
+  $('ntGo').textContent = ntFill ? 'Placer sur la carte' : 'Créer le voyage';
+  $('ntHelp').textContent = ntFill
+    ? 'Chaque endroit est vérifié dès que vous quittez la case. Quand les deux sont trouvés, ils sont placés dans ce voyage et la carte s’affiche avec le trajet.'
+    : 'Chaque endroit est vérifié dès que vous quittez la case. Quand les deux sont trouvés, le voyage se crée et la carte s’affiche avec le trajet.';
   ['ntFromOk', 'ntToOk', 'ntMsg'].forEach(id => { $(id).textContent = ''; $(id).className = 'acctMsg'; });
   $('ntDlg').showModal();
   $('ntName').focus();
@@ -3023,10 +3034,22 @@ function ntCreate() {
   if (!a || !b || ntBusy || !$('ntDlg').open) return;
   ntBusy = true;
   const n = $('ntName').value.trim() || `${a.name.split(',')[0]} → ${b.name.split(',')[0]}`;
-  ntSay(`✔ Les deux endroits sont trouvés. Création de « ${n} »…`, true);
+  ntSay(ntFill ? `✔ Les deux endroits sont trouvés. Placement sur la carte…` : `✔ Les deux endroits sont trouvés. Création de « ${n} »…`, true);
   setTimeout(() => {
     if (!$('ntDlg').open) { ntBusy = false; return; }   // annulé entre-temps
     $('ntDlg').close();
+    if (ntFill) {   // v2.78 : voyage ouvert rempli sur place
+      ntBusy = false; ntFill = false;
+      const s0 = trip.steps[0], sN = trip.steps[trip.steps.length - 1];
+      Object.assign(s0, { name: a.name, lat: a.lat, lng: a.lng });
+      Object.assign(sN, { name: b.name, lat: b.lat, lng: b.lng });
+      trip.name = n;
+      blankMap(false);
+      refresh(true); renderList(); renderMarkers(); renderTripTitle(); renderTrips();
+      setTimeout(() => { try { fitRoute(); } catch {} }, 300);
+      undoToast(`✔ Placé : ${a.name} → ${b.name}. Le trajet se calcule.`, false);
+      return;
+    }
     const id = addTrip('blank', n, [a, b]);
     layersFor(id, { clean: true });
     tripsReload(`Création de « ${n} » : ${a.name} → ${b.name}…`);
@@ -3145,6 +3168,7 @@ function emptyTripFlow() {
   resetTrip();
   trip.name = name; saveTrip();
   renderMarkers(); recompute(); fitRoute(); renderTrips();
+  setTimeout(() => newTripFlow(true), 400);   // v2.78 : on enchaîne sur le choix du départ et de la destination
 }
 $('resetBtn').onclick = emptyTripFlow;
 
