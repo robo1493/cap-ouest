@@ -3847,6 +3847,21 @@ const authBack = (() => {
   if (p.get('access_token') || p.get('code')) return { ok: true };
   return null;
 })();
+// v2.70 : le lien du courriel ouvre souvent un NOUVEL onglet. Les onglets de CapRoute RV se parlent :
+// le nouvel onglet dit « connecté », l'ancien affiche « continuez dans l'autre onglet » et répond « je suis là »,
+// et le nouvel onglet ajoute « vous pouvez fermer l'ancien onglet ».
+const ppBC = 'BroadcastChannel' in window ? new BroadcastChannel('capouest-pp') : null;
+ppBC?.addEventListener('message', ({ data }) => {
+  if (data?.t === 'signedin') {
+    const txt = '✔ Votre compte est activé dans l’autre onglet CapRoute RV (ouvert par le lien du courriel). Continuez le guide dans cet autre onglet : vous pouvez fermer celui-ci.';
+    $('syncMsg').textContent = txt;
+    if ($('ppDlg').open) { $('ppBody').querySelector('.ppOther')?.remove(); $('ppBody').insertAdjacentHTML('afterbegin', `<div class="acctMsg ok ppOther">${txt}</div>`); }
+    else undoToast(txt, false);
+    ppBC.postMessage({ t: 'here' });
+  } else if (data?.t === 'here' && !$('syncMsg').textContent.includes('ancien onglet')) {
+    $('syncMsg').textContent += ' Le guide était aussi ouvert dans un autre onglet CapRoute RV : vous pouvez fermer cet ancien onglet et continuer ici.';
+  }
+});
 // v2.31 : retour d'un lien « Sign in » réussi → fenêtre « Choisissez votre mot de passe » ; la synchro attend
 if (authBack?.ok) holdSync(true);
 initSync().then(() => loadLieux());
@@ -3854,6 +3869,7 @@ setInterval(() => { if (document.visibilityState === 'visible') loadLieux(); }, 
 if (authBack?.ok) {
   const dlg = $('passDlg'), msg = $('passDlgMsg');
   const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname);
+    try { ppBC?.postMessage({ t: 'signedin' }); } catch {}   // v2.70 : prévient l'ancien onglet (où le guide était ouvert)
     // v2.69 : pendant les Premiers pas, on revient au guide (étape 2, message vert visible) au lieu de laisser l'utilisateur seul
     if (ppStarted() && window.ppOpen) { if (text) $('syncMsg').textContent = text; window.ppOpen(1); return; }
     if (text) { openView('params'); openParam('syncBox'); $('syncMsg').textContent = text; } };
@@ -4445,7 +4461,7 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
     { t: '☁ Créer votre compte', ids: ['syncBox'], html: `<ol style="margin:0;padding-left:22px">
       <li>Touchez <b>Créer mon compte</b>, entrez votre courriel, cochez la case, puis <b>Créer mon compte</b>.</li>
       <li>Ouvrez le courriel de <b>Supabase Auth</b> (en anglais ; regardez aussi dans les indésirables) et cliquez <b>Sign in</b>, dans ce même navigateur.</li>
-      <li>CapRoute RV s’ouvre, connecté : choisissez votre <b>mot de passe</b> 🔑, puis touchez <b>🚀 Revenir aux Premiers pas</b> en bas à gauche.</li></ol>
+      <li>CapRoute RV s’ouvre (souvent dans un <b>nouvel onglet</b>), connecté : choisissez votre <b>mot de passe</b> 🔑. Le guide revient tout seul dans ce nouvel onglet ; vous pourrez fermer l’ancien.</li></ol>
       <p class="src">Déjà un compte ? Touchez « J’ai déjà un compte ».</p>` },
     { t: '🚛 Le trajet poids lourd', ids: ['routeBox'], html: `<p>Une fois connecté, vos trajets sont calculés <b>pour votre VR</b> : ponts bas, poids, longueur, tunnels interdits au propane, péages. Les pentes raides sont signalées (⛰), pas évitées. <b>Aucune clé à créer.</b></p>
       <p>Touchez <b>Tester</b> ci-dessous : le message doit être vert.</p>` },
