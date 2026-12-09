@@ -4170,6 +4170,9 @@ function renderRigType() {
   $('rigMine').hidden = !t; $('rigPick').hidden = !!t;
   document.querySelectorAll('[data-rig]').forEach(el => { el.hidden = (el.dataset.rig === 'mh') !== mh; });
   document.querySelectorAll('.rigCls').forEach(el => { el.textContent = mh ? 'Classe ' + t + (t === 'B' ? ' (fourgonnette)' : '') : ''; });
+  // v2.76 : ⛽ Carburant rangé dans la carte du véhicule qui roule (🛻 Camion, ou 🚌 Autocaravane A / B / C), juste avant le réservoir
+  const tank = document.querySelector(`[data-eq="${mh ? 'mhTank' : 'truckTank'}"]`)?.closest('.field');
+  if (tank && $('fuelTypeRow').nextElementSibling !== tank) tank.before($('fuelTypeRow'));
 }
 // v2.25 : changer de type vide toute la fiche (Énergie et Ensemble compris), après confirmation s'il y a des valeurs
 $('rigType').onchange = () => {
@@ -4514,7 +4517,7 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
       <p class="src">Déjà un compte ? Touchez « J’ai déjà un compte ».</p>` },
     { t: '🚛 Le trajet poids lourd', ids: ['routeBox'], html: `<p>Une fois connecté, vos trajets sont calculés <b>pour votre VR</b> : ponts bas, poids, longueur, tunnels interdits au propane, péages. Les pentes raides sont signalées (⛰), pas évitées. <b>Aucune clé à créer.</b></p>
       <p>Touchez <b>Tester</b> ci-dessous : le message doit être vert.</p>` },
-    { t: '🚐 Décrire votre VR', ids: ['rigTypeRow', 'fuelTypeRow', 'rigPick', 'rigMine', 'rythmeBox'], html: `<p>Choisissez d’abord votre <b>type de VR</b> et votre <b>carburant</b> (diesel ou essence), puis remplissez ce que vous savez. Le plus important : <b>📏 Ensemble › 🚛 Dimensions pour le trajet</b> (surtout la hauteur, pour les ponts bas), ou touchez <b>🧮 Calculer à partir de ma fiche</b>.</p>
+    { t: '🚐 Décrire votre VR', ids: ['rigTypeRow', 'rigPick', 'rigMine', 'rythmeBox'], html: `<p>Choisissez d’abord votre <b>type de VR</b>, puis votre <b>carburant</b> (diesel ou essence, dans 🛻 Camion ou 🚌 Autocaravane), et remplissez ce que vous savez. Le plus important : <b>📏 Ensemble › 🚛 Dimensions pour le trajet</b> (surtout la hauteur, pour les ponts bas), ou touchez <b>🧮 Calculer à partir de ma fiche</b>.</p>
       <p>Tout en bas : vos <b>kilomètres maximum par jour</b>.</p>` },
     { t: '🗺 Planifier un premier trajet', ids: ['ppTrip', 'orgSec'], on: ppTripFill, html: `<p>Entrez votre départ et votre destination, puis touchez <b>✔ Placer sur la carte</b>.</p>
       <p>Pour ajouter des arrêts : <b>🗺 Voir la carte</b>, puis <b>+ Étape</b> et touchez la carte ; revenez ensuite avec <b>🚀</b> en bas à gauche. Enfin, les deux aides ci-dessous remettent les étapes en ordre et proposent les nuits.</p>` },
