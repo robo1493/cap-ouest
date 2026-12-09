@@ -2408,6 +2408,11 @@ function renderDays() {
     : 'Aucun jour aux États-Unis dans le trajet planifié.';
   $('hudDays').textContent = `🇺🇸 ${max}/${LIM} j`;
   $('hudDays').className = 'chip ' + (max > LIM ? 'x' : '');
+  // v2.74 : trajet sans étape aux États-Unis → partie américaine cachée (ni compteur, ni pastille)
+  const noUs = planned === 0;
+  $('dUsCol').hidden = noUs; $('dUsCalcNote').hidden = noUs;
+  $('dNoUs').hidden = !noUs;
+  $('hudDays').hidden = noUs;
 
   // Calculateur : date d'entrée de l'automne → dernier jour possible aux États-Unis
   const entryIso = settings.usEntry || `${parseIso(trip.startIso).getFullYear()}-09-15`;

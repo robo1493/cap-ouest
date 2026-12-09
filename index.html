@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.73</small></div>
+  <div class="logo">CapRoute RV <small>v2.74</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -391,8 +391,9 @@
           <button class="btn pri" id="daysAckBtn">J’ai compris</button>
           <a class="src" href="conditions.html" style="margin-left:10px">Conditions d’utilisation</a> <a class="src" href="confidentialite.html" style="margin-left:10px">Confidentialité</a>
         </div>
+        <div class="note" id="dNoUs" hidden>🇺🇸 Ce trajet ne passe pas par les États-Unis : aucun compteur de jours américains. Il apparaîtra dès qu’une étape sera aux États-Unis.</div>
         <div class="grid auto">
-          <div>
+          <div id="dUsCol">
             <h3>🇺🇸 Jours aux États-Unis</h3>
             <div class="field"><span>Votre nationalité</span><select class="inp" id="dNat" style="width:auto">
               <option value="ca">Canadienne (sans visa)</option>
@@ -419,7 +420,7 @@
             <div class="note" id="dQcNote"></div>
           </div>
         </div>
-        <div class="src mt">Calculs simplifiés : un jour passé en partie aux États-Unis compte (jours de passage inclus). Le test fiscal américain réel est une formule sur 3 ans (formulaire 8840). À valider avec la RAMQ et un fiscaliste Canada–États-Unis.</div>
+        <div class="src mt" id="dUsCalcNote">Calculs simplifiés : un jour passé en partie aux États-Unis compte (jours de passage inclus). Le test fiscal américain réel est une formule sur 3 ans (formulaire 8840). À valider avec la RAMQ et un fiscaliste Canada–États-Unis.</div>
         <div class="note mt">⚠️ <b>Calcul indicatif seulement.</b> Ces calculs ne remplacent pas l’information officielle du gouvernement du Canada, de la RAMQ ni des autorités américaines. <b>Vous êtes responsable de vérifier vos jours de présence et votre admissibilité</b> auprès de la RAMQ, de l’Agence des services frontaliers du Canada et des autorités américaines. CapRoute RV ne garantit pas l’exactitude de ces chiffres. Les règles peuvent changer : vérifiez-les avant chaque départ. <a href="conditions.html">Conditions d’utilisation</a>.
           <br>Sources officielles : <a href="https://voyage.gc.ca/voyager/vivre-etranger/retraite" target="_blank" rel="noopener">Gouvernement du Canada : la retraite à l’étranger (hivernants)</a> ·
           <a href="https://voyage.gc.ca/destinations/etats-unis" target="_blank" rel="noopener">Gouvernement du Canada : conseils pour les États-Unis</a> ·
