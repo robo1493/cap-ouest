@@ -2926,12 +2926,23 @@ function nomQuery(q) {
   return { q: t, countrycodes: 'us,ca' };
 }
 const isPostal = q => !('q' in nomQuery(q));
+// v2.68 : code canadien absent d’OpenStreetMap → centre du secteur postal (3 premiers caractères).
+// Table fsa-ca.json : GeoNames (CC-BY 4.0, www.geonames.org), ~1 650 secteurs.
+let fsaTable = null;
+async function fsaPlace(q) {
+  const n = nomQuery(q);
+  if (n.countrycodes !== 'ca') return null;
+  try { fsaTable ||= await fetch('fsa-ca.json').then(r => r.json()); } catch { return null; }
+  const k = n.postalcode.slice(0, 3), f = fsaTable[k];
+  const nm = f && f[2].replace(/\s*\(.*\)/, '').replace(/^(North|South|East|West|Central|Downtown)\s+/i, '').replace(/\s+(North|South|East|West|Central|Northeast|Northwest|Southeast|Southwest|Downtown|Inner|Outer|Upper|Lower|Mid)\b.*?(?=, ..$)/i, '');
+  return f ? { name: nm + ' (secteur ' + k + ')', lat: f[0], lng: f[1], fsa: k } : null;
+}
 async function placeFromText(q) {
   const g = parseGps(q);
   if (g) return { name: q, lat: g.lat, lng: g.lng };
   const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ ...nomQuery(q), format: 'json', limit: 1, addressdetails: 1, 'accept-language': 'fr' });
   const x = (await fetch(u).then(r => r.json()))[0];
-  if (!x) return null;
+  if (!x) return fsaPlace(q);
   const a = x.address || {}, code = (a['ISO3166-2-lvl4'] || '').split('-')[1];
   const city = a.city || a.town || a.village || a.hamlet || a.municipality || x.display_name.split(',')[0];
   return { name: city + (code ? ', ' + code : ''), lat: +x.lat, lng: +x.lon };
