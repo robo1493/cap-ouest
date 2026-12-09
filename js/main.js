@@ -4517,47 +4517,90 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
   $('ppParam').onclick = () => open(ppStarted() ? cur : 0);
   $('ppFeedBtn').onclick = () => $('feedbackBtn').click();
   const say = (t, ok) => { const m = $('ppTripMsg'); m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
-  // v2.62 : 📍 Sur la carte : la fenêtre se ferme, on touche la carte, elle revient avec l'endroit trouvé
+  // v2.71 : chaque endroit est vérifié en quittant la case (✔ vert / ✖ rouge sous la case) ; quand les deux
+  // sont trouvés, le voyage est placé et la carte s'affiche avec le trajet (🚀 pour revenir au guide).
+  // ppPicked garde l'endroit trouvé : un nom affiché (« Lévis, QC (secteur G6W) ») n'est jamais recherché de nouveau.
   const ppPicked = { From: null, To: null };
+  const lbl = K => K === 'From' ? 'Départ' : 'Destination';
+  const fieldMsg = (K, t, ok) => { const m = $('pp' + K + 'Ok'); m.textContent = t; m.className = 'acctMsg ' + (ok ? 'ok' : ok === false ? 'err' : ''); };
+  const setPicked = (K, pl) => {
+    ppPicked[K] = pl; $('pp' + K).value = pl.name;
+    fieldMsg(K, `✔ ${lbl(K)} trouvé : ${pl.name} (GPS ${pl.lat.toFixed(4)}, ${pl.lng.toFixed(4)})`, true);
+  };
+  const ppSeq = { From: 0, To: 0 };
+  async function ppCheck(K) {
+    const v = $('pp' + K).value.trim();
+    if (!v) { ppPicked[K] = null; fieldMsg(K, ''); return null; }
+    if (ppPicked[K] && ppPicked[K].name === v) return ppPicked[K];
+    const n = ++ppSeq[K];
+    fieldMsg(K, 'Recherche…');
+    let pl = null;
+    try { pl = await placeFromText(v); }
+    catch { if (n === ppSeq[K]) fieldMsg(K, '✖ Recherche impossible (Internet ?). Réessayez dans un moment.', false); return null; }
+    if (n !== ppSeq[K]) return ppPicked[K];   // une recherche plus récente a pris le relais
+    if (!pl) {
+      ppPicked[K] = null;
+      fieldMsg(K, isPostal(v) ? `✖ Code postal introuvable : « ${v} ». Tapez plutôt la ville (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».` : `✖ Endroit introuvable : « ${v} ». Ajoutez la province ou l’État (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».`, false);
+      return null;
+    }
+    setPicked(K, pl);
+    return pl;
+  }
+  // Place le départ et la destination dans le voyage, puis montre la carte
+  function ppApply(showMap = true) {
+    const a = ppPicked.From, b = ppPicked.To;
+    if (!a || !b) return false;
+    const s0 = trip.steps[0], sN = trip.steps[trip.steps.length - 1];
+    Object.assign(s0, { name: a.name, lat: a.lat, lng: a.lng });
+    Object.assign(sN, { name: b.name, lat: b.lat, lng: b.lng });
+    if ($('ppDate').value) trip.startIso = $('ppDate').value;
+    refresh(true); renderList();
+    say(`✔ Placé sur la carte : ${a.name} → ${b.name}. Le trajet se calcule.`, true);
+    if (showMap) {
+      mini = true; $('ppDlg').close(); openView('map');
+      setTimeout(() => { try { fitRoute(); } catch {} }, 300);
+      undoToast(`✔ Trajet placé : ${a.name} → ${b.name}. Vérifiez sur la carte, puis touchez « 🚀 Revenir aux Premiers pas » en bas à gauche.`, false);
+    }
+    return true;
+  }
+  const bothThenMap = () => { if (ppPicked.From && ppPicked.To) ppApply(true); };
   ['From', 'To'].forEach(K => {
-    $('pp' + K).addEventListener('input', () => { ppPicked[K] = null; });
+    const inp = $('pp' + K);
+    inp.addEventListener('input', () => { ppPicked[K] = null; fieldMsg(K, ''); say(''); });
+    inp.addEventListener('change', async () => { if (await ppCheck(K)) bothThenMap(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
     $('pp' + K + 'Map').onclick = () => {
       window.ppPick = K; mini = true; $('ppDlg').close(); $('ppBack').hidden = true; openView('map');
       $('pickHintTxt').textContent = `Touchez la carte pour placer ${K === 'From' ? 'le départ' : 'la destination'}`;
       $('pickHint').classList.add('on'); $('map').classList.add('adding');
     };
   });
+  $('ppDate').addEventListener('change', () => { if (ppPicked.From && ppPicked.To && $('ppDate').value) { trip.startIso = $('ppDate').value; refresh(false); renderList(); } });
   map.on('click', async e => {
     const K = window.ppPick; if (!K) return;
     window.ppPick = null;
     $('pickHint').classList.remove('on'); $('map').classList.remove('adding');
     open(4);
-    say('Recherche du nom de l’endroit…');
+    fieldMsg(K, 'Recherche du nom de l’endroit…');
     const pl = await placeFromLatLng(e.latlng.lat, e.latlng.lng);
-    ppPicked[K] = pl; $('pp' + K).value = pl.name;
-    say(`✔ ${K === 'From' ? 'Départ' : 'Destination'} choisi sur la carte : ${pl.name}. Touchez « ✔ Placer sur la carte » quand les deux sont prêts.`, true);
+    setPicked(K, pl);
+    bothThenMap();
   });
+  // Bouton gardé pour ceux qui le cherchent : vérifie les deux cases, puis place et montre la carte
   $('ppPlace').onclick = async () => {
-    const from = $('ppFrom').value.trim(), to = $('ppTo').value.trim();
-    if (!from || !to) { say('Indiquez le départ et la destination (ville, adresse ou GPS).', false); return; }
-    say('Recherche des endroits…');
-    let a, b;
-    try { [a, b] = await Promise.all([ppPicked.From || placeFromText(from), ppPicked.To || placeFromText(to)]); }
-    catch { say('Recherche impossible (Internet ?). Réessayez dans un moment.', false); return; }
-    if (!a || !b) { say(isPostal(!a ? from : to) ? `Code postal introuvable : « ${!a ? from : to} ». Tapez plutôt la ville (ex. « Joliette, QC »), ou touchez « 📍 Sur la carte ».` : `Endroit introuvable : « ${!a ? from : to} ». Ajoutez la province ou l’État (ex. « Joliette, QC »).`, false); return; }
-    const s0 = trip.steps[0], sN = trip.steps[trip.steps.length - 1];
-    Object.assign(s0, { name: a.name, lat: a.lat, lng: a.lng });
-    Object.assign(sN, { name: b.name, lat: b.lat, lng: b.lng });
-    if ($('ppDate').value) trip.startIso = $('ppDate').value;
-    refresh(true); renderList();
-    $('ppFrom').value = a.name; $('ppTo').value = b.name;
-    say(`✔ Départ : ${a.name} → Destination : ${b.name}. Le trajet se calcule ; touchez « 🗺 Voir la carte » pour le voir.`, true);
+    if (!$('ppFrom').value.trim() || !$('ppTo').value.trim()) { say('Indiquez le départ et la destination (ville, adresse, code postal ou GPS).', false); return; }
+    say('Vérification des endroits…');
+    const [a, b] = await Promise.all([ppCheck('From'), ppCheck('To')]);
+    if (!a || !b) { say(`✖ ${!a ? 'Le départ' : 'La destination'} n’est pas trouvé : voyez le message rouge sous la case.`, false); return; }
+    ppApply(true);
   };
   function ppTripFill() {
     const blank = isBlankTrip();
-    // v2.62 : ce qui est déjà tapé reste (retour de « 📍 Sur la carte »)
-    if (!$('ppFrom').value) $('ppFrom').value = blank ? '' : trip.steps[0].name;
-    if (!$('ppTo').value) $('ppTo').value = blank ? '' : trip.steps[trip.steps.length - 1].name;
+    // v2.62 : ce qui est déjà tapé reste (retour de « 📍 Sur la carte ») ; v2.71 : un voyage déjà placé compte comme trouvé
+    [['From', trip.steps[0]], ['To', trip.steps[trip.steps.length - 1]]].forEach(([K, st]) => {
+      if ($('pp' + K).value || blank) return;
+      setPicked(K, { name: st.name, lat: st.lat, lng: st.lng });
+    });
     if (!$('ppDate').value) $('ppDate').value = trip.startIso || '';
   }
   // Lien « ?pp=1 » (page Premiers pas) : ouvre l'assistant ; sinon 🚀 offert si commencé et pas terminé
