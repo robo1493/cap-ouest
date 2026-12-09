@@ -60,11 +60,11 @@ export async function initSync() {
   if (user) syncNow(); else setStatus('signedout');
 }
 
-export async function signIn(email) {
+export async function signIn(email, back = '') {
   if (!sb) throw new Error('Synchronisation indisponible.');
   const { error } = await sb.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: location.origin + location.pathname },
+    options: { emailRedirectTo: location.origin + location.pathname + back },   // v2.69 : back = « ?pp=2 » pendant les Premiers pas
   });
   if (error) throw error;
 }

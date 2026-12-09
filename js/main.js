@@ -3668,7 +3668,7 @@ async function sendCode() {
   if (!/^\S+@\S+\.\S+$/.test(email)) { $('syncMsg').textContent = 'Entrez un courriel valide.'; $('syncEmail').focus(); return; }
   $('syncMsg').textContent = 'Envoi…';
   try {
-    await signIn(email);
+    await signIn(email, ppStarted() ? '?pp=2' : '');   // v2.69 : le lien du courriel ramène aux Premiers pas, même dans un autre navigateur
     // v2.11 : sans SMTP perso, Supabase envoie un lien (pas de code) ; au retour, l'appli ouvre « mot de passe »
     $('syncMsg').textContent = `✔ Courriel envoyé à ${email} (regardez aussi dans les indésirables). Ouvrez le courriel « Supabase Auth » et cliquez « Sign in » : CapRoute RV s’ouvrira, connecté. Vous pourrez alors choisir votre mot de passe.`;
   } catch (e) {
@@ -3853,7 +3853,10 @@ initSync().then(() => loadLieux());
 setInterval(() => { if (document.visibilityState === 'visible') loadLieux(); }, 10 * 60e3);
 if (authBack?.ok) {
   const dlg = $('passDlg'), msg = $('passDlgMsg');
-  const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname); if (text) { openView('params'); openParam('syncBox'); $('syncMsg').textContent = text; } };
+  const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname);
+    // v2.69 : pendant les Premiers pas, on revient au guide (étape 2, message vert visible) au lieu de laisser l'utilisateur seul
+    if (ppStarted() && window.ppOpen) { if (text) $('syncMsg').textContent = text; window.ppOpen(1); return; }
+    if (text) { openView('params'); openParam('syncBox'); $('syncMsg').textContent = text; } };
   $('passDlgSave').onclick = async () => {
     const pass = $('passDlgPass').value;
     if (pass.length < 8) { msg.className = 'acctMsg err'; msg.textContent = '✖ Le mot de passe doit avoir au moins 8 caractères.'; return; }
@@ -4543,9 +4546,13 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
   }
   // Lien « ?pp=1 » (page Premiers pas) : ouvre l'assistant ; sinon 🚀 offert si commencé et pas terminé
   if (new URLSearchParams(location.search).has('pp')) {
+    // v2.69 : « ?pp=2 » = retour du lien du courriel pendant les Premiers pas (peut-être dans un autre navigateur)
+    const n = +new URLSearchParams(location.search).get('pp') || 0;
     history.replaceState(null, '', location.pathname + location.hash);
     try { localStorage.setItem('capouest.welcome.v1', '1'); } catch {}
-    setTimeout(() => open(ppStarted() ? cur : 0), 600);
+    if (n > 1) { cur = Math.max(cur, Math.min(S.length - 1, n - 1)); try { localStorage.setItem(PK, String(cur)); } catch {} }
+    if (authBack?.ok) $('ppBack').hidden = false;   // la fenêtre du mot de passe passe d'abord ; elle rouvre ensuite le guide
+    else setTimeout(() => open(ppStarted() ? cur : 0), 600);
   } else $('ppBack').hidden = !ppStarted();
 }
 
