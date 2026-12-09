@@ -64,7 +64,7 @@ function tollSeg(coords) {
 // gardée si ≥ 1,5 km, moyenne ≥ 5 % et dénivelé ≥ 100 m.
 // → [{ km (début, depuis le départ du tronçon), len, pct (moyenne, + montée / − descente), max, drop (m), c }]
 export const GRADE_MIN = 0.06;
-export const GRADE_V = 2;   // version du calcul : les tronçons en cache d'une autre version sont recalculés
+export const GRADE_V = 3;   // v2.79 : 3 = traversiers (waytype) séparés des péages   // version du calcul : les tronçons en cache d'une autre version sont recalculés
 const G_KEEP = 0.04, G_AVG = 0.05, G_LEN = 1.5, G_DROP = 100;
 export function gradeSegs(c3) {
   if (c3.length < 3) return [];
@@ -149,6 +149,7 @@ function composeFerry(r1, f, t, r2) {
     parts: [r1, cross, r2],
     tolls: r1.tolls && r2.tolls ? [...r1.tolls, ...r2.tolls] : (r1.tolls === undefined || r2.tolls === undefined ? undefined : null),
     grades: r1.grades && r2.grades ? [...r1.grades, ...r2.grades] : (r1.grades === undefined || r2.grades === undefined ? undefined : null),
+    ferries: [...(r1.ferries || []), ...(r2.ferries || [])],
     ...(r1.pending || r2.pending ? { pending: true } : {}),
   };
 }
@@ -166,7 +167,7 @@ function roadCachedOrEstimate(a, b, opts) {
   const k = keyFor(a, b, opts), c = cache[k];
   if (c) {
     const coords = decodePolyline(c.poly);
-    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: c.tolls ?? (/^ors/.test(c.provider) ? undefined : null), grades: (c.gv === GRADE_V ? c.grades : undefined) ?? (/^ors/.test(c.provider) ? undefined : null) };
+    if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: (c.gv === GRADE_V || !/^ors/.test(c.provider) ? c.tolls : undefined) ?? (/^ors/.test(c.provider) ? undefined : null), ferries: c.ferries || [], grades: (c.gv === GRADE_V ? c.grades : undefined) ?? (/^ors/.test(c.provider) ? undefined : null) };
     delete cache[k];   // tracé qui ne va pas jusqu'aux étapes : à recalculer
   }
   return { ...estimate(a, b), pending: true };
@@ -210,7 +211,7 @@ function crosses(coords, box) {
 
 async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
   const v = opts.vehicle;
-  const body = { coordinates: [a, ...via, b].map(p => [p.lng, p.lat]), extra_info: ['tollways'], elevation: true };
+  const body = { coordinates: [a, ...via, b].map(p => [p.lng, p.lat]), extra_info: ['tollways', 'waytype'], elevation: true };   // v2.79 : waytype 9 = traversier
   if (profile === 'driving-hgv') {
     body.options = {
       vehicle_type: 'hgv',
@@ -248,9 +249,15 @@ async function ors(a, b, opts, profile = 'driving-hgv', via = []) {
     const hit = PROPANE_ZONES.find(z => !inBox(a, z.box) && !inBox(b, z.box) && crosses(coords, z.box));
     if (hit) return ors(a, b, opts, profile, [hit.via]);
   }
+  // v2.79 : OpenStreetMap marque souvent les traversiers « toll=yes » (ex. Marine Atlantic, North Sydney → Port aux Basques) :
+  // les bouts de type traversier (waytype 9) sont retirés des péages et rendus à part (leg.ferries)
+  const fr = (rt.extras?.waytype?.values || []).filter(v => v[2] === 9);
+  const onFerry = (i0, i1) => fr.reduce((n, [f0, f1]) => n + Math.max(0, Math.min(i1, f1) - Math.max(i0, f0)), 0);   // segments communs
   const tolls = (rt.extras?.tollways?.values || []).filter(v => v[2] === 1)
+    .filter(([i0, i1]) => onFerry(i0, i1) * 2 < Math.max(1, i1 - i0))   // surtout sur l'eau → traversier, pas péage
     .map(([i0, i1]) => tollSeg(coords.slice(i0, i1 + 1))).filter(t => t.km >= 0.3);
-  return { poly, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600, tolls, grades: ok3 ? gradeSegs(c3) : null };
+  const ferries = fr.map(([i0, i1]) => tollSeg(coords.slice(i0, i1 + 1))).filter(t => t.km >= 1);
+  return { poly, km: rt.summary.distance / 1000, h: rt.summary.duration / 3600, tolls, ferries, grades: ok3 ? gradeSegs(c3) : null };
 }
 
 // ORS (API publique) ne cherche une route qu'à 350 m autour d'un point. Si une étape est plus loin
@@ -316,7 +323,7 @@ export async function fetchMissing(steps, opts, { onLeg, onError, isStale }) {
     // Tracé ORS qui n'arrive pas à l'étape : refaire avec OSRM
     if (!endsOk(decodePolyline(res.poly), a, b) && p === 'ors') res = { ...(await osrm(a, b)), provider: 'osrm' };
     if (!endsOk(decodePolyline(res.poly), a, b)) throw new Error('Tracé qui n’arrive pas à l’étape');
-    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, grades: res.grades ?? null, gv: GRADE_V, ...(fb ? { fb } : {}) };
+    cache[k] = { poly: res.poly, km: res.km, h: res.h, provider: res.provider || p, tolls: res.tolls ?? null, ferries: res.ferries || [], grades: res.grades ?? null, gv: GRADE_V, ...(fb ? { fb } : {}) };
     persist();
     return true;
   }

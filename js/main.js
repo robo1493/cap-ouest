@@ -356,19 +356,32 @@ function renderLines() {
 }
 
 // v2.00 : 💲 routes à péage (ORS extras.tollways ou classes « toll » d'OSRM), surlignées en or
-const TOLL_NOTE = 'Tarif selon le nombre d’essieux (souvent 2 à 3 fois le prix d’une auto avec la fifth wheel). Plusieurs péages n’ont pas de guichet : lecture de plaque ou transpondeur (E-ZPass, SunPass…), facture postée ou à payer en ligne. Source OpenStreetMap : peut être incomplète.';
+const TOLL_NOTE = 'Le prix dépend du nombre d’essieux : avec votre VR, comptez souvent 2 à 3 fois le prix d’une auto. Certains péages n’ont pas de guichet : la plaque est photographiée (ou lue par un transpondeur comme E-ZPass), puis vous payez en ligne ou recevez une facture par la poste. Données OpenStreetMap : il peut en manquer.';
+// v2.79 : « Lévis, QC » → Lévis ; « Hamilton Avenue, Saint-Jean, NL » → Saint-Jean (la rue n'aide pas à se situer)
+const townOf = n => { const p = String(n || '').split(',').map(x => x.trim()); return (p.length > 2 ? p[p.length - 2] : p[0]).replace(/\s*\(.*\)$/, ''); };
+const ferryIcon = L.divIcon({ className: '', html: '<div class="toll">⛴</div>', iconSize: [22, 22], iconAnchor: [11, 11] });
 const tollIcon = L.divIcon({ className: '', html: '<div class="toll">💲</div>', iconSize: [22, 22], iconAnchor: [11, 11] });
 function renderTolls() {
   layers.tolls.clearLayers();
   legs.forEach((leg, i) => (leg.tolls || []).forEach(t => {
     const a = trip.steps[i], b = trip.steps[i + 1];
     const pop = `<div class="pop"><b>💲 Route à péage</b> · ~${fmt(t.km)} km
-      <div class="src">Entre ${esc(a.name.split(',')[0])} et ${esc(b.name.split(',')[0])}</div>
-      <div>Coût estimé : ≈ ${fmt(t.km * settings.tollRate)} $ (${fmt(t.km * settings.tollRate * TOLL_LOW)}–${fmt(t.km * settings.tollRate * TOLL_HIGH)} $)</div>
+      <div class="src">Sur votre trajet ${esc(townOf(a.name))} → ${esc(townOf(b.name))}</div>
+      <div>Coût estimé pour votre VR : ≈ ${fmt(t.km * settings.tollRate)} $ (entre ${fmt(t.km * settings.tollRate * TOLL_LOW)} et ${fmt(t.km * settings.tollRate * TOLL_HIGH)} $)</div>
       <div class="src">${TOLL_NOTE}</div>
-      <div class="src">Pour l’éviter : ⚙ Paramètres › 🚛 Route poids lourd › Éviter les routes à péage.</div></div>`;
+      <div class="src">Pour l’éviter : ⚙ Paramètres › 🚛 Route poids lourd › cochez « Éviter les routes à péage ».</div></div>`;
     L.polyline(t.c, { color: '#e0a800', weight: 8, opacity: .55 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
     L.marker(t.c[0], { icon: tollIcon, title: `Péage ~${fmt(t.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
+  }));
+  // v2.79 : ⛴ traversiers que le trajet calculé emprunte (pas des péages)
+  legs.forEach((leg, i) => (leg.ferries || []).forEach(f => {
+    const a = trip.steps[i], b = trip.steps[i + 1];
+    const pop = `<div class="pop"><b>⛴ Traversier</b> · ~${fmt(f.km)} km sur l’eau
+      <div class="src">Sur votre trajet ${esc(townOf(a.name))} → ${esc(townOf(b.name))}</div>
+      <div>Le trajet calculé prend ce traversier. Ce n’est pas une route à péage : c’est une traversée en bateau, à payer à part.</div>
+      <div class="src">Réservez votre place avec le VR : le prix dépend de la longueur totale (camion + VR) et de la hauteur. Les grandes traversées affichent souvent complet l’été.</div></div>`;
+    L.polyline(f.c, { color: '#3d6fb4', weight: 4, opacity: .9, dashArray: '2 8' }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
+    L.marker(f.c[0], { icon: ferryIcon, title: `Traversier ~${fmt(f.km)} km`, zIndexOffset: 1200 }).bindPopup(pop, { minWidth: 220 }).addTo(layers.tolls);
   }));
 }
 // v2.49 : ⛰ pentes raides (v2.56 : côte ≥ 1,5 km, moyenne ≥ 5 %, au moins 1 km à ≥ 6 %, dénivelé ≥ 100 m), calculées avec l'altitude du trajet ORS
@@ -2270,7 +2283,7 @@ function renderList() {
       const long = tooLong(leg, s);
       const tag = leg.pending ? ' · ⏳' : leg.provider === 'estimate' ? ' · ≈ estimé'
         : leg.provider === 'ors-car' ? ' · 🚗 profil auto (fermé aux camions)' : '';
-      const ftag = (leg.ferry ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '')
+      const ftag = (leg.ferry || leg.ferries?.length ? ' + ⛴ traversier' : '') + (leg.tolls?.length ? ` · 💲 péage ~${fmt(leg.tolls.reduce((s, t) => s + t.km, 0))} km` : '')
         + (leg.grades?.length ? ` · ⛰ ${leg.grades.length} pente${leg.grades.length > 1 ? 's' : ''} raide${leg.grades.length > 1 ? 's' : ''} (max ~${fmt(Math.max(...leg.grades.map(g => Math.abs(g.pct))))} %)` : '');
       html += isBlankTrip()
         ? `<div class="leg"><button class="btn sm pri" onclick="newTripFlow(true)">📍 Choisir le départ et la destination</button></div>`
