@@ -3699,9 +3699,9 @@ $('acctHave').onclick = () => acctShow('have');
 async function sendCode() {
   const email = $('syncEmail').value.trim();
   // v2.08 (Loi 25) : consentement obligatoire pour créer un compte
-  if (acctMode === 'new' && !$('acctConsent').checked) { $('syncMsg').textContent = 'Cochez d’abord la case : j’ai lu la politique de confidentialité.'; return; }
-  if (!/^\S+@\S+\.\S+$/.test(email)) { $('syncMsg').textContent = 'Entrez un courriel valide.'; $('syncEmail').focus(); return; }
-  $('syncMsg').textContent = 'Envoi…';
+  if (acctMode === 'new' && !$('acctConsent').checked) { $('syncMsg').textContent = '✖ Cochez d’abord la case : j’ai lu la politique de confidentialité.'; return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { $('syncMsg').textContent = '✖ Entrez un courriel valide.'; $('syncEmail').focus(); return; }
+  $('syncMsg').textContent = '⏳ Envoi du courriel…';
   try {
     await signIn(email, ppStarted() ? '?pp=2' : '');   // v2.69 : le lien du courriel ramène aux Premiers pas, même dans un autre navigateur
     // v2.11 : sans SMTP perso, Supabase envoie un lien (pas de code) ; au retour, l'appli ouvre « mot de passe »
@@ -3717,11 +3717,11 @@ async function sendCode() {
   }
 }
 $('syncSignIn').onclick = sendCode;
-$('acctForgot').onclick = e => { e.preventDefault(); if (!$('syncEmail').value.trim()) { $('syncMsg').textContent = 'Entrez d’abord votre courriel ci-dessus.'; $('syncEmail').focus(); return; } sendCode(); };
+$('acctForgot').onclick = e => { e.preventDefault(); if (!$('syncEmail').value.trim()) { $('syncMsg').textContent = '✖ Entrez d’abord votre courriel ci-dessus.'; $('syncEmail').focus(); return; } sendCode(); };
 $('syncVerify').onclick = async () => {
   const email = $('syncEmail').value.trim();
   const code = $('syncCode').value.replace(/\D/g, '');
-  if (code.length < 6) { $('syncMsg').textContent = 'Entrez le code à 6 chiffres.'; return; }
+  if (code.length < 6) { $('syncMsg').textContent = '✖ Entrez le code à 6 chiffres.'; return; }
   $('syncMsg').textContent = 'Vérification…';
   try {
     await verifyCode(email, code);
@@ -3739,7 +3739,7 @@ $('syncCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('syncV
 
 $('syncPassIn').onclick = async () => {
   const email = $('syncEmail').value.trim(), pass = $('syncPass').value;
-  if (!/^\S+@\S+\.\S+$/.test(email) || !pass) { $('syncMsg').textContent = 'Entrez votre courriel et votre mot de passe.'; return; }
+  if (!/^\S+@\S+\.\S+$/.test(email) || !pass) { $('syncMsg').textContent = '✖ Entrez votre courriel et votre mot de passe.'; return; }
   $('syncMsg').textContent = 'Connexion…';
   try {
     await signInPassword(email, pass);
@@ -3763,9 +3763,10 @@ new MutationObserver(() => {
   const m = $('syncMsg'), t = m.textContent.trim();
   m.classList.toggle('err', t.startsWith('✖'));
   m.classList.toggle('ok', t.startsWith('✔'));
-  if (t && (t.startsWith('✖') || t.startsWith('✔'))) {
-    const r = m.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > innerHeight) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (t) {   // v2.73 : tout message (aussi « Envoi… ») ramené à l'écran, sinon « rien ne se passe »
+    // v2.73 : dans les Premiers pas, le message est caché au bas de la fenêtre (ppBody défile) ;
+    // « nearest » défile aussi ce conteneur, et le délai passe après le focus() du courriel
+    setTimeout(() => m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 80);
   }
 }).observe($('syncMsg'), { childList: true, characterData: true, subtree: true });
 // v2.38 : messages de ⚙ › 💾 Données aussi en couleur
@@ -3777,7 +3778,7 @@ new MutationObserver(() => {
 
 $('syncSetPass').onclick = async () => {
   const pass = $('syncNewPass').value;
-  if (pass.length < 8) { $('syncMsg').textContent = 'Le mot de passe doit avoir au moins 8 caractères.'; return; }
+  if (pass.length < 8) { $('syncMsg').textContent = '✖ Le mot de passe doit avoir au moins 8 caractères.'; return; }
   try {
     await setPassword(pass);
     $('syncNewPass').value = '';
