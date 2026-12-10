@@ -5,7 +5,7 @@
 // - Si la bibliothèque Supabase n'est pas disponible (hors ligne au 1er lancement), l'app fonctionne sans sync
 
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-import { trip, markSynced, replaceTrip, onTripSaved, settings, saveSettings } from './store.js';
+import { trip, markSynced, replaceTrip, onTripSaved, settings, saveSettings, addTrip } from './store.js';
 import { syncPlaces } from './places.js';
 import { syncIo } from './ioverlander.js';
 import { syncFuel } from './fuel.js';
@@ -161,7 +161,7 @@ export async function syncNow() {
         // (comparer avec « plus grand que » échouait quand les horloges des appareils ne sont pas à la même heure)
         const remoteChanged = remoteTs !== trip.syncedAt;
         const remoteNewer = remoteChanged && !(dirty && trip.updatedAt > remoteTs);
-        if (firstSyncHere || remoteNewer) await pull(remote);
+        if (firstSyncHere || remoteNewer) await pull(remote, firstSyncHere);
         else if (dirty) await push();
       }
     }
@@ -191,13 +191,21 @@ export async function syncNow() {
   }
 }
 
-async function pull(remote) {
+// v2.90 : voyage « vierge » (2 étapes, départ et destination « à changer » ou sans nom)
+const blankLike = st => st.length <= 2 && st.every(s => !s.name || /\(à changer\)\s*$|^(Départ|Destination)$/.test(s.name.trim()));
+async function pull(remote, firstSyncHere = false) {
   const { data: steps, error } = await sb.from('steps')
     .select('*')
     .eq('trip_id', remote.id)
     .order('position');
   if (error) throw error;
-  if (steps.length < 2) { trip.id = remote.id; await push(); return; }   // voyage distant vide : on le remplit
+  // Voyage distant vide (ou vierge, ex. un 2e appareil connecté avant d'avoir bâti le voyage) et voyage
+  // réel ici : on garde celui d'ici et on remplit le compte, au lieu de l'effacer (cas pilote, 2026-12-10)
+  if (steps.length < 2 || (blankLike(steps) && !blankLike(trip.steps))) { trip.id = remote.id; trip.updatedAt = Date.now(); await push(); return; }
+  // Premier branchement de cet appareil avec un vrai voyage différent : copie 📱 gardée avant de le remplacer
+  if (firstSyncHere && !blankLike(trip.steps) && trip.steps.length > 2) {
+    try { addTrip('copy', (trip.name || 'Mon voyage') + ' (avant synchro du ' + new Date().toLocaleDateString('fr-CA') + ')'); } catch (e) { console.warn(e); }
+  }
   const ts = Date.parse(remote.updated_at);
   replaceTrip({
     id: remote.id,
