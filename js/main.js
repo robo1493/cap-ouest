@@ -3970,6 +3970,12 @@ async function sendCode() {
     // v2.95 : seulement si le guide est ouvert en ce moment (pas pour un simple « mot de passe oublié »)
     await signIn(email, $('ppDlg')?.open ? '?pp=2' : '');
     // v2.11 : sans SMTP perso, Supabase envoie un lien (pas de code) ; au retour, l'appli ouvre « mot de passe »
+    if (EMAIL_CODE) {   // v2.96 : code à 6 chiffres, tapé ici (pas de nouvelle page)
+      window.ppFromCode = !!$('ppDlg')?.open;
+      $('syncCodeRow').hidden = false;
+      $('syncMsg').textContent = `✔ Courriel envoyé à ${email} (regardez aussi dans les indésirables). Entrez ci-dessous le code à 6 chiffres du courriel « CapRoute RV ».`;
+      setTimeout(() => $('syncCode').focus(), 100);
+    } else
     $('syncMsg').textContent = `✔ Courriel envoyé à ${email} (regardez aussi dans les indésirables). Ouvrez le courriel « Supabase Auth » et cliquez « Sign in » : CapRoute RV s’ouvrira, connecté. Vous pourrez alors choisir votre mot de passe.`;
   } catch (e) {
     // v2.34 : inscriptions fermées dans Supabase (comptes sur invitation seulement)
@@ -3981,7 +3987,14 @@ async function sendCode() {
       : /rate|limit/i.test(e.message) ? '✖ Trop de courriels envoyés. Réessayez dans une heure.' : `✖ ${e.message}`;
   }
 }
+// v2.96 : true quand les courriels de Supabase (serveur Resend, modèles bilingues de supabase/courriels) ont le code à 6 chiffres
+// (gardé ici et non dans config.js : un ancien config.js en cache bloquerait l'appli)
+var EMAIL_CODE = false;
 $('syncSignIn').onclick = sendCode;
+if (EMAIL_CODE) {
+  $('acctNewHelp').innerHTML = 'Vous recevrez un courriel de <b>CapRoute RV</b> avec un <b>code à 6 chiffres</b> à taper ici. Vous choisirez ensuite votre mot de passe.';
+  $('acctForgotHelp').innerHTML = 'Entrez votre courriel ci-dessus, puis touchez « Mot de passe oublié ? ». Vous recevrez un <b>code à 6 chiffres</b> à taper ici, puis vous choisirez un nouveau mot de passe.';
+}
 $('acctForgot').onclick = e => { e.preventDefault(); if (!$('syncEmail').value.trim()) { $('syncMsg').textContent = '✖ Entrez d’abord votre courriel ci-dessus.'; $('syncEmail').focus(); return; } sendCode(); };
 $('syncVerify').onclick = async () => {
   const email = $('syncEmail').value.trim();
@@ -3993,9 +4006,8 @@ $('syncVerify').onclick = async () => {
     $('syncCode').value = '';
     $('syncCodeRow').hidden = true;
     // Après un code (nouveau compte ou mot de passe oublié) : choisir le mot de passe
-    $('acctPassBox').open = true;
-    $('syncMsg').textContent = '✔ Connecté. Choisissez maintenant votre mot de passe ci-dessus : il servira sur vos autres appareils.';
-    setTimeout(() => $('syncNewPass').focus(), 100);
+    $('syncMsg').textContent = '✔ Connecté.';
+    askPassword(window.ppFromCode);
   } catch (e) {
     $('syncMsg').textContent = /expired|invalid/i.test(e.message) ? '✖ Code invalide ou expiré. Demandez un nouveau code.' : `✖ ${e.message}`;
   }
@@ -4167,9 +4179,17 @@ ppBC?.addEventListener('message', ({ data }) => {
 if (authBack?.ok) holdSync(true);
 initSync().then(() => loadLieux());
 setInterval(() => { if (document.visibilityState === 'visible') loadLieux(); }, 10 * 60e3);
-if (authBack?.ok) {
+// v2.96 : fenêtre « Choisissez votre mot de passe » : au retour du lien du courriel, ou après le code à 6 chiffres
+let passDlgReady = false;
+function askPassword(toGuide = window.ppFromLink) {
+  holdSync(true);
+  window.ppFromLink = toGuide;
   const dlg = $('passDlg'), msg = $('passDlgMsg');
-  const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname);
+  msg.textContent = ''; msg.className = 'acctMsg';
+  setTimeout(() => { try { dlg.showModal(); $('passDlgPass').focus(); } catch {} }, 600);
+  if (passDlgReady) return;
+  passDlgReady = true;
+  const done = text => { try { dlg.close(); } catch {} holdSync(false); history.replaceState(null, '', location.pathname + location.hash);
     try { ppBC?.postMessage({ t: 'signedin' }); } catch {}   // v2.70 : prévient l'ancien onglet (où le guide était ouvert)
     // v2.69 : pendant les Premiers pas, on revient au guide (étape 2, message vert visible) au lieu de laisser l'utilisateur seul
     if (window.ppFromLink && window.ppOpen) { if (text) $('syncMsg').textContent = text; window.ppOpen(1); return; }
@@ -4190,8 +4210,8 @@ if (authBack?.ok) {
   $('passDlgPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('passDlgSave').click(); });
   $('passDlgLater').onclick = () => done('Vous êtes connecté. Vous pourrez choisir votre mot de passe plus tard ici : 🔑 Choisir ou changer mon mot de passe.');
   dlg.addEventListener('cancel', e => e.preventDefault());   // Échap ne ferme pas : choisir ou « Plus tard »
-  setTimeout(() => { try { dlg.showModal(); $('passDlgPass').focus(); } catch {} }, 600);
 }
+if (authBack?.ok) askPassword();
 if (authBack?.err) {
   if (authBack.err) history.replaceState(null, '', location.pathname);
   const showAcct = msg => {

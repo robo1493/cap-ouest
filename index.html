@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.95</small></div>
+  <div class="logo">CapRoute RV <small>v2.96</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr" title="Gestion des voyages">🗺<span class="tmTxt"> Gestion des voyages</span> ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -888,7 +888,7 @@
               <label class="lbl" for="syncEmail">Votre courriel</label>
               <input id="syncEmail" class="inp" type="email" placeholder="vous@exemple.com" autocomplete="email">
               <div id="acctNewRow" hidden>
-                <div class="src">Vous recevrez un courriel (en anglais) de <b>Supabase Auth</b> avec un lien « Sign in ». Cliquez-le : CapRoute RV s’ouvre et vous êtes connecté. Vous choisirez ensuite votre mot de passe.<br>Le lien doit s’ouvrir <b>dans ce même navigateur</b>.</div>
+                <div class="src" id="acctNewHelp">Vous recevrez un courriel (en anglais) de <b>Supabase Auth</b> avec un lien « Sign in ». Cliquez-le : CapRoute RV s’ouvre et vous êtes connecté. Vous choisirez ensuite votre mot de passe.<br>Le lien doit s’ouvrir <b>dans ce même navigateur</b>.</div>
                 <label class="row mt" style="align-items:flex-start"><input type="checkbox" id="acctConsent" style="margin-top:4px">
                   <span>J’ai lu la <a href="confidentialite.html" target="_blank" rel="noopener">politique de confidentialité</a> et j’accepte que mon courriel et mon voyage soient sauvegardés pour moi.</span></label>
                 <button class="btn pri mt" id="syncSignIn">Créer mon compte</button>
@@ -901,7 +901,7 @@
                   <button class="btn pri" id="syncPassIn">Se connecter</button>
                 </div>
                 <button class="btn mt" id="acctForgot">🔑 Mot de passe oublié ?</button>
-                <div class="src">Entrez votre courriel ci-dessus, puis touchez « Mot de passe oublié ? ». Vous recevrez un lien « Sign in » : en le cliquant, vous êtes connecté et vous choisissez un nouveau mot de passe.</div>
+                <div class="src" id="acctForgotHelp">Entrez votre courriel ci-dessus, puis touchez « Mot de passe oublié ? ». Vous recevrez un lien « Sign in » : en le cliquant, vous êtes connecté et vous choisissez un nouveau mot de passe.</div>
               </div>
               <div id="syncCodeRow" hidden>
                 <label class="lbl" for="syncCode">Code à 6 chiffres reçu par courriel</label>
