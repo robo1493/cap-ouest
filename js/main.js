@@ -2297,6 +2297,7 @@ function renderList() {
     html += `<div class="step">
       <span class="n ${s.type}">${s.type === 'start' ? '⌂' : s.type === 'dest' ? '★' : s.nights === 0 ? '📍' : n}</span>
       <div class="d"><b onclick="${isBlankTrip() ? 'newTripFlow(true)' : `focusStep(${i})`}">${esc(s.name)}</b>
+        <small class="cmp">${shortDate(arrival(i))}${isNight(s) && s.nights > 0 ? ` · ${s.nights} n` : ''}${milestones().some(m => m.i === i && !m.ok) ? ' <span style="color:var(--bad)">⚠</span>' : ''}</small>
         <small>${s.type === 'start' ? 'Départ ' : s.type === 'dest' ? 'Arrivée ' : ''}${dateInput}${nightsInput}</small>
         <small class="gps">GPS <input value="${isBlankTrip() ? '' : gpsText(s)}" title="${esc(GPS_HELP)}" onchange="act('gps', ${i}, this.value)"></small>
         ${milestoneHtml(i)}${s.extra?.note ? `<small>ℹ ${esc(s.extra.note)}</small>` : ''}${s.extra?.addr ? `<small>📍 <a href="${goUrl(s)}" target="_blank" rel="noopener">${esc(s.extra.addr)}</a></small>` : ''}${s.extra?.alts?.length ? `<small>🔁 Rechange : ${s.extra.alts.map(a => esc(a.name)).join(' · ')}</small>` : ''}</div>
@@ -3481,6 +3482,15 @@ const showSteps = (on = true) => {
 };
 $('stepsPill').addEventListener('click', () => showSteps(true));
 $('stepsClose').addEventListener('click', () => showSteps(false));
+// v2.80 : étapes réduites à une ligne (retenu sur l'appareil)
+const setCompact = on => {
+  document.querySelector('.steps').classList.toggle('compact', on);
+  $('stepsCompact').textContent = on ? '➕ Détails' : '➖ Réduire';
+  $('stepsCompact').title = on ? 'Afficher les détails des étapes (dates, nuits, GPS)' : 'Réduire les étapes à une ligne chacune';
+  localStorage.setItem('capouest.stepsCompact', on ? '1' : '0');
+};
+setCompact(localStorage.getItem('capouest.stepsCompact') === '1');
+$('stepsCompact').addEventListener('click', () => setCompact(!document.querySelector('.steps').classList.contains('compact')));
 $('orgSteps').addEventListener('click', () => { openView('map'); showSteps(true); });
 
 // ---------- Largeur des panneaux (glisser la poignée) ----------
