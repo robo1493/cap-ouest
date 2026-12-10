@@ -217,11 +217,11 @@ function altsHtml(s, i) {
 
 // « Placer après » : déplacer l'étape n'importe où dans le voyage (une nouvelle étape près de Montréal
 // peut tomber sur le retour de mars plutôt qu'au départ de juin)
-function placeAfterHtml(i) {
+function placeAfterHtml(i, onchange = `act('moveAfter', ${i}, +this.value)`) {
   const steps = trip.steps, last = steps.length - 1;
   const opts = steps.map((x, j) => j === i || j === last ? ''
     : `<option value="${j}"${j === i - 1 ? ' selected' : ''}>${j ? j + '. ' : '⌂ '}${esc(x.name.split(',')[0])} (${arrival(j).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' })})</option>`).join('');
-  return `<label class="after">Placer après <select onchange="act('moveAfter', ${i}, +this.value)">${opts}</select></label>`;
+  return `<label class="after">Placer après <select onchange="${onchange}">${opts}</select></label>`;
 }
 
 // ---------- ⛴ Traversées connues : la route passe par les quais (route + traversée + route) ----------
@@ -314,15 +314,10 @@ function renderMarkers() {
       saveTrip(); recompute(); renderMarkers();
       undoToast(`Étape « ${s.name.split(',')[0]} » déplacée`);
     });
-    // v1.76 : clic droit (ou appui long) sur une étape → Déplacer / Supprimer
+    // v1.76 / v2.86 : clic droit (ou appui long) sur une étape → Ouvrir / Déplacer / Placer après / Supprimer
     m.on('contextmenu', e => {
       L.DomEvent.stop(e);
-      const i = trip.steps.indexOf(s), del = canDel(s);
-      L.popup({ minWidth: 200 }).setLatLng(m.getLatLng()).setContent(`<div class="pop">
-          <div><b>${esc(s.name)}</b></div>
-          <button class="btn sm pri mt" onclick="ctxMove('${s.id}')">✋ Déplacer</button>
-          ${del ? `<button class="btn sm mt" onclick="ctxDel('${s.id}')">🗑 Supprimer</button>` : ''}
-        </div>`).openOn(map);
+      L.popup({ minWidth: 220 }).setLatLng(m.getLatLng()).setContent(stepCtxHtml(s)).openOn(map);
     });
     if (!blank) m.addTo(isNight(s) ? layers[s.type] : layers.ends);
     markers.set(s.id, m);
@@ -2894,15 +2889,56 @@ window.ctxStar = () => {
   addFav({ name: name.trim() || 'Point d’intérêt', ...p });
   undoToast('⭐ Étoile ajoutée (Mes favoris)', false);
 };
+// v2.86 : menu d'une étape (clic droit sur la carte ou dans la liste)
+function stepCtxHtml(s) {
+  const i = trip.steps.indexOf(s);
+  return `<div class="pop stepCtx">
+    <div><b>${esc(s.name)}</b></div>
+    <button class="btn sm pri" onclick="ctxOpen('${s.id}')">📂 Ouvrir la fiche</button>
+    <button class="btn sm" onclick="ctxMove('${s.id}')">✋ Déplacer sur la carte</button>
+    ${isNight(s) && trip.steps.length > 3 ? placeAfterHtml(i, `ctxAfter('${s.id}', +this.value)`).replace('Placer après', '↕ Placer après') : ''}
+    ${canDel(s) ? `<button class="btn sm" onclick="ctxDel('${s.id}')">🗑 Supprimer</button>` : ''}
+  </div>`;
+}
+const stepCtxBox = document.createElement('div');
+stepCtxBox.id = 'stepCtx'; stepCtxBox.hidden = true;
+document.body.appendChild(stepCtxBox);
+const hideStepCtx = () => { stepCtxBox.hidden = true; };
+document.addEventListener('pointerdown', e => { if (!stepCtxBox.hidden && !stepCtxBox.contains(e.target)) hideStepCtx(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideStepCtx(); });
+$('stepList').addEventListener('scroll', hideStepCtx, { passive: true });
+$('stepList').addEventListener('contextmenu', e => {
+  const card = e.target.closest('.step'); if (!card || isBlankTrip()) return;
+  if (e.target.closest('input, select, textarea')) return;   // garder le menu normal (copier, coller) dans les cases
+  const i = [...$('stepList').querySelectorAll('.step')].indexOf(card), s = trip.steps[i]; if (!s) return;
+  e.preventDefault();
+  stepCtxBox.innerHTML = stepCtxHtml(s);
+  stepCtxBox.hidden = false;
+  const w = stepCtxBox.offsetWidth, h = stepCtxBox.offsetHeight;
+  stepCtxBox.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 4)) + 'px';
+  stepCtxBox.style.top = Math.max(4, Math.min(e.clientY, innerHeight - h - 4)) + 'px';
+});
+const ctxIdx = id => trip.steps.findIndex(x => x.id === id);
+window.ctxOpen = id => { hideStepCtx(); map.closePopup(); const i = ctxIdx(id); if (i >= 0) focusStep(i); };
+window.ctxAfter = (id, v) => {
+  hideStepCtx(); map.closePopup();
+  const i = ctxIdx(id), s = trip.steps[i]; if (!s) return;
+  act('moveAfter', i, v);
+  map.closePopup();
+  undoToast(`↕ « ${s.name.split(',')[0]} » placée après « ${trip.steps[trip.steps.indexOf(s) - 1]?.name.split(',')[0]} »`);
+};
 // Déplacer une seule étape, même si le cadenas 🔒 est fermé
 window.ctxMove = id => {
-  map.closePopup();
+  hideStepCtx(); map.closePopup();
   const m = markers.get(id); if (!m) return;
+  if (matchMedia('(max-width: 900px)').matches && stage.classList.contains('showsteps')) showSteps(false);
+  openView('map');
+  if (!map.getBounds().pad(-0.1).contains(m.getLatLng())) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 9), { duration: .5 });
   m.dragging.enable();
   undoToast('✋ Glissez l’étape à sa nouvelle place', false);
 };
 window.ctxDel = id => {
-  map.closePopup();
+  hideStepCtx(); map.closePopup();
   const i = trip.steps.findIndex(x => x.id === id), s = trip.steps[i];
   if (!s || !canDel(s)) return;
   const prev = trip.steps[i - 1];

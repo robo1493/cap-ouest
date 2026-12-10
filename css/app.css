@@ -289,6 +289,11 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .pop .alt small { display: block; color: var(--muted); }
 .pop .alt-add { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .pop .alt-add input { margin: 0; flex: 1 1 120px; }
+/* v2.86 : menu clic droit d'une étape (carte et liste) */
+.stepCtx { display: grid; gap: 6px; }
+.stepCtx > div { margin-bottom: 2px; }
+.stepCtx .btn { text-align: left; }
+#stepCtx { position: fixed; z-index: 3000; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.25); padding: 10px; width: 260px; max-width: calc(100vw - 8px); }
 .pop .after { display: flex; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; }
 .pop .after select { flex: 1; min-width: 0; font-size: 12px; }
 
