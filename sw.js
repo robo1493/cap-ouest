@@ -1,6 +1,6 @@
 // Service worker : garde l'application (fichiers et Leaflet) pour l'ouvrir sans réseau.
 // Augmenter VERSION à chaque publication pour forcer la mise à jour.
-const VERSION = 'cap-ouest-v2.81';
+const VERSION = 'cap-ouest-v2.82';
 const SHELL = [
   './',
   'index.html',
@@ -27,6 +27,7 @@ const SHELL = [
   'js/favs.js',
   'js/lieux.js',
   'eccc-villes.json',
+  'carburant-prix.json',
   'campings.json',
   'fsa-ca.json',
   'js/coe.js',

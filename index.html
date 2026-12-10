@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.81</small></div>
+  <div class="logo">CapRoute RV <small>v2.82</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr">🗺 Gestion des voyages ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -375,6 +375,7 @@
       <div class="box real mt" id="budgetBox">
         <h2>💲 Budget du voyage <small class="src">(en $ CA)</small></h2>
         <div class="scroll"><table id="budgetTable"></table></div>
+        <details class="mt" id="fuelRegions" hidden></details>
         <div class="row mt" style="gap:14px;flex-wrap:wrap">
           <label class="src">Camping, prix moyen par nuit si non précisé : <input class="inp" type="number" id="campRate" min="0" max="500" step="1" style="width:80px"> $</label>
           <label class="src">Traversier, estimation si non précisée : <input class="inp" type="number" id="ferryRate" min="0" max="2000" step="10" style="width:90px"> $</label>

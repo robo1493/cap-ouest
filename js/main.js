@@ -64,6 +64,44 @@ const useReal = () => settings.fuelAuto !== false;
 const fiche = () => { try { return equip || {}; } catch { try { return JSON.parse(localStorage.getItem('capouest.equip.v1') || '{}') || {}; } catch { return {}; } } };
 const isGas = () => fiche().fuelType === 'essence';
 const fuelWord = () => isGas() ? 'essence' : 'diesel';
+// v2.82 : prix du carburant par région (carburant-prix.json : EIA pour les États-Unis, $ US/gal par État ;
+// Ressources naturelles Canada, $ CA/L par province ; moyennes hebdomadaires, taxes incluses)
+let fuelPrices = null;
+try { fuelPrices = JSON.parse(localStorage.getItem('capouest.fuelPrices') || 'null'); } catch {}
+fetch('carburant-prix.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d?.us || !d?.ca) return;
+  fuelPrices = d;
+  try { localStorage.setItem('capouest.fuelPrices', JSON.stringify(d)); } catch {}
+  setTimeout(() => { try { renderKpis(); renderFuelLog(); } catch {} }, 0);
+}).catch(() => {});
+const regCode = name => /,\s*([A-Z]{2})\s*$/.exec(name || '')?.[1] || null;
+// Prix en $ CA/L pour un code d'État ou de province ; null si inconnu
+const priceAt = code => {
+  const k = isGas() ? 'essence' : 'diesel';
+  const us = fuelPrices?.us?.[k]?.[code];
+  if (us) return us / 3.785 * (settings.usdCad || 1.38);
+  return fuelPrices?.ca?.[k]?.[code] || null;
+};
+// Coût prévu : chaque tronçon moitié au prix de la région de départ, moitié à celui de l'arrivée
+// (une étape sans « , XX » garde la région de la précédente) ; sans prix connu : prix par défaut
+function fuelPlan() {
+  const per = lPer100() / 100, regs = new Map();
+  let cost = 0, litres = 0, reg = regCode(trip.steps[0]?.name);
+  legs.forEach((l, i) => {
+    const r0 = reg, r1 = regCode(trip.steps[i + 1]?.name) || reg;
+    reg = r1;
+    [r0, r1].forEach(r => {
+      const km = (l.km || 0) / 2, known = r ? priceAt(r) : null, p = known || priceL();
+      cost += km * per * p; litres += km * per;
+      const key = known ? r : '—';
+      const x = regs.get(key) || { km: 0, p }; x.km += km; regs.set(key, x);
+    });
+  });
+  return { cost, litres, avg: litres ? cost / litres : priceL(), regs, on: !!fuelPrices };
+}
+const REG_NAMES = { QC: 'Québec', ON: 'Ontario', MB: 'Manitoba', SK: 'Saskatchewan', AB: 'Alberta', BC: 'Colombie-Britannique',
+  NB: 'Nouveau-Brunswick', NS: 'Nouvelle-Écosse', PE: 'Î.-P.-É.', NL: 'Terre-Neuve-et-Labrador', YT: 'Yukon', NT: 'T. N.-O.' };
+const US_NAMES = Object.fromEntries('AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA Californie|CO Colorado|CT Connecticut|DE Delaware|DC Washington D.C.|FL Floride|GA Géorgie|HI Hawaï|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiane|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM Nouveau-Mexique|NY New York|NC Caroline du Nord|ND Dakota du Nord|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvanie|RI Rhode Island|SC Caroline du Sud|SD Dakota du Sud|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginie|WA Washington|WV Virginie-Occidentale|WI Wisconsin|WY Wyoming'.split('|').map(x => [x.slice(0, 2), x.slice(3)]));
 // Réservoir : case de la fiche (camion ou autocaravane), « 189 L » ou « 50 gal » ; sinon 189 L
 const tankFromFiche = () => {
   const f = fiche(), mh = /^[ABC]$/.test(f.rigType || '');
@@ -1955,6 +1993,24 @@ $('journalExport').onclick = () => {
 };
 
 // ---------- Budget : nuitées, diesel, traversiers (prévu / payé) ----------
+// v2.82 : détail des prix par région (tableau de bord › Budget)
+function renderFuelRegions(fp) {
+  const el = $('fuelRegions'); if (!el) return;
+  if (!fp.on || !fp.regs.size) { el.hidden = true; return; }
+  el.hidden = false;
+  const k = isGas() ? 'essence' : 'diesel', us = fuelPrices.us, ca = fuelPrices.ca, d = iso => iso ? shortDate(parseIso(iso)) : '?';
+  const rows = [...fp.regs].sort((a, b) => b[1].km - a[1].km).map(([r, x]) => {
+    const usP = us[k][r];
+    const name = r === '—' ? 'Sans région connue (prix par défaut)' : (usP ? (US_NAMES[r] || r) + ' 🇺🇸' : REG_NAMES[r] || r);
+    const usd = usP ? ` <small class="src">(${usP.toFixed(2).replace('.', ',')} $ US/gal)</small>` : '';
+    return `<tr><td>${name}</td><td class="num">${fmt(x.km)} km</td><td class="num">${x.p.toFixed(2).replace('.', ',')} $/L${usd}</td><td class="num">${fmt(x.km * lPer100() / 100 * x.p)} $</td></tr>`;
+  }).join('');
+  const open = el.open;
+  el.innerHTML = `<summary>⛽ Prix du ${fuelWord()} par région</summary>
+    <div class="scroll"><table><tr><th>Région</th><th class="num">Distance</th><th class="num">Prix</th><th class="num">Coût</th></tr>${rows}</table></div>
+    <p class="src">Moyennes de la semaine, taxes incluses : États-Unis du ${d(us.date)} (EIA, par grande région ou par État ; 1 $ US = ${String(settings.usdCad || 1.38).replace('.', ',')} $ CA), Canada du ${d(ca.date)} (Ressources naturelles Canada, moyenne des villes de la province). Les prix changent : c’est une estimation. Chaque tronçon compte moitié au prix de la région de départ, moitié à celui de la région d’arrivée.</p>`;
+  el.open = open;
+}
 function renderBudget(litres) {
   const steps = trip.steps;
   const nightPlan = steps.reduce((t, s) => t + (isNight(s) ? s.nights * (s.extra?.price ?? (s.type === 'c' ? settings.campRate : 0)) : 0), 0);
@@ -1965,15 +2021,16 @@ function renderBudget(litres) {
   const ferries = steps.filter(s => s.extra?.ferry);
   const ferryPlan = ferries.reduce((t, s) => t + (s.extra.ferryCost ?? settings.ferryRate), 0);
   const ferryPaid = ferries.reduce((t, s) => t + (s.extra.ferryPaid || 0), 0);
-  const fuelPlan = litres * priceL(), fuelPaid = fstats.totalCost;
+  const fp = fuelPlan(), fuelPlanCost = fp.cost, fuelPaid = fstats.totalCost;
   const nights = steps.reduce((t, s) => t + s.nights, 0) || 1;
   const priced = steps.filter(s => s.type === 'c' && s.extra?.price != null).length, camps = steps.filter(s => s.type === 'c').length;
   const row = (label, plan, paid, note = '') => `<tr><td>${label}${note ? ` <small class="src">${note}</small>` : ''}</td><td class="num">${fmt(plan)} $</td><td class="num">${paid ? fmt(paid) + ' $' : '—'}</td></tr>`;
   const tk = tollKm(), tollPlan = tk.km * settings.tollRate;
-  const plan = nightPlan + fuelPlan + ferryPlan + tollPlan, paid = nightPaid + fuelPaid + ferryPaid;
+  const plan = nightPlan + fuelPlanCost + ferryPlan + tollPlan, paid = nightPaid + fuelPaid + ferryPaid;
+  renderFuelRegions(fp);
   $('budgetTable').innerHTML = '<tr><th></th><th class="num">Prévu</th><th class="num">Payé à ce jour</th></tr>'
     + row('🏕 Nuitées', nightPlan, nightPaid, `${priced}/${camps} campings avec leur prix`)
-    + row(isGas() ? '⛽ Essence' : '⛽ Diesel', fuelPlan, fuelPaid, `${fmt(litres)} L × ${priceL().toFixed(2).replace('.', ',')} $`)
+    + row(isGas() ? '⛽ Essence' : '⛽ Diesel', fuelPlanCost, fuelPaid, `${fmt(fp.litres)} L × ${fp.avg.toFixed(2).replace('.', ',')} $${fp.on ? ' (moyenne des régions traversées)' : ''}`)
     + row('⛴ Traversiers', ferryPlan, ferryPaid, `${ferries.length} traversée${ferries.length > 1 ? 's' : ''}`)
     + row('💲 Péages (estimé)', tollPlan, 0, tk.known ? `${tk.n} péage${tk.n > 1 ? 's' : ''} · ~${fmt(tk.km)} km × ${settings.tollRate.toFixed(2).replace('.', ',')} $ · fourchette ${fmt(tollPlan * TOLL_LOW)}–${fmt(tollPlan * TOLL_HIGH)} $` : 'inconnus sans clé ORS')
     + `<tr class="total"><td><b>Total</b> <small class="src">${fmt(plan / nights)} $ par jour en moyenne</small></td><td class="num"><b>${fmt(plan)} $</b></td><td class="num"><b>${paid ? fmt(paid) + ' $' : '—'}</b></td></tr>`;
@@ -2174,7 +2231,7 @@ function renderFuelLog() {
   const st = fstats, fills = st.fills;
   $('fuelAuto').checked = useReal();
   $('fuelAutoTxt').textContent = st.lPer100
-    ? `Utiliser ma consommation réelle : ${String(Math.round(st.lPer100 * 10) / 10).replace('.', ',')} L/100 km, mesurée sur ${fmt(st.measuredKm)} km, et mon prix moyen (${st.priceL.toFixed(3).replace('.', ',')} $ CA/L)`
+    ? `Utiliser ma consommation réelle : ${String(Math.round(st.lPer100 * 10) / 10).replace('.', ',')} L/100 km, mesurée sur ${fmt(st.measuredKm)} km${fuelPrices ? ' (le prix prévu suit les moyennes de chaque région)' : `, et mon prix moyen (${st.priceL.toFixed(3).replace('.', ',')} $ CA/L)`}`
     : 'Utiliser ma consommation et mon prix réels (il faut au moins deux pleins complets avec l’odomètre)';
   const next = st.lastFull ? st.lastFull.odo + fuelKm() : 0;
   $('fillStats').innerHTML = fills.length ? `<div class="kpis">
@@ -2618,7 +2675,7 @@ function renderKpis() {
   set('kDays', nights);
   set('kAvg', fmt(km / Math.max(1, legs.length)));
   set('kL', fmt(litres) + ' L');
-  set('kCost', fmt(litres * priceL()) + ' $');
+  set('kCost', fmt(fuelPlan().cost) + ' $');
   set('kSpent', fstats.totalCost ? fmt(fstats.totalCost) + ' $' : '—');
   renderBudget(litres);
   renderJournal();
@@ -2642,7 +2699,7 @@ function renderKpis() {
   renderDays();
   renderCatchup();
   const p = providerOf(routeOpts());
-  $('dashNote').textContent = `Distances : ${PROVIDER_LABEL[p]}. Consommation ${String(lPer100()).replace('.', ',')} L/100 km et prix ${priceL().toFixed(2).replace('.', ',')} $ CA/L ${useReal() && fstats.priceL ? '(moyenne de vos pleins)' : 'provisoires'}. Tous les montants en $ CA.`;
+  $('dashNote').textContent = `Distances : ${PROVIDER_LABEL[p]}. Consommation ${String(lPer100()).replace('.', ',')} L/100 km${useReal() && fstats.lPer100 ? ' (vos pleins)' : ''} et prix ${fuelPrices ? `moyen ${fuelPlan().avg.toFixed(2).replace('.', ',')} $ CA/L selon les régions traversées (détail dans Budget)` : `${priceL().toFixed(2).replace('.', ',')} $ CA/L ${useReal() && fstats.priceL ? '(moyenne de vos pleins)' : 'provisoire'}`}. Tous les montants en $ CA.`;
 }
 
 function renderFuelTable() {
