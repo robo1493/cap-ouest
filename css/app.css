@@ -8,6 +8,21 @@
 html, body { height: 100%; }
 /* Hauteur réelle de l'écran (mode application, barres système d'Android) */
 @supports (height: 100dvh) { body { height: 100dvh; } }
+/* v2.89 : iPhone à encoche / barre d'accueil (viewport-fit=cover) : rien sous l'encoche ni sous la barre */
+body { padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+/* v2.89 : écran tactile : cases à 16 px au moins, sinon l'iPhone grossit l'écran quand on touche une case */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px !important; }
+  .step input[type="date"] { width: 132px; } .step .nt { width: 44px; }
+  .step .d b, .step .n { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+/* v2.89 : téléphone : pastilles du bas regroupées derrière « ℹ N infos » */
+#hudToggle { display: none; }
+@media (max-width: 600px) {
+  #hudToggle { display: inline-block; font-weight: 600; }
+  .hud .chip { font-size: 11px; padding: 1px 7px; }
+  .hud:not(.open) .chip:not(#hudToggle):not(.x) { display: none; }
+}
 body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; }
 header { display: flex; align-items: center; gap: 16px; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .logo { font-weight: 800; font-size: 18px; }

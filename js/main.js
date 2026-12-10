@@ -266,10 +266,10 @@ function popupHtml(i) {
     ${isNight(s) ? resvHtml(i) : ''}
     ${s.type !== 'start' ? altsHtml(s, i) : ''}
     ${isNight(s) || s.extra?.ferry ? `<div class="money">💲
-      ${isNight(s) ? `<label>Prévu/nuit <input type="number" min="0" step="1" placeholder="${s.type === 'c' ? settings.campRate : 0}" value="${s.extra?.price ?? ''}" onchange="act('money', ${i}, ['price', this.value])"></label>
-      <label>Payé <input type="number" min="0" step="0.01" value="${s.extra?.paid ?? ''}" onchange="act('money', ${i}, ['paid', this.value])"></label>` : ''}
-      ${s.extra?.ferry ? `<label>⛴ Prévu <input type="number" min="0" step="1" placeholder="${settings.ferryRate}" value="${s.extra?.ferryCost ?? ''}" onchange="act('money', ${i}, ['ferryCost', this.value])"></label>
-      <label>⛴ Payé <input type="number" min="0" step="0.01" value="${s.extra?.ferryPaid ?? ''}" onchange="act('money', ${i}, ['ferryPaid', this.value])"></label>` : ''}</div>` : ''}
+      ${isNight(s) ? `<label>Prévu/nuit <input type="number" inputmode="numeric" min="0" step="1" placeholder="${s.type === 'c' ? settings.campRate : 0}" value="${s.extra?.price ?? ''}" onchange="act('money', ${i}, ['price', this.value])"></label>
+      <label>Payé <input type="number" inputmode="decimal" min="0" step="0.01" value="${s.extra?.paid ?? ''}" onchange="act('money', ${i}, ['paid', this.value])"></label>` : ''}
+      ${s.extra?.ferry ? `<label>⛴ Prévu <input type="number" inputmode="numeric" min="0" step="1" placeholder="${settings.ferryRate}" value="${s.extra?.ferryCost ?? ''}" onchange="act('money', ${i}, ['ferryCost', this.value])"></label>
+      <label>⛴ Payé <input type="number" inputmode="decimal" min="0" step="0.01" value="${s.extra?.ferryPaid ?? ''}" onchange="act('money', ${i}, ['ferryPaid', this.value])"></label>` : ''}</div>` : ''}
     ${s.type !== 'start' ? stepNotesHtml(s, i) : ''}
     ${s.type !== 'start' ? `<details class="journal"${s.extra?.journal ? ' open' : ''}><summary>📔 Journal${s.extra?.journal ? ' ✔' : ''}</summary>
       <textarea rows="3" placeholder="Souvenirs, coups de cœur, à éviter, conseils pour la prochaine fois…" onchange="act('journal', ${i}, this.value)">${esc(s.extra?.journal || '')}</textarea></details>` : ''}
@@ -1030,7 +1030,7 @@ function resvPlaceHtml(pl) {
   const sites = resvSites(pl, coeAll());
   return `<details class="resv-help"><summary>📅 Réserver cet endroit</summary>
     <div>Arrivée <input type="date" id="resvA${k}" style="width:auto" value="${toIso(arrival(near))}">
-      Nuits <input type="number" id="resvN${k}" min="1" max="60" style="width:56px" value="${nights}"></div>
+      Nuits <input type="number" inputmode="numeric" id="resvN${k}" min="1" max="60" style="width:56px" value="${nights}"></div>
     <div class="src">Dates proposées d'après l'étape la plus proche (${esc(st.name.split(',')[0])}).</div>
     <div class="src">${resvLine(p)} ·
       <a href="#" onclick="openResvSettings(); return false">modifier les paramètres</a></div>
@@ -2382,7 +2382,7 @@ function renderList() {
     }
     if (isNight(s) && s.nights > 0) n++;
     const dateInput = `<input type="date" class="dt" value="${toIso(arrival(i))}" onchange="act('date', ${i}, this.value)" title="${s.type === 'start' ? 'Date de départ' : 'Date d\'arrivée'}">`;
-    const nightsInput = isNight(s) ? ` · <input type="number" class="nt" min="0" max="365" value="${s.nights}" onchange="act('setNights', ${i}, +this.value)" title="Nuits (0 = arrêt de visite)"> ${s.nights === 0 ? 'nuit · 📍 visite' : 'nuit' + (s.nights > 1 ? 's' : '')}` : '';
+    const nightsInput = isNight(s) ? ` · <input type="number" inputmode="numeric" class="nt" min="0" max="365" value="${s.nights}" onchange="act('setNights', ${i}, +this.value)" title="Nuits (0 = arrêt de visite)"> ${s.nights === 0 ? 'nuit · 📍 visite' : 'nuit' + (s.nights > 1 ? 's' : '')}` : '';
     html += `<div class="step">
       <span class="n ${s.type}">${s.type === 'start' ? '⌂' : s.type === 'dest' ? '★' : s.nights === 0 ? '📍' : n}</span>
       <div class="d"><b onclick="${isBlankTrip() ? 'newTripFlow(true)' : `focusStep(${i})`}">${esc(s.name)}</b>
@@ -2974,13 +2974,31 @@ stepCtxBox.addEventListener('mouseover', e => {   // survoler un autre choix ref
   const mi = e.target.closest('.mi'); if (!mi || mi.closest('.has')) return;
   stepCtxBox.querySelector('.has.open')?.classList.remove('open');
 });
+const stepOfCard = t => {
+  const card = t.closest('.step'); if (!card || isBlankTrip() || t.closest('input, select, textarea, button, a')) return null;
+  return trip.steps[[...$('stepList').querySelectorAll('.step')].indexOf(card)] || null;
+};
+let lpAt = 0;   // heure du dernier appui long (évite le double menu sur Android)
 $('stepList').addEventListener('contextmenu', e => {
-  const card = e.target.closest('.step'); if (!card || isBlankTrip()) return;
-  if (e.target.closest('input, select, textarea')) return;   // garder le menu normal (copier, coller) dans les cases
-  const i = [...$('stepList').querySelectorAll('.step')].indexOf(card), s = trip.steps[i]; if (!s) return;
+  const s = stepOfCard(e.target); if (!s) return;   // dans les cases : menu normal (copier, coller)
   e.preventDefault();
+  if (Date.now() - lpAt < 1000) return;
   showStepCtx(s, e.clientX, e.clientY);
 });
+{
+  let timer = 0, x0 = 0, y0 = 0;
+  const stop = () => { clearTimeout(timer); timer = 0; };
+  $('stepList').addEventListener('touchstart', e => {
+    const s = stepOfCard(e.target); if (!s || e.touches.length > 1) return;
+    const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY;
+    timer = setTimeout(() => { timer = 0; lpAt = Date.now(); navigator.vibrate?.(15); showStepCtx(s, x0, y0); }, 500);
+  }, { passive: true });
+  $('stepList').addEventListener('touchmove', e => { const t = e.touches[0]; if (Math.hypot(t.clientX - x0, t.clientY - y0) > 10) stop(); }, { passive: true });
+  $('stepList').addEventListener('touchend', e => { if (Date.now() - lpAt < 600) e.preventDefault(); stop(); });
+  $('stepList').addEventListener('touchcancel', stop);
+  // le toucher qui a ouvert le menu ne doit pas aussi ouvrir l'étape
+  $('stepList').addEventListener('click', e => { if (Date.now() - lpAt < 800) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
 const ctxIdx = id => trip.steps.findIndex(x => x.id === id);
 window.ctxOpen = id => { hideStepCtx(); map.closePopup(); const i = ctxIdx(id); if (i >= 0) focusStep(i); };
 window.ctxAfter = (id, v) => {
@@ -3640,6 +3658,18 @@ const showSteps = (on = true) => {
 };
 $('stepsPill').addEventListener('click', () => showSteps(true));
 $('stepsClose').addEventListener('click', () => showSteps(false));
+// v2.89 : téléphone : pastilles du bas regroupées ; « ℹ N infos ▴ » les déroule
+{
+  const hud = $('hud'), tg = $('hudToggle');
+  const count = () => {
+    const n = [...hud.querySelectorAll('.chip')].filter(c => c !== tg && !c.hidden && c.textContent.trim()).length;
+    tg.textContent = `ℹ ${n} info${n > 1 ? 's' : ''} ${hud.classList.contains('open') ? '▾' : '▴'}`;
+  };
+  tg.onclick = e => { e.stopPropagation(); hud.classList.toggle('open'); count(); };
+  let t = 0;
+  new MutationObserver(() => { clearTimeout(t); t = setTimeout(count, 300); }).observe(hud, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+  count();
+}
 // v2.80 : étapes réduites à une ligne (retenu sur l'appareil)
 const setCompact = on => {
   document.querySelector('.steps').classList.toggle('compact', on);

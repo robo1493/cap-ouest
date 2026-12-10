@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#222222">
 <title>CapRoute RV</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.88</small></div>
+  <div class="logo">CapRoute RV <small>v2.89</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr" title="Gestion des voyages">🗺<span class="tmTxt"> Gestion des voyages</span> ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -222,7 +222,8 @@
       <button class="btn" id="headUp" title="Route devant / nord en haut" hidden>🧭</button>
     </div>
 
-    <div class="hud">
+    <div class="hud" id="hud">
+      <button class="chip" id="hudToggle" type="button" title="Afficher ou cacher les infos du trajet">ℹ Infos ▴</button>
       <span class="chip" id="routeStatus">Trajet : …</span>
       <span class="chip cmp" id="hudCmp" hidden></span>
       <span class="chip f" id="hudFuel">Pleins : …</span>
@@ -377,9 +378,9 @@
         <div class="scroll"><table id="budgetTable"></table></div>
         <details class="mt" id="fuelRegions" hidden></details>
         <div class="row mt" style="gap:14px;flex-wrap:wrap">
-          <label class="src">Camping, prix moyen par nuit si non précisé : <input class="inp" type="number" id="campRate" min="0" max="500" step="1" style="width:80px"> $</label>
-          <label class="src">Traversier, estimation si non précisée : <input class="inp" type="number" id="ferryRate" min="0" max="2000" step="10" style="width:90px"> $</label>
-          <label class="src">Péages, tarif moyen estimé : <input class="inp" type="number" id="tollRate" min="0" max="2" step="0.01" style="width:90px"> $ par km <small>(camion + fifth wheel, 4 essieux)</small></label>
+          <label class="src">Camping, prix moyen par nuit si non précisé : <input class="inp" type="number" inputmode="numeric" id="campRate" min="0" max="500" step="1" style="width:80px"> $</label>
+          <label class="src">Traversier, estimation si non précisée : <input class="inp" type="number" inputmode="numeric" id="ferryRate" min="0" max="2000" step="10" style="width:90px"> $</label>
+          <label class="src">Péages, tarif moyen estimé : <input class="inp" type="number" inputmode="decimal" id="tollRate" min="0" max="2" step="0.01" style="width:90px"> $ par km <small>(camion + fifth wheel, 4 essieux)</small></label>
         </div>
         <div class="src">Prix par nuit et montants payés : dans la fiche de chaque étape (💲). Diesel prévu : litres du trajet × votre prix moyen ; payé : journal des pleins.</div>
       </div>
@@ -439,8 +440,8 @@
         <h2>⏱ Rattraper un retard</h2>
         <div class="grid auto">
           <div class="field"><span>Étape où vous êtes</span><select class="inp" id="cuFrom" style="width:auto; max-width:60%"></select></div>
-          <div class="field"><span>Jours de retard</span><input class="inp" type="number" id="cuDelay" min="0" max="30" value="0"></div>
-          <div class="field"><span>Km par jour pour rattraper</span><input class="inp" type="number" id="cuKm" min="200" max="1200" step="25"></div>
+          <div class="field"><span>Jours de retard</span><input class="inp" type="number" inputmode="numeric" id="cuDelay" min="0" max="30" value="0"></div>
+          <div class="field"><span>Km par jour pour rattraper</span><input class="inp" type="number" inputmode="numeric" id="cuKm" min="200" max="1200" step="25"></div>
         </div>
         <h3 class="mt">Coupures possibles (cochez selon vos réservations)</h3>
         <div id="cuList"></div>
@@ -590,7 +591,7 @@
         <div class="field"><span>Réservoir</span><b id="fTank">—</b></div>
         <div class="field"><span>Plein déclenché à</span><b id="fTrig">—</b></div>
         <div class="src" id="fTankHelp"></div>
-        <div class="field"><span>Conso. en remorquage (L/100 km)</span><input class="inp" type="number" id="lPer100" min="10" max="60" step="0.5"></div>
+        <div class="field"><span>Conso. en remorquage (L/100 km)</span><input class="inp" type="number" inputmode="decimal" id="lPer100" min="10" max="60" step="0.5"></div>
         <label class="field chk"><input type="checkbox" id="fuelAuto"> <span id="fuelAutoTxt">Utiliser ma consommation et mon prix réels (journal des pleins)</span></label>
         <div class="field"><span>Autonomie avant seuil</span><b id="fuelRange">—</b></div>
         <div class="field"><span>Pleins calculés sur le trajet</span><b id="kFuel">—</b></div>
@@ -754,10 +755,10 @@
           </div>
           <h3 class="mt" style="margin-bottom:4px">🚛 Dimensions pour le trajet</h3>
           <div class="src" style="margin-top:0">Servent au calcul poids lourd (ponts bas, poids, longueur) et à l’alerte des passages bas.</div>
-          <div class="field"><span>Hauteur</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="heightFt" data-veh="heightM"> pi <input class="inp" type="number" min="0" max="11" step="1" id="heightIn" data-veh="heightM"> po</span></div>
-          <div class="field"><span>Longueur totale</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="lengthFt" data-veh="lengthM"> pi</span></div>
-          <div class="field"><span>Largeur</span><span class="ftin"><input class="inp" type="number" min="0" step="1" id="widthFt" data-veh="widthM"> pi <input class="inp" type="number" min="0" max="11" step="1" id="widthIn" data-veh="widthM"> po</span></div>
-          <div class="field"><span>Poids combiné</span><span class="ftin"><input class="inp wide" type="number" min="0" step="100" id="weightLb" data-veh="weightT"> lb</span></div>
+          <div class="field"><span>Hauteur</span><span class="ftin"><input class="inp" type="number" inputmode="numeric" min="0" step="1" id="heightFt" data-veh="heightM"> pi <input class="inp" type="number" inputmode="numeric" min="0" max="11" step="1" id="heightIn" data-veh="heightM"> po</span></div>
+          <div class="field"><span>Longueur totale</span><span class="ftin"><input class="inp" type="number" inputmode="numeric" min="0" step="1" id="lengthFt" data-veh="lengthM"> pi</span></div>
+          <div class="field"><span>Largeur</span><span class="ftin"><input class="inp" type="number" inputmode="numeric" min="0" step="1" id="widthFt" data-veh="widthM"> pi <input class="inp" type="number" inputmode="numeric" min="0" max="11" step="1" id="widthIn" data-veh="widthM"> po</span></div>
+          <div class="field"><span>Poids combiné</span><span class="ftin"><input class="inp wide" type="number" inputmode="numeric" min="0" step="100" id="weightLb" data-veh="weightT"> lb</span></div>
           <button class="btn mt" id="vehFill" type="button">🧮 Calculer à partir de ma fiche</button>
           <div class="acctMsg" id="vehFillMsg" role="status" aria-live="polite"></div>
           <div class="src" id="vehMetric"></div>
@@ -771,11 +772,11 @@
             <option value="50">50 A</option><option value="30">30 A</option><option value="20">20 A</option><option value="0">Aucune</option></select></div>
           <div class="field"><span>Branchements souhaités</span><select class="inp" data-resv="hookups"><option value="">— à choisir —</option>
             <option value="full">Complets (eau, électricité, égout)</option><option value="we">Eau et électricité</option><option value="e">Électricité seulement</option><option value="none">Aucun (rustique)</option></select></div>
-          <div class="field"><span>Adultes</span><input class="inp" type="number" min="1" max="12" step="1" data-resv="adults"></div>
-          <div class="field"><span>Enfants</span><input class="inp" type="number" min="0" max="12" step="1" data-resv="kids"></div>
-          <div class="field"><span>Animaux</span><input class="inp" type="number" min="0" max="6" step="1" data-resv="pets"></div>
-          <div class="field"><span>Véhicules (le camion compte)</span><input class="inp" type="number" min="1" max="4" step="1" data-resv="vehicles"></div>
-          <div class="field"><span>Extensions (slide-outs)</span><input class="inp" type="number" min="0" max="6" step="1" data-resv="slides"></div>
+          <div class="field"><span>Adultes</span><input class="inp" type="number" inputmode="numeric" min="1" max="12" step="1" data-resv="adults"></div>
+          <div class="field"><span>Enfants</span><input class="inp" type="number" inputmode="numeric" min="0" max="12" step="1" data-resv="kids"></div>
+          <div class="field"><span>Animaux</span><input class="inp" type="number" inputmode="numeric" min="0" max="6" step="1" data-resv="pets"></div>
+          <div class="field"><span>Véhicules (le camion compte)</span><input class="inp" type="number" inputmode="numeric" min="1" max="4" step="1" data-resv="vehicles"></div>
+          <div class="field"><span>Extensions (slide-outs)</span><input class="inp" type="number" inputmode="numeric" min="0" max="6" step="1" data-resv="slides"></div>
           <label class="src" style="display:block"><input type="checkbox" data-resv="pull"> Site traversant (pull-through) de préférence</label>
           <label class="lbl">Note ajoutée à chaque demande</label>
           <input class="inp" data-resv="note" maxlength="200" placeholder="Ex. : site ombragé, loin de la route…">
@@ -854,7 +855,7 @@
 
         <div class="box real" id="rythmeBox">
           <h2>🚚 Rythme de route</h2>
-          <div class="field"><span>Distance maximale par jour (km)</span><input class="inp" type="number" id="maxKmDay" min="100" max="1200" step="25"></div>
+          <div class="field"><span>Distance maximale par jour (km)</span><input class="inp" type="number" inputmode="numeric" id="maxKmDay" min="100" max="1200" step="25"></div>
           <div class="src">Au-delà, le tronçon est signalé en rouge. Pour une route facile, cochez « Tronçon long accepté » dans la fiche de l’étape.</div>
         </div>
 
