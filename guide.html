@@ -206,8 +206,29 @@
 
   <h2 id="carburant">⛽ Carburant</h2>
   <div class="item">
-    <h3>Utiliser ma consommation et mon prix réels</h3>
-    <p>Coché, les prévisions de carburant utilisent les chiffres de votre journal des pleins plutôt que les valeurs par défaut.</p>
+    <h3>Comment le coût du carburant est calculé</h3>
+    <p><b>Coût prévu = distance × consommation × prix de la région.</b> Le résultat est au tableau de bord (« carburant, tout le voyage ») et dans 💲 Budget, ligne ⛽ Diesel ou ⛽ Essence.</p>
+    <ul>
+      <li><b>Distance</b> : les km de tous les tronçons calculés du trajet.</li>
+      <li><b>Consommation</b> : votre consommation réelle (voir plus bas) si vous avez inscrit au moins deux pleins complets avec l’odomètre ; sinon la case L/100 km du tableau de bord (par défaut 24 L/100 km en diesel, 32 L/100 km en essence).</li>
+      <li><b>Prix par région</b> : chaque tronçon compte moitié au prix de la province ou de l’État de départ, moitié à celui d’arrivée (d’après le code « , QC », « , AZ »… à la fin du nom de l’étape ; une étape sans code garde la région de la précédente). Le type de carburant (diesel ou essence) vient d’Équipement.</li>
+      <li><b>Prix aux États-Unis</b> : donnés en $ US par gallon, convertis en $ CA par litre (1 gallon = 3,785 L) au taux de change de l’onglet Carburant (1,38 par défaut).</li>
+      <li><b>Sans prix connu</b> (étape sans code de région, ou fichier des prix pas encore chargé) : prix par défaut de 1,85 $/L en diesel, 1,60 $/L en essence.</li>
+    </ul>
+    <p>Le détail est au tableau de bord › 💲 Budget › <b>« ⛽ Prix du diesel par région »</b> : pour chaque province ou État, les km parcourus, le prix au litre (et en $ US/gal) et le coût.</p>
+  </div>
+  <div class="item">
+    <h3>Sources des prix</h3>
+    <ul>
+      <li><b>Canada</b> : <a href="https://www2.nrcan.gc.ca/eneene/sources/pripri/prices_bycity_f.cfm" target="_blank" rel="noopener">Ressources naturelles Canada</a>, prix moyens hebdomadaires par ville, taxes incluses. L’appli fait la moyenne des villes de chaque province (ex. Québec : Montréal, Québec, Sherbrooke, Chicoutimi, Gaspé). Le Nunavut n’a pas de prix : prix par défaut. Contient des informations visées par la Licence du gouvernement ouvert – Canada.</li>
+      <li><b>États-Unis</b> : <a href="https://www.eia.gov/petroleum/gasdiesel/" target="_blank" rel="noopener">U.S. Energy Information Administration (EIA)</a>, prix moyens hebdomadaires, taxes incluses (domaine public). Diesel : par grande région (Nouvelle-Angleterre, Centre-Atlantique, Sud-Atlantique, Midwest, Golfe, Rocheuses, Côte Ouest) et la Californie à part. Essence ordinaire : par grande région, et par État pour la Californie, le Colorado, la Floride, le Massachusetts, le Minnesota, New York, l’Ohio, le Texas et Washington.</li>
+      <li><b>Mise à jour</b> : automatique chaque mercredi. La date des prix utilisés est écrite sous le tableau des régions.</li>
+    </ul>
+    <p class="tip">Ce sont des <b>moyennes</b> : le prix à une station précise peut être plus haut (autoroute, région isolée) ou plus bas (Costco, grandes stations de camions). Pour le prix d’une station, utilisez une appli comme GasBuddy. CapRoute RV ne peut pas reprendre ses prix : GasBuddy n’a pas d’accès public pour les applications.</p>
+  </div>
+  <div class="item">
+    <h3>Utiliser ma consommation réelle</h3>
+    <p>Coché (onglet Carburant), les prévisions utilisent la consommation mesurée dans votre journal des pleins (L/100 km) plutôt que la valeur par défaut. Le prix prévu, lui, suit les moyennes de chaque région ; ce que vous avez vraiment payé apparaît dans la colonne « Payé à ce jour » du budget.</p>
   </div>
 
   <h2 id="donnees">💾 Données et fichiers</h2>
