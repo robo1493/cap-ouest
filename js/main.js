@@ -3989,7 +3989,7 @@ async function sendCode() {
 }
 // v2.96 : true quand les courriels de Supabase (serveur Resend, modèles bilingues de supabase/courriels) ont le code à 6 chiffres
 // (gardé ici et non dans config.js : un ancien config.js en cache bloquerait l'appli)
-var EMAIL_CODE = true;
+var EMAIL_CODE = false;
 $('syncSignIn').onclick = sendCode;
 if (EMAIL_CODE) {
   $('acctNewHelp').innerHTML = 'Vous recevrez un courriel de <b>CapRoute RV</b> avec un <b>code à 6 chiffres</b> à taper ici. Vous choisirez ensuite votre mot de passe.';
@@ -4799,8 +4799,8 @@ function ppStarted() { try { return localStorage.getItem('capouest.pp.v1') !== n
       <p class="src">Facultatif : installez l’application pour l’avoir en plein écran, avec une icône.</p>` },
     { t: '☁ Créer votre compte', ids: ['syncBox'], html: `<ol style="margin:0;padding-left:22px">
       <li>Touchez <b>Créer mon compte</b>, entrez votre courriel, cochez la case, puis <b>Créer mon compte</b>.</li>
-      <li>Ouvrez le courriel de <b>CapRoute RV</b> (regardez aussi dans les indésirables) et tapez le <b>code à 6 chiffres</b> dans la case qui apparaît ici.</li>
-      <li>Vous êtes connecté : choisissez votre <b>mot de passe</b> 🔑 (8 caractères ou plus).</li></ol>
+      <li>Ouvrez le courriel de <b>Supabase Auth</b> (en anglais ; regardez aussi dans les indésirables) et cliquez <b>Sign in</b>, dans ce même navigateur.</li>
+      <li>CapRoute RV s’ouvre (souvent dans un <b>nouvel onglet</b>), connecté : choisissez votre <b>mot de passe</b> 🔑. Le guide revient tout seul dans ce nouvel onglet ; vous pourrez fermer l’ancien.</li></ol>
       <p class="src">Déjà un compte ? Touchez « J’ai déjà un compte ».</p>` },
     { t: '🚛 Le trajet poids lourd', ids: ['routeBox'], html: `<p>Une fois connecté, vos trajets sont calculés <b>pour votre VR</b> : ponts bas, poids, longueur, tunnels interdits au propane, péages. Les pentes raides sont signalées (⛰), pas évitées. <b>Aucune clé à créer.</b></p>
       <p>Touchez <b>Tester</b> ci-dessous : le message doit être vert.</p>` },
