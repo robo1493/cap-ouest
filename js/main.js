@@ -3665,6 +3665,14 @@ const showSteps = (on = true) => {
 };
 $('stepsPill').addEventListener('click', () => showSteps(true));
 $('stepsClose').addEventListener('click', () => showSteps(false));
+// v2.93 : ❓ Aide : le guide s'ouvre (nouvel onglet) à la section de l'écran affiché
+{
+  const HELP = { map: 'carte', dash: 'tableau', carnet: 'etape', outils: 'outils', nuit: 'tableau', fuel: 'carburant', decouv: 'decouv', equip: 'equip', params: 'params' };
+  $('helpBtn').onclick = () => {
+    const t = document.querySelector('nav button.on')?.dataset.t || 'map';
+    window.open('guide.html#' + (HELP[t] || 'debut'), '_blank', 'noopener');
+  };
+}
 // v2.89 : téléphone : pastilles du bas regroupées ; « ℹ N infos ▴ » les déroule
 {
   const hud = $('hud'), tg = $('hudToggle');
