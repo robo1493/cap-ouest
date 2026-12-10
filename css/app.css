@@ -324,6 +324,22 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .search-res button { display: block; width: 100%; text-align: left; border: 0; background: none; color: var(--ink); padding: 7px 6px; border-radius: 4px; cursor: pointer; font: inherit; font-size: 14px; }
 .search-res button:hover, .search-res button:focus { background: var(--fill); }
 .search-res small { display: block; color: var(--muted); font-size: 11px; }
+/* v2.81 : téléphone : en-tête, calendrier et fiches plus compacts (la carte gagne de la place) */
+@media (max-width: 600px) {
+  header { gap: 4px 8px; padding: 4px 8px; }
+  .logo { font-size: 15px; }
+  .tripMgr { padding: 3px 8px; font-size: 12px; }
+  nav button { min-height: 32px; padding: 4px 8px; }
+  .meteo { font-size: 12px; padding: 2px 8px; }
+  .trip { font-size: 12px; }
+  .trip .chip { font-size: 11px; padding: 1px 6px; }
+  .timeline { padding: 4px 8px; }
+  .timeline .chip.b, .timeline .chip.c { display: none; }
+  .timeline .days div { height: 22px; }
+  .popPhone .leaflet-popup-content { margin: 10px 12px; font-size: 13px; }
+  .popPhone .pop b { font-size: 13px; }
+  .popPhone .pop input, .popPhone .pop select { padding: 2px 5px; margin: 2px 0; }
+}
 @media (max-width: 600px) { .search { left: 10px; right: 60px; width: auto; transform: none; } }
 
 /* 📅 Aide à la réservation (fiche d'étape) */

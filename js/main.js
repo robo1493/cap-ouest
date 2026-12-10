@@ -2791,6 +2791,8 @@ Si l'étape n'est pas au bon endroit dans le voyage, choisissez « Placer après
 window.focusStep = i => {
   openView('map');
   const s = trip.steps[i];
+  // v2.81 : petit écran : la liste couvre la carte → on la ferme pour voir la fiche
+  if (matchMedia('(max-width: 900px)').matches && stage.classList.contains('showsteps')) showSteps(false);
   map.flyTo([s.lat, s.lng], Math.max(map.getZoom(), 8), { duration: .6 });
   setTimeout(() => markers.get(s.id)?.openPopup(), 650);
 };
@@ -4100,14 +4102,24 @@ map.on('popupopen', e => {
   const wrap = c.querySelector('.leaflet-popup-content-wrapper'), body = c.querySelector('.leaflet-popup-content');
   const close = c.querySelector('.leaflet-popup-close-button'), tip = c.querySelector('.leaflet-popup-tip-container');
   // Hauteur limitée à l'écran visible : la fiche défile au lieu de dépasser
-  const maxH = Math.max(200, map.getSize().y - 150);
+  const phone = map.getSize().x < 600;   // v2.81 : téléphone : fiche plus petite, hors des boutons de droite
+  const maxH = Math.max(phone ? 160 : 200, map.getSize().y - (phone ? 230 : 150));
+  if (phone) {
+    c.classList.add('popPhone');
+    const mw = map.getSize().x - 110;   // laisse la colonne de boutons de droite visible
+    if (e.popup.options.maxWidth > mw || e.popup.options.minWidth > mw) {
+      e.popup.options.maxWidth = mw; e.popup.options.minWidth = Math.min(e.popup.options.minWidth, mw);
+    }
+    e.popup.options.autoPanPaddingTopLeft = [8, 100]; e.popup.options.autoPanPaddingBottomRight = [62, 80];
+    setTimeout(() => e.popup.update(), 0);
+  }
   body.style.maxHeight = maxH + 'px';
   body.style.overflowY = 'auto';
   // Fiche d'étape : grandeur choisie par l'utilisateur (poignée ◢ en bas à droite), retenue sur l'appareil
   const isStep = [...markers.values()].includes(e.popup._source);
   if (isStep) {
     let sz = null; try { sz = JSON.parse(localStorage.getItem(POP_SIZE_KEY)); } catch {}
-    if (sz?.w) { e.popup.options.minWidth = e.popup.options.maxWidth = Math.min(sz.w, map.getSize().x - 60); }
+    if (sz?.w) { e.popup.options.minWidth = e.popup.options.maxWidth = Math.min(sz.w, map.getSize().x - (phone ? 110 : 60)); }
     if (sz?.h) body.style.height = Math.min(sz.h, maxH) + 'px';
     if (!wrap.querySelector('.pop-resize')) {
       const g = document.createElement('div');
@@ -4165,8 +4177,13 @@ map.on('popupopen', e => {
   const fit = () => {
     if (!c.isConnected || dx || dy) return;
     const m = map.getContainer().getBoundingClientRect(), w = wrap.getBoundingClientRect();
-    const up = m.top + 10 - w.top, down = w.bottom - (m.bottom - 10);
-    if (up > 1) map.panBy([0, -up], { animate: false }); else if (down > 1) map.panBy([0, Math.min(down, -up)], { animate: false });
+    // v2.81 : téléphone : sous « Calques / Étapes », au-dessus des pastilles, à gauche des boutons
+    const T = phone ? 100 : 10, B = phone ? 80 : 10;
+    const up = m.top + T - w.top, down = w.bottom - (m.bottom - B);
+    const right = phone ? w.right - (m.right - 62) : 0, left = phone ? m.left + 8 - w.left : 0;
+    const px = right > 1 ? right : left > 1 ? -left : 0;
+    const py = up > 1 ? -up : down > 1 ? Math.min(down, -up) : 0;
+    if (px || py) map.panBy([px, py], { animate: false });
   };
   setTimeout(fit, 700); setTimeout(fit, 1500);
 });
