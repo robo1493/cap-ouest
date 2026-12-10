@@ -317,7 +317,9 @@ function renderMarkers() {
     // v1.76 / v2.86 : clic droit (ou appui long) sur une étape → Ouvrir / Déplacer / Placer après / Supprimer
     m.on('contextmenu', e => {
       L.DomEvent.stop(e);
-      L.popup({ minWidth: 220 }).setLatLng(m.getLatLng()).setContent(stepCtxHtml(s)).openOn(map);
+      map.closePopup();
+      const pt = e.originalEvent?.touches?.[0] || e.originalEvent || {};
+      showStepCtx(s, pt.clientX ?? e.containerPoint.x, pt.clientY ?? e.containerPoint.y);
     });
     if (!blank) m.addTo(isNight(s) ? layers[s.type] : layers.ends);
     markers.set(s.id, m);
@@ -2889,34 +2891,59 @@ window.ctxStar = () => {
   addFav({ name: name.trim() || 'Point d’intérêt', ...p });
   undoToast('⭐ Étoile ajoutée (Mes favoris)', false);
 };
-// v2.86 : menu d'une étape (clic droit sur la carte ou dans la liste)
+// v2.86 / v2.87 : menu d'une étape (clic droit sur la carte ou dans la liste), petit menu comme Windows
 function stepCtxHtml(s) {
-  const i = trip.steps.indexOf(s);
-  return `<div class="pop stepCtx">
-    <div><b>${esc(s.name)}</b></div>
-    <button class="btn sm pri" onclick="ctxOpen('${s.id}')">📂 Ouvrir la fiche</button>
-    <button class="btn sm" onclick="ctxMove('${s.id}')">✋ Déplacer sur la carte</button>
-    ${isNight(s) && trip.steps.length > 3 ? placeAfterHtml(i, `ctxAfter('${s.id}', +this.value)`).replace('Placer après', '↕ Placer après') : ''}
-    ${canDel(s) ? `<button class="btn sm" onclick="ctxDel('${s.id}')">🗑 Supprimer</button>` : ''}
-  </div>`;
+  const i = trip.steps.indexOf(s), last = trip.steps.length - 1;
+  const sub = isNight(s) && trip.steps.length > 3 ? trip.steps.map((x, j) => j === i || j === last ? ''
+    : `<div class="mi${j === i - 1 ? ' cur' : ''}" onclick="event.stopPropagation(); ${j === i - 1 ? 'hideStepCtx()' : `ctxAfter('${s.id}', ${j})`}">${j === i - 1 ? '✓ ' : ''}${j ? j + '. ' : '⌂ '}${esc(x.name.split(',')[0])} <small>${shortDate(arrival(j))}</small></div>`).join('') : '';
+  return `<div class="mh">${esc(s.name)}</div>
+    <div class="mi" onclick="ctxOpen('${s.id}')">📂 Ouvrir la fiche</div>
+    <div class="mi" onclick="ctxMove('${s.id}')">✋ Déplacer sur la carte</div>
+    ${sub ? `<div class="mi has" onclick="ctxSub(this, event)" onmouseenter="ctxSub(this)">↕ Placer après <span class="arr">▸</span><div class="sub">${sub}</div></div>` : ''}
+    ${canDel(s) ? `<div class="sep"></div><div class="mi del" onclick="ctxDel('${s.id}')">🗑 Supprimer</div>` : ''}`;
 }
 const stepCtxBox = document.createElement('div');
-stepCtxBox.id = 'stepCtx'; stepCtxBox.hidden = true;
+stepCtxBox.id = 'stepCtx'; stepCtxBox.className = 'winMenu'; stepCtxBox.hidden = true;
 document.body.appendChild(stepCtxBox);
-const hideStepCtx = () => { stepCtxBox.hidden = true; };
+window.hideStepCtx = () => { stepCtxBox.hidden = true; };
+function showStepCtx(s, x, y) {
+  stepCtxBox.innerHTML = stepCtxHtml(s);
+  stepCtxBox.hidden = false;
+  const w = stepCtxBox.offsetWidth, h = stepCtxBox.offsetHeight;
+  stepCtxBox.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + 'px';
+  stepCtxBox.style.top = Math.max(4, Math.min(y, innerHeight - h - 4)) + 'px';
+}
+// Sous-menu « Placer après » : à droite (ou à gauche s'il n'y a pas la place), dans l'écran
+window.ctxSub = (el, ev) => {
+  ev?.stopPropagation();
+  const sub = el.querySelector('.sub'); if (!sub || el.classList.contains('open')) return;
+  el.classList.add('open');
+  const r = el.getBoundingClientRect(), narrow = innerWidth < 520;
+  sub.style.maxHeight = Math.min(innerHeight * 0.6, 420) + 'px';
+  if (narrow) {   // téléphone : liste fixe, pleine largeur, toujours dans l'écran
+    Object.assign(sub.style, { position: 'fixed', left: '8px', right: '8px', minWidth: '0' });
+    sub.style.top = Math.max(8, Math.min(r.bottom, innerHeight - sub.offsetHeight - 8)) + 'px';
+  } else {
+    const w = sub.offsetWidth, h = sub.offsetHeight;
+    sub.style.left = (r.right + w + 4 > innerWidth ? -w + 2 : r.width - 2) + 'px';
+    sub.style.top = Math.min(-4, innerHeight - 8 - h - r.top) + 'px';
+  }
+  sub.querySelector('.cur')?.scrollIntoView({ block: 'center' });
+};
 document.addEventListener('pointerdown', e => { if (!stepCtxBox.hidden && !stepCtxBox.contains(e.target)) hideStepCtx(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideStepCtx(); });
 $('stepList').addEventListener('scroll', hideStepCtx, { passive: true });
+map.on('movestart zoomstart', hideStepCtx);
+stepCtxBox.addEventListener('mouseover', e => {   // survoler un autre choix referme « Placer après »
+  const mi = e.target.closest('.mi'); if (!mi || mi.closest('.has')) return;
+  stepCtxBox.querySelector('.has.open')?.classList.remove('open');
+});
 $('stepList').addEventListener('contextmenu', e => {
   const card = e.target.closest('.step'); if (!card || isBlankTrip()) return;
   if (e.target.closest('input, select, textarea')) return;   // garder le menu normal (copier, coller) dans les cases
   const i = [...$('stepList').querySelectorAll('.step')].indexOf(card), s = trip.steps[i]; if (!s) return;
   e.preventDefault();
-  stepCtxBox.innerHTML = stepCtxHtml(s);
-  stepCtxBox.hidden = false;
-  const w = stepCtxBox.offsetWidth, h = stepCtxBox.offsetHeight;
-  stepCtxBox.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 4)) + 'px';
-  stepCtxBox.style.top = Math.max(4, Math.min(e.clientY, innerHeight - h - 4)) + 'px';
+  showStepCtx(s, e.clientX, e.clientY);
 });
 const ctxIdx = id => trip.steps.findIndex(x => x.id === id);
 window.ctxOpen = id => { hideStepCtx(); map.closePopup(); const i = ctxIdx(id); if (i >= 0) focusStep(i); };

@@ -289,11 +289,20 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .pop .alt small { display: block; color: var(--muted); }
 .pop .alt-add { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .pop .alt-add input { margin: 0; flex: 1 1 120px; }
-/* v2.86 : menu clic droit d'une étape (carte et liste) */
-.stepCtx { display: grid; gap: 6px; }
-.stepCtx > div { margin-bottom: 2px; }
-.stepCtx .btn { text-align: left; }
-#stepCtx { position: fixed; z-index: 3000; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.25); padding: 10px; width: 260px; max-width: calc(100vw - 8px); }
+/* v2.87 : menu clic droit d'une étape, petit comme celui de Windows */
+.winMenu { position: fixed; z-index: 3000; background: #fff; color: #1b1b1b; border: 1px solid #c8c8c8; border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.22); padding: 4px 0; min-width: 190px; font: 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; }
+.winMenu .mh { padding: 3px 12px 5px; font-size: 12px; font-weight: 600; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.winMenu .mi { position: relative; padding: 5px 26px 5px 12px; cursor: default; white-space: nowrap; border-radius: 4px; margin: 0 4px; }
+.winMenu .mi:hover, .winMenu .mi.open { background: #e5f1fb; }
+.winMenu .mi small { color: #888; margin-left: 4px; }
+.winMenu .mi.cur { color: #888; }
+.winMenu .mi.del { color: #c62828; }
+.winMenu .arr { position: absolute; right: 8px; color: #666; }
+.winMenu .sep { height: 1px; background: #e2e2e2; margin: 4px 8px; }
+.winMenu .sub { display: none; position: absolute; background: #fff; border: 1px solid #c8c8c8; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.22);
+  padding: 4px 0; min-width: 220px; overflow-y: auto; z-index: 1; }
+.winMenu .mi.open > .sub { display: block; }
 .pop .after { display: flex; gap: 6px; align-items: center; margin: 4px 0; font-size: 12px; }
 .pop .after select { flex: 1; min-width: 0; font-size: 12px; }
 
