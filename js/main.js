@@ -1,6 +1,6 @@
 /* global L */
 import { YELLOWSTONE_BY, PHASE2, FUEL, TYPE_LABEL, DEFAULT_VEHICLE } from './data.js';
-import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile, listTrips, openTrip, addTrip, renameTrip, deleteTrip, deleteActiveTrip } from './store.js';
+import { trip, settings, saveTrip, saveSettings, resetTrip, newStep, exportTrip, importTrip, undoTrip, canUndo, onUndoChange, profile, setProfile, listTrips, openTrip, addTrip, renameTrip, deleteTrip, deleteActiveTrip, promoteTrip } from './store.js';
 import { FERRY_PORTS, FERRY_ROUTES, cachedOrEstimate, fetchMissing, routeOnce, providerOf, testOrs, clearRouteCache, PROVIDER_LABEL, nearestRoad, clearOrsError } from './routing.js';
 import * as routing from './routing.js';
 import { hav, pointsAlong, lineKm, fmt, fmtH } from './geo.js';
@@ -3112,6 +3112,7 @@ function renderTrips() {
       <div class="row">
         ${t.active ? '' : `<button class="btn sm pri" onclick="tripAct('open', '${t.id}')">Ouvrir</button>`}
         <button class="btn sm" onclick="tripAct('rename', '${t.id}')">✏ Renommer</button>
+        ${t.local && t.active ? `<button class="btn sm pri" onclick="tripAct('promote', '${t.id}')" title="Le seul voyage sauvegardé dans le nuage et partagé avec vos autres appareils">☁ En faire mon voyage principal</button>` : ''}
         ${t.local ? `<button class="btn sm" onclick="tripAct('delete', '${t.id}')">🗑 Supprimer</button>`
           : t.active ? `<button class="btn sm" onclick="tripAct('empty', '${t.id}')" title="Le voyage principal ne se supprime pas : on efface son contenu">🗑 Effacer ce voyage</button>` : ''}
       </div>
@@ -3308,6 +3309,12 @@ window.tripAct = (what, id) => {
     if (n) { renameTrip(id, n); renderTrips(); if (t.active) renderTripTitle(); }
   }
   if (what === 'empty' && t.active) emptyTripFlow();
+  if (what === 'promote' && t.active && t.local) {
+    const main = listTrips().find(x => !x.local);
+    if (!confirm(`Faire de « ${t.name} » votre voyage principal ?\n\nIl sera sauvegardé dans le nuage et apparaîtra sur vos autres appareils (connectés au même compte).`
+      + (main ? `\n\nL’ancien principal « ${main.name} » n’est pas perdu : il reste sur cet appareil (📱) sous le nom « ${main.name} (ancien principal) ».` : ''))) return;
+    if (promoteTrip()) tripsReload(`☁ « ${t.name} » est maintenant votre voyage principal. Sauvegarde dans le nuage…`);
+  }
   if (what === 'delete' && t.active) deleteTripFlow();
   else if (what === 'delete' && confirm(`Supprimer le voyage « ${t.name} » de cet appareil ? (On ne peut pas l’annuler.)`) && deleteTrip(id)) {
     try { localStorage.removeItem('capouest.layers.v1.' + id); } catch {}

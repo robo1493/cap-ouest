@@ -236,6 +236,24 @@ export function deleteActiveTrip() {
   return next.name;
 }
 
+// v2.91 : le voyage 📱 ouvert devient le voyage principal (synchronisé) ; l'ancien principal est gardé
+// en voyage 📱 « (ancien principal) ». Le nouveau prend l'id du principal : la synchro l'envoie au compte.
+export function promoteTrip() {
+  if (!trip.local) return null;
+  const o = otherTrips(), main = Object.values(o).find(t => !t.local);
+  const t = JSON.parse(JSON.stringify(trip));
+  delete t.local; delete o[trip.id];
+  t.updatedAt = Date.now();
+  if (main) {
+    delete o[main.id];
+    const old = { ...main, id: uid(), local: true, syncedAt: 0, name: (main.name || 'Mon voyage') + ' (ancien principal)' };
+    o[old.id] = old;
+    t.id = main.id; t.syncedAt = main.syncedAt || 0;
+  } else t.syncedAt = 0;
+  activate(t, o);
+  return { old: main ? main.name || 'Mon voyage' : null };
+}
+
 // Seuls les voyages de cet appareil se suppriment, et jamais celui qui est ouvert
 export function deleteTrip(id) {
   const o = otherTrips();
