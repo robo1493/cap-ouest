@@ -424,7 +424,7 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
   border-radius: 0 0 12px 0; }
 
 /* Pilot / Flying J avec voies VR : bien visible, grossit avec le zoom comme les étapes */
-.pilot-pin { box-sizing: border-box; width: 30px; height: 30px; border-radius: 50%; background: #ff6d00; border: 3px solid #1a1a1a; box-shadow: 0 0 0 2px #fff, 0 2px 5px rgba(0,0,0,.5); font: 16px/24px sans-serif; text-align: center; transform: scale(var(--k, 1)); }
+.pilot-pin { box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; background: #ff6d00; border: 2px solid #1a1a1a; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgba(0,0,0,.5); font: 12px/18px sans-serif; text-align: center; transform: scale(min(var(--k, 1), 1.3)); }   /* v3.01 : plus petit (30 → 22 px, grossit au plus ×1,3 au zoom) */
 
 /* 🌙 Carnet des nuits (v1.44) */
 .nt-card { border: 1px solid var(--fill); border-radius: 6px; margin: 6px 0; background: var(--panel); }

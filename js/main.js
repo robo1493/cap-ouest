@@ -762,7 +762,7 @@ function renderChains() {
     if (!chainOn(x[2])) return;
     // Pilot / Flying J avec voies VR : vrai marqueur (au-dessus des pastilles diesel), gros et bordé de noir
     const m = x[2] === 'p'
-      ? L.marker([x[0], x[1]], { zIndexOffset: 900, icon: L.divIcon({ className: '', html: `<div class="pilot-pin">${c.icon}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }) })
+      ? L.marker([x[0], x[1]], { zIndexOffset: 900, icon: L.divIcon({ className: '', html: `<div class="pilot-pin">${c.icon}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] }) })
       : new IoMarker([x[0], x[1]], { renderer: ioRenderer, radius: Math.max(ioRadius(), 9), icon: c.icon, color: '#fff', weight: 2, fillColor: c.color, fillOpacity: .95 });
     m.bindPopup(() => chainPopup(x), { minWidth: 230 }).addTo(chainLayer);
   });
