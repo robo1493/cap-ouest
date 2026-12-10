@@ -297,6 +297,7 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
 .winMenu .mi:hover, .winMenu .mi.open { background: #e5f1fb; }
 .winMenu .mi small { color: #888; margin-left: 4px; }
 .winMenu .mi.cur { color: #888; }
+.winMenu .mi.best { font-weight: 600; }
 .winMenu .mi.del { color: #c62828; }
 .winMenu .arr { position: absolute; right: 8px; color: #666; }
 .winMenu .sep { height: 1px; background: #e2e2e2; margin: 4px 8px; }

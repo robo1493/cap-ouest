@@ -1122,6 +1122,43 @@ window.favColor = (id, c) => {
   if (f) editFav(id, { color: c ?? (f.color === 'red' ? '' : 'red') });
   map.closePopup();
 };
+// v2.88 : menu du clic droit d'une étoile
+function favCtxHtml(f) {
+  const st = trip.steps, last = st.length - 1, { i: near } = nearestStep(f), city = esc(st[near].name.split(',')[0]);
+  const ll = L.latLng(f.lat, f.lng), d = (a, b) => L.latLng(a.lat, a.lng).distanceTo(b.lat != null ? L.latLng(b.lat, b.lng) : b);
+  let best = 0, bestCost = Infinity;
+  for (let j = 0; j < last; j++) { const c = d(st[j], ll) + d(st[j + 1], ll) - d(st[j], st[j + 1]); if (c < bestCost) { bestCost = c; best = j; } }
+  const add = isBlankTrip() ? '' : st.slice(0, last).map((x, j) =>
+    `<div class="mi${j === best ? ' best' : ''}" onclick="event.stopPropagation(); favToTrip('${f.id}', ${j})">${j ? j + '. ' : '⌂ '}${esc(x.name.split(',')[0])} <small>${shortDate(arrival(j))}${j === best ? ' · le plus court' : ''}</small></div>`).join('');
+  const colors = FAV_COLORS.map(([c, l]) => `<div class="mi${c === (f.color || '') ? ' cur' : ''}" onclick="event.stopPropagation(); hideStepCtx(); favColor('${f.id}', '${c}')">${c === (f.color || '') ? '✓ ' : ''}${l}</div>`).join('');
+  return `<div class="mh">${favStar(f)} ${esc(f.name)}</div>
+    <div class="mi" onclick="favOpen('${f.id}')">📂 Ouvrir la fiche</div>
+    ${add ? `<div class="mi has" onclick="ctxSub(this, event)" onmouseenter="ctxSub(this)">➕ Ajouter au voyage après <span class="arr">▸</span><div class="sub">${add}</div></div>` : ''}
+    ${!isBlankTrip() && st[near].type !== 'start' ? `<div class="mi" onclick="hideStepCtx(); act('altAdd', ${near}, [${esc(JSON.stringify(f.name))}, '${f.lat}, ${f.lng}']); undoToast('🔁 Choix de rechange ajouté à ${city}', false)">🔁 Choix de rechange pour ${city}</div>` : ''}
+    <div class="sep"></div>
+    <div class="mi" onclick="hideStepCtx(); favMove('${f.id}')">✋ Déplacer l’étoile</div>
+    <div class="mi" onclick="hideStepCtx(); favNote('${f.id}')">✏ Note</div>
+    <div class="mi has" onclick="ctxSub(this, event)" onmouseenter="ctxSub(this)">🎨 Couleur de l’étoile <span class="arr">▸</span><div class="sub">${colors}</div></div>
+    <div class="sep"></div>
+    <div class="mi" onclick="hideStepCtx(); window.open('https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}', '_blank', 'noopener')">🧭 Y aller (Google Maps)</div>
+    <div class="mi" onclick="hideStepCtx(); viewAt(${f.lat}, ${f.lng}, 17)">🛰 Vue satellite</div>
+    <div class="mi" onclick="hideStepCtx(); navigator.clipboard?.writeText('${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}').then(() => undoToast('📋 GPS copié : ${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}', false))">📋 Copier le GPS</div>
+    <div class="mi" onclick="hideStepCtx(); lieuFromFav('${f.id}')">📍 Partager avec la communauté</div>
+    <div class="sep"></div>
+    <div class="mi del" onclick="hideStepCtx(); if (confirm('Supprimer l’étoile « ' + ${esc(JSON.stringify(f.name))} + ' » ?')) favDel('${f.id}')">🗑 Supprimer l’étoile</div>`;
+}
+window.favOpen = id => { hideStepCtx(); const m = favMarkers.get(id); if (m) { map.panTo(m.getLatLng()); m.openPopup(); } };
+// Ajouter l'étoile au voyage comme nuitée (camping, 1 nuit) après l'étape j
+window.favToTrip = async (id, j) => {
+  hideStepCtx();
+  const f = getFavs().find(x => x.id === id), st = trip.steps; if (!f || j < 0 || j >= st.length - 1) return;
+  let name = f.name;
+  if (!/,\s*[A-Z]{2}\s*$/.test(name)) { const r = await regionCode(f); if (r.code) name += ', ' + r.code; }
+  const s = newStep({ name, lat: f.lat, lng: f.lng, type: 'c', nights: 1, extra: f.note ? { note: f.note } : {} });
+  st.splice(j + 1, 0, s);
+  refresh(true);
+  undoToast(`➕ « ${name.split(',')[0]} » ajoutée au voyage après « ${st[j].name.split(',')[0]} »`);
+};
 const favMarkers = new Map();
 window.favMove = id => {
   map.closePopup();
@@ -1138,14 +1175,12 @@ function renderFavs() {
       .bindPopup(() => favPopup(f), { minWidth: 230 }).addTo(favLayer);
     favMarkers.set(f.id, m);
     m.on('dragend', () => { const ll = m.getLatLng(); editFav(f.id, { lat: ll.lat, lng: ll.lng }); undoToast('⭐ Étoile déplacée', false); });
-    // v1.76 : clic droit sur une étoile → Déplacer / Supprimer
+    // v1.76 / v2.88 : clic droit sur une étoile → petit menu (comme Windows)
     m.on('contextmenu', e => {
       L.DomEvent.stop(e);
-      L.popup({ minWidth: 200 }).setLatLng(m.getLatLng()).setContent(`<div class="pop">
-          <div><b>${favStar(f)} ${esc(f.name)}</b></div>
-          <button class="btn sm pri mt" onclick="favMove('${f.id}')">✋ Déplacer</button>
-          <button class="btn sm mt" onclick="if (confirm('Supprimer cette étoile ?')) favDel('${f.id}')">🗑 Supprimer</button>
-        </div>`).openOn(map);
+      map.closePopup();
+      const pt = e.originalEvent || {};
+      showCtxMenu(favCtxHtml(f), pt.clientX ?? e.containerPoint.x, pt.clientY ?? e.containerPoint.y);
     });
   });
   const ul = $('favList');
@@ -2906,8 +2941,9 @@ const stepCtxBox = document.createElement('div');
 stepCtxBox.id = 'stepCtx'; stepCtxBox.className = 'winMenu'; stepCtxBox.hidden = true;
 document.body.appendChild(stepCtxBox);
 window.hideStepCtx = () => { stepCtxBox.hidden = true; };
-function showStepCtx(s, x, y) {
-  stepCtxBox.innerHTML = stepCtxHtml(s);
+function showStepCtx(s, x, y) { showCtxMenu(stepCtxHtml(s), x, y); }
+function showCtxMenu(html, x, y) {
+  stepCtxBox.innerHTML = html;
   stepCtxBox.hidden = false;
   const w = stepCtxBox.offsetWidth, h = stepCtxBox.offsetHeight;
   stepCtxBox.style.left = Math.max(4, Math.min(x, innerWidth - w - 4)) + 'px';
