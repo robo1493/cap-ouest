@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v2.99</small></div>
+  <div class="logo">CapRoute RV <small>v3.00</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr" title="Gestion des voyages">🗺<span class="tmTxt"> Gestion des voyages</span> ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -207,6 +207,11 @@
 
     <div class="drive" id="drive" hidden></div>
     <div class="undo-toast" id="undoToast" hidden></div>
+    <!-- v3.00 : téléphone : fiche en tiroir qui monte du bas -->
+    <div class="sheet" id="sheet" hidden>
+      <div class="sheetBar"><button type="button" class="sheetGrab" id="sheetGrab" title="Agrandir / réduire la fiche"><span></span></button><button type="button" class="sheetX" id="sheetClose" title="Fermer la fiche">✕</button></div>
+      <div class="sheetBody" id="sheetBody"></div>
+    </div>
 
     <button class="btn stepsPill" id="stepsPill" title="Afficher la liste des étapes">📋 Étapes</button>
 
@@ -224,6 +229,7 @@
 
     <div class="hud" id="hud">
       <button class="chip" id="hudToggle" type="button" title="Afficher ou cacher les infos du trajet">ℹ Infos ▴</button>
+      <button class="chip" id="calToggle" type="button" title="Afficher ou cacher le calendrier">📅 Calendrier ▴</button>
       <span class="chip" id="routeStatus">Trajet : …</span>
       <span class="chip cmp" id="hudCmp" hidden></span>
       <span class="chip f" id="hudFuel">Pleins : …</span>
@@ -983,6 +989,22 @@
   </div>
   <div class="grip" id="drawerGrip" title="Glisser pour élargir · double-clic : largeur par défaut"></div>
   <div class="grip" id="stepsGrip" title="Glisser pour élargir · double-clic : largeur par défaut"></div>
+</div>
+<!-- v3.00 : téléphone : barre d'onglets en bas -->
+<div id="botNav" class="botNav">
+  <button type="button" data-b="map"><i>🗺</i>Carte</button>
+  <button type="button" data-b="steps"><i>📋</i>Étapes</button>
+  <button type="button" data-b="dash"><i>📊</i>Tableau</button>
+  <button type="button" data-b="outils"><i>🧰</i>Outils</button>
+  <button type="button" data-b="more"><i>☰</i>Plus</button>
+  <div class="botMore" id="botMore" hidden>
+    <button type="button" data-b="carnet">📒 Carnet</button>
+    <button type="button" data-b="nuit">🌙 Nuitées</button>
+    <button type="button" data-b="fuel">⛽ Carburant</button>
+    <button type="button" data-b="decouv">🧭 Découvertes</button>
+    <button type="button" data-b="equip">🚐 Équipement</button>
+    <button type="button" data-b="params">⚙ Paramètres</button>
+  </div>
 </div>
 </body>
 </html>

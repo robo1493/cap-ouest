@@ -3685,6 +3685,43 @@ $('stepsClose').addEventListener('click', () => showSteps(false));
   new MutationObserver(() => { clearTimeout(t); t = setTimeout(count, 300); }).observe(hud, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
   count();
 }
+// v3.00 : téléphone : calendrier caché par défaut, « 📅 Calendrier » l'ouvre (retenu sur l'appareil)
+{
+  const K = 'capouest.calShow', tg = $('calToggle');
+  const set = on => {
+    stage.classList.toggle('showcal', on);
+    tg.textContent = '📅 Calendrier ' + (on ? '▾' : '▴');
+    try { localStorage.setItem(K, on ? '1' : '0'); } catch {}
+    setTimeout(() => map.invalidateSize(), 50);
+  };
+  tg.onclick = e => { e.stopPropagation(); set(!stage.classList.contains('showcal')); };
+  set(localStorage.getItem(K) === '1');
+}
+// v3.00 : téléphone : barre d'onglets en bas (5 boutons ; « Plus » ouvre les autres onglets)
+{
+  const bn = $('botNav'), more = $('botMore'), MORE = ['carnet', 'nuit', 'fuel', 'decouv', 'equip', 'params'];
+  const mark = () => {
+    const t = document.querySelector('#tabs button.on')?.dataset.t || 'map';
+    const st = t === 'map' && stage.classList.contains('showsteps');
+    bn.querySelectorAll('button').forEach(b => {
+      const k = b.dataset.b;
+      b.classList.toggle('on', k === 'more' ? MORE.includes(t) : k === 'steps' ? st : k === 'map' ? t === 'map' && !st : k === t);
+    });
+  };
+  bn.addEventListener('click', e => {
+    const b = e.target.closest('button[data-b]'); if (!b) return;
+    const k = b.dataset.b;
+    if (k === 'more') { more.hidden = !more.hidden; return; }
+    more.hidden = true;
+    if (k === 'steps') { openView('map', true); showSteps(true); }
+    else { document.querySelector(`#tabs [data-t="${k}"]`)?.click(); if (k === 'map') showSteps(false); }
+    mark();
+  });
+  document.addEventListener('pointerdown', e => { if (!more.hidden && !bn.contains(e.target)) more.hidden = true; });
+  new MutationObserver(mark).observe($('tabs'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(mark).observe(stage, { attributes: true, attributeFilter: ['class'] });
+  mark();
+}
 // v2.80 : étapes réduites à une ligne (retenu sur l'appareil)
 const setCompact = on => {
   document.querySelector('.steps').classList.toggle('compact', on);
@@ -4318,6 +4355,40 @@ setTimeout(() => {
   else lyrMark();
 }, 0);
 
+// v3.00 : téléphone (< 600 px) : le contenu de la fiche est déplacé dans un tiroir en bas de la carte.
+// La fiche Leaflet reste ouverte mais invisible : ses boutons et ses mises à jour (setContent) continuent de marcher.
+let sheetPop = null, sheetHome = null;
+const sheetHide = () => {
+  if (sheetPop && sheetHome) sheetHome.appendChild(sheetPop._contentNode);
+  sheetPop = sheetHome = null;
+  $('sheet').hidden = true; $('sheet').classList.remove('big');
+};
+function sheetOpen(p) {
+  const node = p._contentNode, c = p.getElement(); if (!node || !c) return false;
+  if (sheetPop && sheetPop !== p) sheetHide();
+  c.classList.add('popSheet');
+  sheetPop = p; sheetHome = node.parentNode;
+  node.style.maxHeight = ''; node.style.height = ''; node.style.overflowY = '';
+  $('sheetBody').replaceChildren(node); $('sheetBody').scrollTop = 0;
+  $('sheet').hidden = false;
+  // Le point de la fiche reste visible au-dessus du tiroir
+  requestAnimationFrame(() => {
+    const ll = p.getLatLng(); if (!ll) return;
+    const pt = map.latLngToContainerPoint(ll), sz = map.getSize(), sh = $('sheet').offsetHeight;
+    const top = sz.y - sh, want = L.point(sz.x / 2, Math.max(60, top / 2));
+    if (pt.y > top - 30 || pt.y < 50 || pt.x < 20 || pt.x > sz.x - 20) map.panBy(pt.subtract(want), { animate: true });
+  });
+  return true;
+}
+{
+  // Pas de déplacement automatique de la carte vers la fiche invisible (téléphone)
+  const adj = L.Popup.prototype._adjustPan;
+  L.Popup.prototype._adjustPan = function (...a) { if (this._map && this._map.getSize().x < 600) return; return adj.apply(this, a); };
+}
+map.on('popupclose', e => { if (e.popup === sheetPop) sheetHide(); });
+$('sheetClose').onclick = () => map.closePopup();
+$('sheetGrab').onclick = () => $('sheet').classList.toggle('big');
+
 // ---------- Fiches (popups) : défilement si trop hautes + poignée pour les déplacer à l'écran ----------
 const POP_SIZE_KEY = 'capouest.popsize.v1';
 map.on('popupopen', e => {
@@ -4326,6 +4397,7 @@ map.on('popupopen', e => {
   const close = c.querySelector('.leaflet-popup-close-button'), tip = c.querySelector('.leaflet-popup-tip-container');
   // Hauteur limitée à l'écran visible : la fiche défile au lieu de dépasser
   const phone = map.getSize().x < 600;   // v2.81 : téléphone : fiche plus petite, hors des boutons de droite
+  if (phone && sheetOpen(e.popup)) return;   // v3.00 : téléphone : la fiche monte du bas (tiroir)
   const maxH = Math.max(phone ? 160 : 200, map.getSize().y - (phone ? 230 : 150));
   if (phone) {
     c.classList.add('popPhone');
