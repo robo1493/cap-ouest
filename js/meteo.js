@@ -277,10 +277,12 @@ function render() {
   const zone = data ? (ZONES[data.tz] || data.abbr || data.tz) : '';
   el.textContent = '';
   const add = (cls, txt) => { const s = document.createElement('span'); s.className = cls; s.textContent = txt; el.append(s); return s; };
-  add('mClock', `🕑 ${timeIn(Date.now(), tz)}${zone ? ` (${zone})` : ''}`);
+  add('mClock', `🕑 ${timeIn(Date.now(), tz)}`);
+  if (zone) add('mZone', ` (${zone})`);
   if (!data) { el.append(' · 🌡️ …'); renderBox(); return; }
   const [, icon] = sky(data.code);
-  add('mTemp', ` · ${icon} ${r0(data.temp)} °C (${toF(data.temp)} °F) · min ${r0(data.min)} / max ${r0(data.max)}`);
+  add('mTemp', ` · ${icon} ${r0(data.temp)} °C (${toF(data.temp)} °F)`);
+  add('mMinMax', ` · min ${r0(data.min)} / max ${r0(data.max)}`);
   if (windAlert(data)) {
     const now = (data.gustNow || 0) >= GUST_ALERT;
     add('mAlert', now ? ` ⚠️ 🌬️ rafales ${r0(data.gustNow)} km/h` : ` ⚠️ 🌬️ rafales ${r0(data.gust12)} km/h vers ${timeIn(data.gust12At, tz)}`);
