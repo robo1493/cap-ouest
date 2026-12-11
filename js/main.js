@@ -1198,11 +1198,23 @@ onFavsChange(() => { renderFavs(); syncNow(); });
 renderFavs();
 
 // ---------- 📍 Lieux CapRoute (v2.54) : lieux partagés par la communauté ----------
+// v3.02 : réseau (Starlink / cellulaire), rangé dans « services » (sl0-2, c0-3, op:opérateur) : aucune colonne Supabase à ajouter.
+// « cell » (ancienne case) reste lisible mais n'est plus proposée.
+const LIEU_SL = { sl2: '✅ Fonctionne (ciel dégagé)', sl1: '⚠ Partiel (arbres, falaises)', sl0: '❌ Ne fonctionne pas' };
+const LIEU_CELL = { c3: '📶 Excellent', c2: '📶 Bon', c1: '📶 Faible', c0: '❌ Aucun signal' };
+const LIEU_SVC_FORM = Object.keys(LIEU_SVC).filter(k => k !== 'cell');
+function lieuNet(services = []) {
+  const sl = services.find(s => s in LIEU_SL), c = services.find(s => s in LIEU_CELL);
+  const op = (services.find(s => s.startsWith('op:')) || '').slice(3);
+  return { sl: sl || '', cell: c || (services.includes('cell') ? 'c2' : ''), op };
+}
 const lieuIcon = (l, mine) => L.divIcon({ className: 'lieu-ico' + (mine ? ' mine' : ''), html: (LIEU_KINDS[l.kind] || LIEU_KINDS.autre)[0], iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] });
 const lieuDate = d => d ? new Date(d + (d.length === 10 ? 'T12:00' : '')).toLocaleDateString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 function lieuPopup(l) {
   const [ico, kind] = LIEU_KINDS[l.kind] || LIEU_KINDS.autre, mine = isMine(l);
-  const svc = (l.services || []).map(s => LIEU_SVC[s]).filter(Boolean).join(' · ');
+  const net = lieuNet(l.services);
+  const svc = (l.services || []).filter(s => s !== 'cell').map(s => LIEU_SVC[s]).filter(Boolean).join(' · ');
+  const netHtml = [net.sl && `🛰 Starlink : ${LIEU_SL[net.sl]}`, net.cell && `Cellulaire : ${LIEU_CELL[net.cell]}${net.op ? ` (${esc(net.op)})` : ''}`].filter(Boolean).join('<br>');
   const signal = `mailto:commentaires@caprouterv.com?subject=${encodeURIComponent('🚩 Lieu CapRoute à vérifier : ' + l.name)}&body=${encodeURIComponent(`Lieu : ${l.name}\nIdentifiant : ${l.id}\nGPS : ${l.lat}, ${l.lng}\n\nCe qui ne va pas :\n`)}`;
   return `<div class="pop">
     <span class="chip" style="border-color:#c06a2b;color:#c06a2b">${ico} Lieu CapRoute · ${esc(kind)}</span>
@@ -1210,6 +1222,7 @@ function lieuPopup(l) {
     ${l.descr ? `<div>${esc(l.descr)}</div>` : ''}
     ${l.big_rig === true ? '<div style="color:#1e7d32">🚛 Accessible à un gros VR</div>' : l.big_rig === false ? '<div style="color:#b42318">🚫 Pas pour un gros VR</div>' : ''}
     ${svc ? `<div>${svc}</div>` : ''}
+    ${netHtml ? `<div>${netHtml}</div>` : ''}
     ${l.price ? `<div>💲 ${esc(l.price)}</div>` : ''}
     <div class="src">Partagé par <b>${esc(l.pseudo)}</b>${l.visited ? ` · visité le ${lieuDate(l.visited)}` : ''} · ${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}</div>
     ${favBtn({ name: l.name, lat: l.lat, lng: l.lng, note: l.descr || '' })}
@@ -1236,7 +1249,10 @@ onLieuxChange(renderLieux);
 renderLieux();
 onStatus(() => renderLieux());
 $('lieuKind').innerHTML = Object.entries(LIEU_KINDS).map(([k, [i, t]]) => `<option value="${k}">${i} ${t}</option>`).join('');
-$('lieuSvc').innerHTML = Object.entries(LIEU_SVC).map(([k, t]) => `<label><input type="checkbox" value="${k}"> ${t}</label>`).join('');
+const netOpts = o => '<option value="">Je ne sais pas</option>' + Object.entries(o).map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+$('lieuSl').innerHTML = netOpts(LIEU_SL);
+$('lieuCell').innerHTML = netOpts(LIEU_CELL);
+$('lieuSvc').innerHTML = Object.entries(LIEU_SVC).filter(([k]) => LIEU_SVC_FORM.includes(k)).map(([k, t]) => `<label><input type="checkbox" value="${k}"> ${t}</label>`).join('');
 let lieuId = null;
 const lieuMsg = (txt, ok) => { const m = $('lieuMsg'); m.className = 'acctMsg' + (txt ? (ok ? ' ok' : ' err') : ''); m.textContent = txt; };
 window.lieuOpen = (l = {}) => {
@@ -1249,6 +1265,8 @@ window.lieuOpen = (l = {}) => {
   $('lieuDescr').value = l.descr || '';
   $('lieuBig').value = l.big_rig === true ? '1' : l.big_rig === false ? '0' : '';
   $('lieuSvc').querySelectorAll('input').forEach(cb => cb.checked = (l.services || []).includes(cb.value));
+  const net = lieuNet(l.services);
+  $('lieuSl').value = net.sl; $('lieuCell').value = net.cell; $('lieuOp').value = net.op;
   $('lieuPrice').value = l.price || '';
   $('lieuVisited').value = l.visited || '';
   $('lieuPseudo').value = l.pseudo || getPseudo();
@@ -1283,7 +1301,8 @@ $('lieuSave').onclick = async () => {
     const l = await saveLieu({
       id: lieuId, kind: $('lieuKind').value, name: $('lieuName').value, descr: $('lieuDescr').value,
       lat: p.lat, lng: p.lng, big_rig: $('lieuBig').value === '' ? null : $('lieuBig').value === '1',
-      services: [...$('lieuSvc').querySelectorAll('input:checked')].map(cb => cb.value),
+      services: [...$('lieuSvc').querySelectorAll('input:checked')].map(cb => cb.value)
+        .concat($('lieuSl').value || [], $('lieuCell').value || [], $('lieuOp').value.trim() ? 'op:' + $('lieuOp').value.trim().slice(0, 25) : []),
       price: $('lieuPrice').value, visited: $('lieuVisited').value, pseudo: $('lieuPseudo').value,
     });
     $('lieuDlg').close();

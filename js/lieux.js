@@ -50,7 +50,7 @@ export async function saveLieu(l) {
   const row = {
     pseudo: String(l.pseudo || '').trim().slice(0, 30), kind: l.kind, name: String(l.name || '').trim().slice(0, 80),
     descr: String(l.descr || '').trim().slice(0, 1000), lat: +l.lat, lng: +l.lng,
-    big_rig: l.big_rig ?? null, services: (l.services || []).slice(0, 10),
+    big_rig: l.big_rig ?? null, services: (l.services || []).map(s => String(s).slice(0, 30)).slice(0, 10),
     price: String(l.price || '').trim().slice(0, 40), visited: l.visited || null,
   };
   if (row.pseudo.length < 2) throw new Error('Choisissez un pseudonyme (2 caractères ou plus).');

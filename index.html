@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v3.01</small></div>
+  <div class="logo">CapRoute RV <small>v3.02</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr" title="Gestion des voyages">🗺<span class="tmTxt"> Gestion des voyages</span> ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -343,6 +343,12 @@
     <select id="lieuBig" class="inp"><option value="">Je ne sais pas</option><option value="1">Oui</option><option value="0">Non</option></select>
     <div class="lbl">Services</div>
     <div id="lieuSvc" class="row" style="flex-wrap:wrap;gap:4px 12px"></div>
+    <div class="lbl">Réseau (très recherché par les nomades)</div>
+    <div class="row" style="flex-wrap:wrap;gap:6px 12px">
+      <label>🛰 Starlink <select id="lieuSl" class="inp" style="width:auto"></select></label>
+      <label>📶 Cellulaire <select id="lieuCell" class="inp" style="width:auto"></select></label>
+      <label>Opérateur <input id="lieuOp" class="inp" maxlength="25" style="width:150px" placeholder="ex. Verizon, Bell"></label>
+    </div>
     <label class="lbl" for="lieuPrice">Prix</label>
     <input id="lieuPrice" class="inp" maxlength="40" placeholder="ex. Gratuit, 25 $ / nuit">
     <label class="lbl" for="lieuVisited">Date de votre visite</label>
