@@ -831,6 +831,7 @@ function campPopup(x) {
     <span class="chip" style="border-color:${c.color};color:${c.color}">${c.icon} ${c.label}${who ? ' · ' + who : ''}</span>
     <div><b>${esc(name)}</b></div>
     ${nn}
+    ${x._also?.length ? `<div class="src">Aussi dans ce parc : ${x._also.map(esc).join(' · ')}</div>` : ''}
     ${serv ? `<div>${serv}</div>` : ''}
     ${x[7] ? `<div>📏 Longueur max. : ${esc(x[7])}</div>` : ''}
     ${x[4] ? `<div>📞 <a href="tel:${esc(x[4].replace(/[^\d+]/g, ''))}">${esc(x[4])}</a></div>` : ''}
@@ -846,10 +847,34 @@ function campPopup(x) {
   </div>`;
 }
 
+// v3.05 : un même parc inscrit en plusieurs boucles dans OpenStreetMap (ex. Darlington : Hilltop, Cliffside,
+// Lakeside) : un seul point, les autres boucles nommées dans la fiche. Même nom, même nom avant « - » ou même
+// page web, à moins de 2 km.
+const campBase = x => (x[3] || '').split(/\s+[-–—:]\s+/)[0].trim().toLowerCase();
+const campWeb = x => (x[5] || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '').toLowerCase();
+function campMerge(list) {
+  if (!list) return list;
+  const G = 0.03, grid = new Map(), out = [];
+  list.forEach(x => {
+    const i = Math.floor(x[0] / G), j = Math.floor(x[1] / G), b = campBase(x), w = campWeb(x);
+    let twin = null;
+    for (let di = -1; di <= 1 && !twin; di++) for (let dj = -1; dj <= 1 && !twin; dj++) {
+      twin = (grid.get((i + di) * 100000 + j + dj) || []).find(o => o[2] === x[2] && hav({ lat: o[0], lng: o[1] }, { lat: x[0], lng: x[1] }) <= 2
+        && ((x[3] && x[3] === o[3]) || (b && b === campBase(o) && b !== (x[3] || '').trim().toLowerCase()) || (w.includes('/') && w === campWeb(o))));
+    }
+    if (twin) { if (x[3] && x[3] !== twin[3] && !twin._also.includes(x[3])) twin._also.push(x[3]); return; }
+    x._also = [];
+    out.push(x);
+    const k = i * 100000 + j;
+    (grid.get(k) || grid.set(k, []).get(k)).push(x);
+  });
+  return out;
+}
+
 function renderCamps() {
   campLayer.clearLayers();
   if (isBlankTrip()) return;   // v2.17 : voyage vidé
-  const list = campsNear(legs, trip.steps);
+  const list = campMerge(campsNear(legs, trip.steps));
   if (!list) { $('campCount').textContent = ''; return; }
   const who = campWho(), counts = {};
   list.forEach(x => {
