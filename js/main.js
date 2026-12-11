@@ -29,6 +29,7 @@ import { getFavs, addFav, editFav, delFav, favAt, onFavsChange } from './favs.js
 import { LIEU_KINDS, LIEU_SVC, getLieux, onLieuxChange, loadLieux, saveLieu, delLieu, isMine, getPseudo } from './lieux.js';
 import { NIGHT_KINDS, NIGHT_SVC, getNights, getNight, setNight, delNight, onNightsChange } from './nights.js';
 import { ready as routesReady } from './routing.js';
+import * as voix from './voix.js';   // v3.03 : guidage vocal (import global : un ancien voix.js en cache ne bloque pas l'appli)
 import { ready as stationsReady } from './stations.js';
 import { ready as poisReady } from './pois.js';
 import { ready as clearancesReady } from './clearances.js';
@@ -147,6 +148,7 @@ const layers = {
   c: L.layerGroup().addTo(map),
   preview: L.layerGroup().addTo(map),
   detour: L.layerGroup().addTo(map),
+  voice: L.layerGroup().addTo(map),   // v3.03 : tracé du guidage vocal après un nouveau calcul
   clear: L.layerGroup().addTo(map),
   trail: L.layerGroup().addTo(map),
   tolls: L.layerGroup().addTo(map),   // v2.00 : 💲 routes à péage
@@ -3463,10 +3465,51 @@ function renderDrive(pos) {
       ${plein ? `<small>Plein prévu (réservoir à 50 %) dans ${d(plein.km - myKm)}</small>` : ''}</div>
     ${low ? `<div class="lowc${low.danger ? ' danger' : ''}">${low.danger ? '⛔' : '⚠'} ${low.kind} : <b>${feet(low.h)}</b> dans ${d(Math.max(0, low.km - myKm))}${low.road ? ` <small>${esc(low.road)}</small>` : ''}</div>` : ''}
     <div>🧭 ${poi ? `${poi.icon} <b>${esc(poi.name)}</b> · ${d(poi.km - myKm)}` : 'Aucune découverte dans les 300 prochains km'}</div>
-    <div class="src">📍 Parcouru aujourd'hui : ${d(tk.today)} · depuis le début : ${d(tk.total)}</div>`;
+    <div class="src">📍 Parcouru aujourd'hui : ${d(tk.today)} · depuis le début : ${d(tk.total)}</div>
+    ${voix.voiceOk() ? `<div class="vline"><button class="btn sm${voix.voiceOn() ? ' on' : ''}" onclick="voiceToggle()">${voix.voiceOn() ? '🔊 Voix activée' : '🔇 Voix coupée'}</button></div>` : ''}`;
   box.hidden = false;
   lastPos = pos; lastNext = next;
+  voiceTick(pos, myKm, best.li, next);
 }
+
+// v3.03 : 🔊 guidage vocal (voix.js) + alertes VR dites une seule fois
+function voiceTick(pos, myKm, li, next) {
+  if (!voix.voiceOk() || !voix.voiceOn()) return;
+  const leg = legs[li], ferry = leg?.provider === 'ferry' || (next?.extra?.ferry && !routing.ferryTerminals(next, trip.steps[li]));
+  voix.update(pos, speedKmh, ferry || !next ? null : { id: next.id, lat: next.lat, lng: next.lng, name: next.name }, routeOpts(), getToken, (coords, src) => {
+    layers.voice.clearLayers();
+    L.polyline(coords, { color: '#2a7de1', weight: 4, opacity: .55, dashArray: src === 'osrm' ? '6 8' : null, interactive: false }).addTo(layers.voice);
+  });
+  const dist = km => voix.spokenDist(km * 1000);
+  // Pont ou passage bas dans les 5 km
+  const low = clearances.find(c => c.level !== 'green' && c.km > myKm && c.km < myKm + 5);
+  if (low) voix.say('clr' + low.km.toFixed(2), `Attention : ${low.kind.toLowerCase()} de ${voix.spokenFeet(low.h)} dans ${dist(low.km - myKm)}.${low.danger ? ' Trop bas pour votre VR !' : ''}`);
+  // Pente raide qui commence dans les 3 km
+  let start = legs.slice(0, li).reduce((t, l) => t + l.km, 0);
+  for (let k = li; k < legs.length && start < myKm + 3; k++) {
+    for (const g of legs[k].grades || []) {
+      const gk = start + g.km;
+      if (gk > myKm && gk < myKm + 3) {
+        const p = String(Math.round(Math.abs(g.pct))), len = dist(g.len);
+        voix.say(`gr${k}-${g.km}`, g.pct < 0
+          ? `Descente raide de ${p} pour cent sur ${len}, dans ${dist(gk - myKm)}. Rétrogradez et contrôlez votre vitesse.`
+          : `Montée raide de ${p} pour cent sur ${len}, dans ${dist(gk - myKm)}. Surveillez la température du moteur.`);
+      }
+    }
+    start += legs[k].km;
+  }
+  // Plein prévu dans les 60 km : station facile d'accès dans les 30 km
+  const plein = fuelPts.find(p => p.km > myKm);
+  const st = plein && plein.km - myKm < 60 && stations.find(s => s.level === 1 && s.km > myKm + 1 && s.km < myKm + 30);
+  if (st) voix.say('st' + st.km.toFixed(1), `Station de carburant facile d’accès, ${st.name}, dans ${dist(st.km - myKm)}.`);
+}
+window.voiceToggle = () => {
+  voix.setVoice(!voix.voiceOn());
+  if (!voix.voiceOn()) { voix.stopGuide(); layers.voice.clearLayers(); }
+  if (lastPos) renderDrive(lastPos);
+};
+// iPhone / Chrome : la voix ne parle qu'après un premier toucher de l'écran
+document.addEventListener('pointerdown', () => voix.unlock(), { once: true, capture: true });
 
 // Retour au trajet : chemin (poids lourd avec la clé ORS) de la position actuelle jusqu'au trajet prévu,
 // qu'on reprend ensuite jusqu'à l'étape (la route déjà choisie reste privilégiée)
@@ -3538,8 +3581,8 @@ $('locate').onclick = () => {
   $('locate').classList.toggle('on', following);
   $('headUp').hidden = !following;
   $('stage').classList.toggle('driving', following);
-  if (following) { firstFix = true; $('locate').textContent = '⏳'; startLocate(); }
-  else { map.stopLocate(); me.clearLayers(); $('locate').textContent = '◎'; $('drive').hidden = true; detour = null; layers.detour.clearLayers(); northUp(); }
+  if (following) { firstFix = true; $('locate').textContent = '⏳'; startLocate(); voix.unlock('Mode conduite activé.'); }
+  else { map.stopLocate(); me.clearLayers(); $('locate').textContent = '◎'; $('drive').hidden = true; detour = null; layers.detour.clearLayers(); northUp(); voix.stopGuide(); layers.voice.clearLayers(); }
 };
 // Route devant (comme un GPS d'auto) : la carte tourne selon le cap du camion. Le cap vient du GPS
 // quand on roule assez vite, sinon de la direction entre deux positions à plus de 25 m ; à l'arrêt,
@@ -3629,6 +3672,7 @@ map.on('locationfound', e => {
 map.on('locationerror', e => {
   map.stopLocate();
   following = false; settings.follow = false; saveSettings(); $('locate').classList.remove('on'); $('headUp').hidden = true; $('stage').classList.remove('driving'); northUp(); $('locate').textContent = '◎'; me.clearLayers(); $('drive').hidden = true;
+  voix.stopGuide(); layers.voice.clearLayers();
   alert('Position introuvable : ' + (e.code === 1
     ? 'la localisation est refusée pour CapRoute RV.\n\n'
       + '• Chrome (Android) : touchez l\'icône à gauche de l\'adresse › Autorisations › Position › Autoriser ; vérifiez aussi Paramètres de la tablette › Applications › Chrome › Autorisations › Position.\n'

@@ -542,3 +542,4 @@ details.pSec[open] > summary { margin-bottom: 8px; }
   .sheetBody .leaflet-popup-content { width: auto !important; max-height: none !important; height: auto !important; margin: 0; font-size: 13px; line-height: 1.4; }
   .leaflet-popup.popSheet { visibility: hidden; pointer-events: none; }
 }
+.drive .vline .btn.on { background: #e6f4ea; border-color: #1e7d32; color: #1e7d32; } /* v3.03 */
