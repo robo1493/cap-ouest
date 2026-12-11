@@ -163,10 +163,21 @@ export function cachedOrEstimate(a, b, opts) {
   return roadCachedOrEstimate(a, b, opts);
 }
 
+// v3.04 : tracés déjà décodés gardés : le même tableau de points est rendu à chaque recalcul, donc la carte,
+// les stations et les campings voient que ces tronçons n'ont pas changé (avant : tout était refait)
+const decoded = new Map();
+function coordsOf(k, poly) {
+  const d = decoded.get(k);
+  if (d && d.poly === poly) return d.coords;
+  const coords = decodePolyline(poly);
+  decoded.set(k, { poly, coords });
+  return coords;
+}
+
 function roadCachedOrEstimate(a, b, opts) {
   const k = keyFor(a, b, opts), c = cache[k];
   if (c) {
-    const coords = decodePolyline(c.poly);
+    const coords = coordsOf(k, c.poly);
     if (endsOk(coords, a, b)) return { coords, km: c.km, h: c.h, provider: c.provider, tolls: (c.gv === GRADE_V || !/^ors/.test(c.provider) ? c.tolls : undefined) ?? (/^ors/.test(c.provider) ? undefined : null), ferries: c.ferries || [], grades: (c.gv === GRADE_V ? c.grades : undefined) ?? (/^ors/.test(c.provider) ? undefined : null) };
     delete cache[k];   // tracé qui ne va pas jusqu'aux étapes : à recalculer
   }

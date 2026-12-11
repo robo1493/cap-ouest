@@ -103,10 +103,14 @@ function parseCsv(text) {
 // Test « à moins de km du trajet », rapide : points du tracé tous les ~5 km rangés dans une grille
 // de cases de 0,5°, puis comparaison avec les seules cases voisines.
 export function corridorTest(legs, steps, km) {
-  const CELL = 0.5, grid = new Map();
+  // v3.04 : clés numériques et cellules « près du trajet » calculées une fois : un lieu loin du trajet
+  // (presque tous les 31 000 campings) est écarté en une seule recherche au lieu de 45
+  const CELL = 0.5, grid = new Map(), K = (i, j) => (i + 1000) * 4096 + (j + 2048);
   const add = p => {
-    const k = `${Math.floor(p[0] / CELL)},${Math.floor(p[1] / CELL)}`;
-    (grid.get(k) || grid.set(k, []).get(k)).push(p);
+    const k = K(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL));
+    let c = grid.get(k);
+    if (!c) grid.set(k, c = []);
+    c.push(p);
   };
   steps.forEach(s => add([s.lat, s.lng]));
   legs.forEach(l => {
@@ -116,12 +120,17 @@ export function corridorTest(legs, steps, km) {
       if (i === 0 || acc >= 5) { add(p); acc = 0; }
     });
   });
-  const reach = Math.ceil(km / 111 / CELL) + 1;
+  const reach = Math.ceil(km / 111 / CELL) + 1, nearCells = new Set();
+  for (const k of grid.keys()) {
+    const i = Math.floor(k / 4096) - 1000, j = k % 4096 - 2048;
+    for (let di = -reach; di <= reach; di++) for (let dj = -reach * 2; dj <= reach * 2; dj++) nearCells.add(K(i + di, j + dj));
+  }
   return p => {
     const ci = Math.floor(p.lat / CELL), cj = Math.floor(p.lng / CELL);
+    if (!nearCells.has(K(ci, cj))) return false;
     for (let di = -reach; di <= reach; di++) {
       for (let dj = -reach * 2; dj <= reach * 2; dj++) {
-        const cell = grid.get(`${ci + di},${cj + dj}`);
+        const cell = grid.get(K(ci + di, cj + dj));
         if (cell && cell.some(q => hav(q, p) <= km)) return true;
       }
     }

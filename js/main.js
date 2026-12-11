@@ -374,7 +374,7 @@ function renderLines() {
   renderCalendar();
   queueKpis();
   renderFuelTable();
-  renderStations();
+  if (blank || !legs.some(l => l.pending)) renderStations();   // v3.04 : stations recalculées une fois le trajet complet
   renderClearances();
   renderPois();
   renderStatus();
@@ -386,10 +386,9 @@ function renderLines() {
   loadStations();
   loadClearances();
   loadPois();
-  queueChains();
-  queueCamps();
-  queueCoe();
-  queueBcr();
+  // v3.04 : campings, chaînes, Corps et BC Rec refiltrés seulement si le tracé a changé (pas pour un nombre de nuits)
+  // et une fois le trajet complet (pendant le calcul, chaque tronçon reçu relançait tout : très lent sur tablette)
+  if (!same && !legs.some(l => l.pending)) { queueChains(); queueCamps(); queueCoe(); queueBcr(); }
 }
 
 // v2.00 : 💲 routes à péage (ORS extras.tollways ou classes « toll » d'OSRM), surlignées en or
@@ -472,7 +471,8 @@ function queueRenderLines() {
   if (linesQueued) return;
   linesQueued = true;
   // setTimeout plutôt que requestAnimationFrame : ce dernier est suspendu quand la page est cachée
-  setTimeout(() => { linesQueued = false; renderLines(); }, 60);
+  // v3.04 : 300 ms : les tronçons qui arrivent ensemble sont dessinés en une seule fois
+  setTimeout(() => { linesQueued = false; renderLines(); }, 300);
 }
 
 // ---------- Calcul des tronçons ----------
@@ -702,9 +702,14 @@ function renderIo() {
   $('ioInfo').textContent = list.length ? `${fmt(list.length)} lieux sur cet appareil` : '';
   $('ioBigOnly').checked = !!settings.ioBigOnly;
   $('ioBigNote').textContent = settings.ioBigOnly ? `${fmt(ioBigCount())} lieux marqués 🚛` : '';
+  // v3.04 : un même lieu inscrit deux fois dans iOverlander (même type, même nom, à ~100 m) n'est dessiné qu'une fois
+  const dup = new Set();
   list.forEach(x => {
     const c = BY_K[x[3]];
     if (!c || !ioGroupOn(c.g) || !ioShown(x)) return;
+    const dk = `${x[3]}|${(x[2] || '').trim().toLowerCase()}|${x[0].toFixed(3)}|${x[1].toFixed(3)}`;
+    if (dup.has(dk)) return;
+    dup.add(dk);
     const big = x[4] === 1;
     new IoMarker([x[0], x[1]], { renderer: ioRenderer, radius: ioRadius(), icon: c.icon, color: big ? '#ff8f00' : '#fff', weight: big ? 3 : 1.5, fillColor: c.color, fillOpacity: .9 })
       .bindPopup(() => ioPopup(x), { minWidth: 220 })

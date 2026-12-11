@@ -133,10 +133,21 @@ function alongUncached(legs) {
   });
 
   // Une même station est parfois dessinée deux fois (point + contour) : même nom à moins de 200 m
+  // v3.04 : voisines cherchées dans une grille (cases de 0,03°, ~2 km) au lieu de toute la liste (lent avec un long voyage)
+  const G = 0.03, cellKey = (i, j) => i * 100000 + j, grid = new Map();
+  const around = s => {
+    const i = Math.floor(s.lat / G), j = Math.floor(s.lng / G), out = [];
+    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) { const c = grid.get(cellKey(i + di, j + dj)); if (c) out.push(...c); }
+    return out;
+  };
+  const put = s => { const k = cellKey(Math.floor(s.lat / G), Math.floor(s.lng / G)); let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(s); };
   const all = [];
   [...byId.values()].filter(s => s.off <= RADIUS_M / 1000 + 0.5).forEach(s => {
-    const twin = all.find(o => hav(o, s) < 0.2 && (o.n || o.b) === (s.n || s.b));
-    if (!twin) { all.push(s); return; }
+    // v3.04 : aussi un point sans nom, ou de la même bannière, à moins de 150 m (station dessinée en double dans OSM)
+    const nm = x => (x.n || x.b || '').trim().toLowerCase();
+    const twin = around(s).find(o => { const d = hav(o, s); return d < 0.2 && (nm(o) === nm(s) || (d < 0.15 && (!nm(o) || !nm(s) || (o.b && o.b === s.b)))); });
+    if (!twin) { all.push(s); put(s); return; }
+    if (!nm(twin)) { twin.n = s.n; twin.b = s.b; twin.o = s.o; }
     ['d', 'hd', 'hgv', 'def'].forEach(k => { if (twin[k] === '?' || !twin[k]) twin[k] = s[k]; });
   });
   // Diesel confirmé, relais routier / poids lourd (le diesel y est sûr), ou grande bannière
@@ -148,7 +159,7 @@ function alongUncached(legs) {
     if (!gas && s.d === 'n' && !s.hd) return;
     const unsure = !gas && s.d !== 'y' && !heavy;
     if (unsure && !DIESEL_BRANDS.test(label)) return;
-    const near = all.filter(o => o !== s && hav(o, s) <= URBAN_KM).length;
+    const near = around(s).filter(o => o !== s && hav(o, s) <= URBAN_KM).length;
     const c = classify(s, near >= 2);
     if (unsure && c.level) c.why.push('Diesel non confirmé dans OpenStreetMap');
     out.push({ ...s, ...c, unsure, name: s.n || s.b || s.o || 'Station sans nom' });
