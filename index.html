@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v3.05</small></div>
+  <div class="logo">CapRoute RV <small>v3.06</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr" title="Gestion des voyages">🗺<span class="tmTxt"> Gestion des voyages</span> ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -959,6 +959,20 @@
             <label class="btn">Importer… <input type="file" id="importFile" accept="application/json,.json" hidden></label>
           </div>
           <div class="src">L’export vous laisse choisir où enregistrer : sur téléphone ou tablette, choisissez <b>Drive</b> (ou <b>Enregistrer dans Fichiers</b>) ; sur ordinateur, choisissez le dossier.</div>
+          <div class="row mt" style="border-top:1px solid var(--fill); padding-top:10px">
+            <button class="btn" id="aiPrep">🤖 Préparer pour une IA</button>
+            <button class="btn" id="aiPaste">📥 Coller la réponse de l’IA</button>
+          </div>
+          <label class="src" style="display:block"><input type="checkbox" id="aiStops" checked> Ajouter les Flying J / Pilot avec voies VR et les Cracker Barrel près du trajet</label>
+          <div class="src">Copie votre voyage, votre VR et les règles du fichier, prêts à coller dans ChatGPT, Claude, Gemini… Écrivez votre demande au début, puis collez la réponse ici avec 📥. CapRoute RV n’envoie rien : c’est vous qui collez (les montants payés, noms de réservation et le journal sont retirés). <a href="guide.html#ia" target="_blank" rel="noopener">Comment faire</a></div>
+          <div id="aiBox" class="mt" hidden>
+            <div class="src" id="aiHelp"></div>
+            <textarea id="aiText" rows="8" style="width:100%;font-size:13px"></textarea>
+            <div class="row">
+              <button class="btn" id="aiGo"></button>
+              <button class="btn sm" id="aiCancel">Fermer</button>
+            </div>
+          </div>
           <div class="row mt">
             <button class="btn" id="gpxWeek">🧭 GPX : 7 prochains jours</button>
             <button class="btn" id="gpxAll">🧭 GPX : tout le voyage</button>

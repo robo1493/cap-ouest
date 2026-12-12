@@ -4000,14 +4000,20 @@ $('exportBtn').onclick = async () => {
 $('importFile').onchange = async e => {
   const file = e.target.files[0];
   if (!file) return;
+  await importText(await file.text(), `« ${file.name} »`);
+  e.target.value = '';
+};
+// v3.06 : import commun au fichier et au texte collé (réponse d'une IA)
+async function importText(text, label) {
   try {
     // v2.38 : l'import remplace le voyage ouvert : avertir, et garder d'abord une copie 📱 de celui-ci
-    const text = await file.text();
     let data; try { data = JSON.parse(text); } catch { throw new Error('Ce fichier n’est pas un itinéraire CapRoute RV.'); }
     const t = data.trip || data;
     if (!Array.isArray(t.steps) || t.steps.length < 2) throw new Error('Fichier invalide : aucune étape.');
+    const bad = t.steps.findIndex(s => !s || !s.name || !isFinite(+s.lat) || !isFinite(+s.lng) || Math.abs(+s.lat) > 90 || Math.abs(+s.lng) > 180);
+    if (bad >= 0) throw new Error(`Étape ${bad + 1} sans nom ou sans position GPS valable : rien n’a été importé.`);
     const backup = 'Avant import du ' + new Date().toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    if (!confirm(`Importer « ${file.name} » dans votre voyage ouvert « ${trip.name} » ?\n\nLes étapes viennent du fichier, mais vos ajouts sur les étapes communes sont GARDÉS (choix de rechange, notes, adresses).\n\nUne copie de votre voyage actuel sera aussi gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) { e.target.value = ''; return; }
+    if (!confirm(`Importer ${label} dans votre voyage ouvert « ${trip.name} » ?\n\nLes étapes viennent du fichier, mais vos ajouts sur les étapes communes sont GARDÉS (choix de rechange, notes, adresses).\n\nUne copie de votre voyage actuel sera aussi gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) return false;
     layersFor(addTrip('copy', backup), { copy: true });
     const r = importTrip(text);   // v2.39 : fusion
     renderMarkers(); recompute(); fitRoute(); renderTrips();
@@ -4015,11 +4021,79 @@ $('importFile').onchange = async e => {
     $('dataMsg').textContent = `✔ Itinéraire importé (${trip.steps.length} étapes).`
       + (kept.length ? ` Vos ajouts gardés : ${kept.join(', ')}.` : ' Aucun ajout à reprendre de votre voyage d’avant.')
       + (r.missing.length ? ` Pas dans le fichier, donc retirée${r.missing.length > 1 ? 's' : ''} : ${r.missing.join(' · ')}. ${r.missing.length > 1 ? 'Elles sont' : 'Elle est'} dans la copie « ${backup} » si vous en avez besoin.` : ` Copie de votre voyage d’avant : « ${backup} ».`);
+    return true;
   } catch (err) {
     $('dataMsg').textContent = `✖ ${err.message}`;
+    return false;
   }
-  e.target.value = '';
+}
+
+// ---------- v3.06 : 🤖 Planifier avec une IA (ChatGPT, Claude, Gemini…) ----------
+// Rien n'est envoyé par l'appli : l'utilisateur copie un texte (demande + règles + voyage), le colle dans
+// l'IA de son choix, puis colle la réponse ici. Montants payés, noms de réservation et journal retirés.
+function aiPrompt() {
+  const t = JSON.parse(exportTrip());
+  (t.trip.steps || []).forEach(s => {
+    if (!s.extra) return;
+    ['paid', 'ferryPaid', 'resName', 'journal'].forEach(k => delete s.extra[k]);
+    if (!Object.keys(s.extra).length) delete s.extra;
+  });
+  const v = settings.vehicle || {}, f = fiche();
+  const ft = m => { const [a, b] = ftIn(m); return `${a}′ ${b}″ (${String(m).replace('.', ',')} m)`; };
+  const rig = { '5w': 'camion + caravane à sellette (fifth wheel)', A: 'autocaravane classe A', B: 'fourgonnette aménagée (classe B)', C: 'autocaravane classe C' }[f.rigType] || 'VR';
+  const vr = [rig, v.lengthM > 0 && 'longueur totale ' + ft(v.lengthM), v.heightM > 0 && 'hauteur ' + ft(v.heightM),
+    v.weightT > 0 && `poids ${fmt(Math.round(v.weightT * LB_PER_T))} lb`, isGas() ? 'essence' : 'diesel', 'propane à bord (tunnels interdits aux matières dangereuses à éviter)'].filter(Boolean).join(' · ');
+  let stops = '';
+  if ($('aiStops').checked) {
+    const near = (chainsNear(legs, trip.steps) || []).filter(x => x[2] === 'p' || x[2] === 'k').slice(0, 600);
+    stops = near.length ? `\nLIEUX DE NUIT PRÈS DU TRAJET (positions exactes, à utiliser de préférence aux villes ; « places VR » = stationnement de nuit pour VR ; Cracker Barrel = places autobus / VR à l’arrière, nuit souvent permise si on le demande) :\n` + near.map(x => x[2] === 'p'
+      ? `- ${x[3]} | ${x[0]}, ${x[1]} | ${x[4] || '?'} voie(s) VR${x[6] ? `, ${x[6]} places VR` : ', places VR : aucune ou inconnue'}${x[5]?.includes('d') ? ', vidange' : ''}${x[5]?.includes('p') ? ', propane' : ''}${x[7] ? ' | ' + x[7] : ''}`
+      : `- ${x[3]} | ${x[0]}, ${x[1]} | Cracker Barrel`).join('\n') + '\n' : '';
+  }
+  return `Tu m’aides à planifier mon voyage en VR. Mon itinéraire vient de l’application CapRoute RV (fichier JSON plus bas).
+
+MA DEMANDE : (écrivez ici ce que vous voulez, par exemple : « Corrige l’ordre des étapes, journées de ${maxKm()} km au plus, nuits de passage dans des Flying J avec places VR ou des Cracker Barrel. »)
+
+MON VR : ${vr}. Distance maximale souhaitée par jour : ${maxKm()} km.
+
+RÈGLES DU FICHIER (à respecter exactement, sinon l’application refusera la réponse) :
+1. Réponds avec le fichier JSON COMPLET dans un seul bloc de code, même format que le mien : {"app":"cap-ouest","version":2,"trip":{…}}.
+2. Garde le "id" du voyage et le "id" de chaque étape existante, même si tu la déplaces. Une nouvelle étape n’a pas de "id".
+3. Ne change pas la première ni la dernière étape (départ et arrivée), ni "startIso" (date de départ), sauf si je le demande.
+4. "type" : "c" = camping, "b" = nuit hors camping (relais, stationnement, boondock). "nights" = nombre de nuits ; 0 = arrêt de visite sans nuit.
+5. Chaque "name" se termine par « , XX », le code de la province ou de l’État (ex. « , ON », « , TX ») : l’application s’en sert pour compter les jours passés aux États-Unis.
+6. "lat" et "lng" en degrés décimaux. N’invente jamais une position : si tu n’es pas sûr, garde la ville et dis-le.
+7. Garde tout ce qui est dans "extra". Les étapes avec "extra.reserved" sont réservées : ne les déplace pas. Tu peux expliquer un choix dans "extra.note" et garder l’ancien endroit dans "extra.alts" : [{"name": "…", "lat": …, "lng": …}].
+8. Après le JSON, explique en quelques lignes ce que tu as changé et ce que je dois vérifier.
+${stops}
+MON VOYAGE :
+\`\`\`json
+${JSON.stringify(t)}
+\`\`\`
+`;
+}
+const aiShow = (help, text, go, fn) => {
+  $('aiBox').hidden = false; $('aiHelp').innerHTML = help; $('aiText').value = text;
+  $('aiGo').textContent = go; $('aiGo').onclick = fn; $('aiGo').hidden = !go;
 };
+$('aiCancel').onclick = () => { $('aiBox').hidden = true; $('aiText').value = ''; };
+$('aiPrep').onclick = async () => {
+  const text = aiPrompt(), msg = $('dataMsg');
+  try {
+    await navigator.clipboard.writeText(text);
+    $('aiBox').hidden = true;
+    msg.textContent = `✔ Copié (${trip.steps.length} étapes). Ouvrez ChatGPT, Claude ou Gemini, collez (Ctrl+V ou appui long › Coller), remplacez la ligne « MA DEMANDE » par la vôtre, puis envoyez. Revenez ensuite toucher 📥 Coller la réponse de l’IA.`;
+  } catch {
+    aiShow('Copie automatique refusée par le navigateur : sélectionnez tout le texte ci-dessous (Ctrl+A ou appui long), copiez-le, puis collez-le dans votre IA.', text, '', null);
+    $('aiText').focus(); $('aiText').select();
+    msg.textContent = '';
+  }
+};
+$('aiPaste').onclick = () => aiShow('Collez ici toute la réponse de l’IA (le texte autour du JSON est ignoré), puis touchez Importer.', '', '📥 Importer', async () => {
+  const raw = $('aiText').value, m = raw.match(/```(?:json)?\s*([\s\S]*?)```/), body = m ? m[1] : raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+  if (!body.trim()) { $('dataMsg').textContent = '✖ Aucun itinéraire trouvé dans le texte collé : il doit contenir le bloc JSON de l’IA.'; return; }
+  if (await importText(body, 'la réponse de l’IA')) { $('aiBox').hidden = true; $('aiText').value = ''; }
+});
 $('clearRoutes').onclick = () => {
   clearRouteCache();
   clearStationCache();
