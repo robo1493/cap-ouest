@@ -4094,6 +4094,23 @@ $('aiPaste').onclick = () => aiShow('Collez ici toute la réponse de l’IA (le 
   if (!body.trim()) { $('dataMsg').textContent = '✖ Aucun itinéraire trouvé dans le texte collé : il doit contenir le bloc JSON de l’IA.'; return; }
   if (await importText(body, 'la réponse de l’IA')) { $('aiBox').hidden = true; $('aiText').value = ''; }
 });
+// v3.07 : bouton 🤖 IA de l'en-tête (à côté de ☁ Sauvegardé) : petit menu qui mène aux mêmes boutons de 💾 Données
+const aiGoto = el => { openView('params', true); openParam('dataBox'); setTimeout(() => $(el).scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); };
+window.aiMenu = what => {
+  hideStepCtx();
+  if (what === 'help') { window.open('guide.html#ia', '_blank', 'noopener'); return; }
+  aiGoto(what === 'prep' ? 'aiPrep' : 'aiPaste');
+  (what === 'prep' ? $('aiPrep') : $('aiPaste')).click();   // même toucher : la copie dans le presse-papiers reste permise
+};
+$('aiBtn').onclick = e => {
+  e.stopPropagation();
+  const r = e.currentTarget.getBoundingClientRect();
+  showCtxMenu(`<div class="mh">🤖 Planifier avec une IA</div>
+    <div class="mi" onclick="aiMenu('prep')">📋 Préparer pour une IA <small>(copier)</small></div>
+    <div class="mi" onclick="aiMenu('paste')">📥 Coller la réponse de l’IA</div>
+    <div class="sep"></div>
+    <div class="mi" onclick="aiMenu('help')">❔ Comment faire</div>`, r.left, r.bottom + 4);
+};
 $('clearRoutes').onclick = () => {
   clearRouteCache();
   clearStationCache();

@@ -369,6 +369,7 @@ th { color: var(--muted); font-weight: 500; font-size: 12px; }
   .meteo { order: 4; flex: 1 1 150px; min-width: 0; font-size: 12px; padding: 2px 8px; text-align: left; }
   #syncChip { order: 5; }
   #helpBtn { order: 6; }
+  #aiBtn { display: none; }   /* v3.07 : en-tête du téléphone déjà plein ; 🤖 reste dans ⚙ Paramètres › 💾 Données */
   #feedbackBtn { order: 6; }
   #installBtn { order: 7; }
   nav { order: 8; width: 100%; }
