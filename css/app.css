@@ -544,3 +544,9 @@ details.pSec[open] > summary { margin-bottom: 8px; }
   .leaflet-popup.popSheet { visibility: hidden; pointer-events: none; }
 }
 .drive .vline .btn.on { background: #e6f4ea; border-color: #1e7d32; color: #1e7d32; } /* v3.03 */
+
+/* v3.08 : bulle verte sous le bouton 🤖 IA après « Préparer pour une IA » */
+#aiTip { position: fixed; z-index: 3001; max-width: 340px; padding: 10px 30px 10px 12px; background: #e8f5e9; color: #1b5e20;
+  border: 2px solid #2e7d32; border-radius: 8px; font-size: 14px; line-height: 1.4; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#aiTip::before { content: ''; position: absolute; top: -9px; left: calc(var(--ax, 50%) - 8px); border: 8px solid transparent; border-top: 0; border-bottom: 9px solid #2e7d32; }
+#aiTip .x { position: absolute; top: 4px; right: 4px; border: 0; background: none; font-size: 15px; color: #1b5e20; cursor: pointer; padding: 2px 6px; }

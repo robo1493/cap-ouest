@@ -4077,12 +4077,13 @@ const aiShow = (help, text, go, fn) => {
   $('aiGo').textContent = go; $('aiGo').onclick = fn; $('aiGo').hidden = !go;
 };
 $('aiCancel').onclick = () => { $('aiBox').hidden = true; $('aiText').value = ''; };
+const aiOkText = () => `✔ Copié (${trip.steps.length} étapes). Ouvrez ChatGPT, Claude ou Gemini, collez (Ctrl+V ou appui long › Coller), remplacez la ligne « MA DEMANDE » par la vôtre, puis envoyez. Revenez ensuite toucher 📥 Coller la réponse de l’IA.`;
 $('aiPrep').onclick = async () => {
   const text = aiPrompt(), msg = $('dataMsg');
   try {
     await navigator.clipboard.writeText(text);
     $('aiBox').hidden = true;
-    msg.textContent = `✔ Copié (${trip.steps.length} étapes). Ouvrez ChatGPT, Claude ou Gemini, collez (Ctrl+V ou appui long › Coller), remplacez la ligne « MA DEMANDE » par la vôtre, puis envoyez. Revenez ensuite toucher 📥 Coller la réponse de l’IA.`;
+    msg.textContent = aiOkText();
   } catch {
     aiShow('Copie automatique refusée par le navigateur : sélectionnez tout le texte ci-dessous (Ctrl+A ou appui long), copiez-le, puis collez-le dans votre IA.', text, '', null);
     $('aiText').focus(); $('aiText').select();
@@ -4096,17 +4097,35 @@ $('aiPaste').onclick = () => aiShow('Collez ici toute la réponse de l’IA (le 
 });
 // v3.07 : bouton 🤖 IA de l'en-tête (à côté de ☁ Sauvegardé) : petit menu qui mène aux mêmes boutons de 💾 Données
 const aiGoto = el => { openView('params', true); openParam('dataBox'); setTimeout(() => $(el).scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); };
-window.aiMenu = what => {
+// v3.08 : « Préparer » depuis le menu : on reste sur l'écran ouvert, message vert en bulle sous le bouton 🤖
+const aiTip = document.createElement('div');
+aiTip.id = 'aiTip'; aiTip.hidden = true; aiTip.setAttribute('role', 'status');
+document.body.appendChild(aiTip);
+let aiTipTimer = 0;
+function showAiTip(text) {
+  aiTip.innerHTML = `<button class="x" aria-label="Fermer" onclick="this.parentElement.hidden=true">✕</button>${esc(text)}`;
+  aiTip.hidden = false;
+  const r = $('aiBtn').getBoundingClientRect(), w = aiTip.offsetWidth;
+  aiTip.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)) + 'px';
+  aiTip.style.top = (r.bottom + 8) + 'px';
+  aiTip.style.setProperty('--ax', (r.left + r.width / 2 - parseFloat(aiTip.style.left)) + 'px');   // pointe de la bulle sous le bouton
+  clearTimeout(aiTipTimer); aiTipTimer = setTimeout(() => { aiTip.hidden = true; }, 20000);
+}
+window.aiMenu = async what => {
   hideStepCtx();
   if (what === 'help') { window.open('guide.html#ia', '_blank', 'noopener'); return; }
+  if (what === 'prep') {
+    try { await navigator.clipboard.writeText(aiPrompt()); showAiTip(aiOkText()); return; }
+    catch {}   // copie refusée : zone de texte à copier dans 💾 Données
+  }
   aiGoto(what === 'prep' ? 'aiPrep' : 'aiPaste');
-  (what === 'prep' ? $('aiPrep') : $('aiPaste')).click();   // même toucher : la copie dans le presse-papiers reste permise
+  (what === 'prep' ? $('aiPrep') : $('aiPaste')).click();
 };
 $('aiBtn').onclick = e => {
   e.stopPropagation();
   const r = e.currentTarget.getBoundingClientRect();
   showCtxMenu(`<div class="mh">🤖 Planifier avec une IA</div>
-    <div class="mi" onclick="aiMenu('prep')">📋 Préparer pour une IA <small>(copier)</small></div>
+    <div class="mi" onclick="aiMenu('prep')" title="Copie votre voyage, votre VR et les règles du fichier, prêts à coller dans ChatGPT, Claude ou Gemini">📋 Préparer pour une IA <small>(copier)</small></div>
     <div class="mi" onclick="aiMenu('paste')">📥 Coller la réponse de l’IA</div>
     <div class="sep"></div>
     <div class="mi" onclick="aiMenu('help')">❔ Comment faire</div>`, r.left, r.bottom + 4);
