@@ -4068,9 +4068,11 @@ function aiPrompt() {
   const t = JSON.parse(exportTrip());
   (t.trip.steps || []).forEach(s => {
     if (!s.extra) return;
-    ['paid', 'ferryPaid', 'resName', 'journal'].forEach(k => delete s.extra[k]);
+    // v3.10 : notes retirées (texte 4 fois plus court : Gemini coupait les longs voyages) ; l'import les remet
+    ['paid', 'ferryPaid', 'resName', 'journal', 'note'].forEach(k => delete s.extra[k]);
     if (!Object.keys(s.extra).length) delete s.extra;
   });
+  (t.trip.steps || []).forEach(s => { s.lat = Math.round(s.lat * 1e5) / 1e5; s.lng = Math.round(s.lng * 1e5) / 1e5; });
   const v = settings.vehicle || {}, f = fiche();
   const ft = m => { const [a, b] = ftIn(m); return `${a}′ ${b}″ (${String(m).replace('.', ',')} m)`; };
   const rig = { '5w': 'camion + caravane à sellette (fifth wheel)', A: 'autocaravane classe A', B: 'fourgonnette aménagée (classe B)', C: 'autocaravane classe C' }[f.rigType] || 'VR';
@@ -4083,9 +4085,7 @@ function aiPrompt() {
       ? `- ${x[3]} | ${x[0]}, ${x[1]} | ${x[4] || '?'} voie(s) VR${x[6] ? `, ${x[6]} places VR` : ', places VR : aucune ou inconnue'}${x[5]?.includes('d') ? ', vidange' : ''}${x[5]?.includes('p') ? ', propane' : ''}${x[7] ? ' | ' + x[7] : ''}`
       : `- ${x[3]} | ${x[0]}, ${x[1]} | Cracker Barrel`).join('\n') + '\n' : '';
   }
-  return `Tu m’aides à planifier mon voyage en VR. Mon itinéraire vient de l’application CapRoute RV (fichier JSON plus bas).
-
-MA DEMANDE : (écrivez ici ce que vous voulez, par exemple : « Corrige l’ordre des étapes, journées de ${maxKm()} km au plus, nuits de passage dans des Flying J avec places VR ou des Cracker Barrel. »)
+  return `Tu m’aides à planifier mon voyage en VR. Mon itinéraire vient de l’application CapRoute RV (fichier JSON plus bas). Ma demande est À LA FIN de ce message.
 
 MON VR : ${vr}. Distance maximale souhaitée par jour : ${maxKm()} km.
 
@@ -4096,13 +4096,15 @@ RÈGLES DU FICHIER (à respecter exactement, sinon l’application refusera la r
 4. "type" : "c" = camping, "b" = nuit hors camping (relais, stationnement, boondock). "nights" = nombre de nuits ; 0 = arrêt de visite sans nuit.
 5. Chaque "name" se termine par « , XX », le code de la province ou de l’État (ex. « , ON », « , TX ») : l’application s’en sert pour compter les jours passés aux États-Unis.
 6. "lat" et "lng" en degrés décimaux. N’invente jamais une position : si tu n’es pas sûr, garde la ville et dis-le.
-7. Garde tout ce qui est dans "extra". Les étapes avec "extra.reserved" sont réservées : ne les déplace pas. Tu peux expliquer un choix dans "extra.note" et garder l’ancien endroit dans "extra.alts" : [{"name": "…", "lat": …, "lng": …}].
+7. Garde tout ce qui est dans "extra". Mes notes sur les étapes ont été retirées pour raccourcir ce message : l’application les remettra, n’en invente pas. Les étapes avec "extra.reserved" sont réservées : ne les déplace pas. Tu peux expliquer un choix dans "extra.note" et garder l’ancien endroit dans "extra.alts" : [{"name": "…", "lat": …, "lng": …}].
 8. Après le JSON, explique en quelques lignes ce que tu as changé et ce que je dois vérifier.
 ${stops}
 MON VOYAGE :
 \`\`\`json
 ${JSON.stringify(t)}
 \`\`\`
+
+MA DEMANDE (par exemple : « Corrige l’ordre des étapes, journées de ${maxKm()} km au plus, nuits de passage dans des Flying J avec places VR ou des Cracker Barrel. ») :
 `;
 }
 const aiShow = (help, text, go, fn) => {
@@ -4110,7 +4112,7 @@ const aiShow = (help, text, go, fn) => {
   $('aiGo').textContent = go; $('aiGo').onclick = fn; $('aiGo').hidden = !go;
 };
 $('aiCancel').onclick = () => { $('aiBox').hidden = true; $('aiText').value = ''; };
-const aiOkText = () => `✔ Copié (${trip.steps.length} étapes). Ouvrez ChatGPT, Claude ou Gemini, collez (Ctrl+V ou appui long › Coller), remplacez la ligne « MA DEMANDE » par la vôtre, puis envoyez. Revenez ensuite toucher 📥 Coller la réponse de l’IA.`;
+const aiOkText = () => `✔ Copié (${trip.steps.length} étapes). Ouvrez ChatGPT, Claude ou Gemini, collez (Ctrl+V ou appui long › Coller), écrivez votre demande à la fin (après « MA DEMANDE »), puis envoyez. Revenez ensuite toucher 📥 Coller la réponse de l’IA.`;
 $('aiPrep').onclick = async () => {
   const text = aiPrompt(), msg = $('dataMsg');
   try {
