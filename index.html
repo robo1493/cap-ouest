@@ -66,7 +66,7 @@
 </script>
 
 <header>
-  <div class="logo">CapRoute RV <small>v3.11</small></div>
+  <div class="logo">CapRoute RV <small>v3.12</small></div>
   <details class="tripMenu" id="tripMenu"><summary class="btn sm tripMgr" title="Gestion des voyages">🗺<span class="tmTxt"> Gestion des voyages</span> ▾</summary><div class="tripMenuBox" id="tripMenuBox"></div></details>
   <button class="btn sm pri" id="installBtn" hidden>📲 Installer l'application</button>
   <nav id="tabs">
@@ -331,11 +331,11 @@
   <dialog id="aiDlg" class="ntDlg aiDlg">
     <h2 style="margin-top:0">📥 Coller la réponse de l’IA</h2>
     <ol class="src" style="margin:0 0 8px;padding-left:20px">
-      <li>Dans ChatGPT, Claude ou Gemini, copiez la réponse : icône <b>⧉ copier</b> en haut à droite du bloc de code.</li>
-      <li>Touchez <b>📋 Coller</b> ci-dessous (ou Ctrl+V dans la zone).</li>
+      <li>Dans la réponse de l’IA (ChatGPT, Claude, Gemini…), trouvez le <b>cadre noir</b> qui contient le fichier (il commence par <code>{"app":"cap-ouest"</code>). En haut à droite de ce cadre, touchez la petite icône <b>Copier</b> : <span class="aiCopyIco" aria-hidden="true">⧉</span> (deux petits carrés l’un sur l’autre).</li>
+      <li>Revenez ici et touchez le gros bouton noir ci-dessous (ou Ctrl+V dans la zone).</li>
       <li>Lisez les changements, puis touchez <b>✔ Appliquer à mon voyage</b>.</li>
     </ol>
-    <button class="btn pri" id="aiDlgPaste" type="button" style="width:100%;font-size:16px;padding:10px">📋 Coller la réponse de l’IA</button>
+    <button class="btn pri" id="aiDlgPaste" type="button" style="width:100%;font-size:16px;padding:10px">📋 Coller la réponse de l’IA pour ajouter des étapes</button>
     <textarea id="aiDlgText" class="inp mt" rows="4" style="width:100%;font-size:12px" placeholder="…ou collez ici (Ctrl+V, ou appui long › Coller)"></textarea>
     <div id="aiDlgDiff" class="mt" hidden></div>
     <div class="row mt" style="justify-content:flex-end;gap:8px">

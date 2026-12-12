@@ -4226,7 +4226,7 @@ $('aiBtn').onclick = e => {
   const r = e.currentTarget.getBoundingClientRect();
   showCtxMenu(`<div class="mh">🤖 Planifier avec une IA</div>
     <div class="mi" onclick="aiMenu('prep')" title="Copie votre voyage, votre VR et les règles du fichier, prêts à coller dans ChatGPT, Claude ou Gemini">📋 Préparer pour une IA <small>(copier)</small></div>
-    <div class="mi" onclick="aiMenu('paste')">📥 Coller la réponse de l’IA</div>
+    <div class="mi" onclick="aiMenu('paste')">📥 Coller la réponse de l’IA <small>(ajouter des étapes)</small></div>
     <div class="sep"></div>
     <div class="mi" onclick="aiMenu('help')">❔ Comment faire</div>`, r.left, r.bottom + 4);
 };
