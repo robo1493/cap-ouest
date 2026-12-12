@@ -4037,7 +4037,7 @@ $('importFile').onchange = async e => {
   e.target.value = '';
 };
 // v3.06 : import commun au fichier et au texte collé (réponse d'une IA)
-async function importText(text, label) {
+async function importText(text, label, asked = false) {
   try {
     // v2.38 : l'import remplace le voyage ouvert : avertir, et garder d'abord une copie 📱 de celui-ci
     let data; try { data = JSON.parse(text); } catch { throw new Error('Ce fichier n’est pas un itinéraire CapRoute RV.'); }
@@ -4046,7 +4046,7 @@ async function importText(text, label) {
     const bad = t.steps.findIndex(s => !s || !s.name || !isFinite(+s.lat) || !isFinite(+s.lng) || Math.abs(+s.lat) > 90 || Math.abs(+s.lng) > 180);
     if (bad >= 0) throw new Error(`Étape ${bad + 1} sans nom ou sans position GPS valable : rien n’a été importé.`);
     const backup = 'Avant import du ' + new Date().toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    if (!confirm(`Importer ${label} dans votre voyage ouvert « ${trip.name} » ?\n\nLes étapes viennent du fichier, mais vos ajouts sur les étapes communes sont GARDÉS (choix de rechange, notes, adresses).\n\nUne copie de votre voyage actuel sera aussi gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) return false;
+    if (!asked && !confirm(`Importer ${label} dans votre voyage ouvert « ${trip.name} » ?\n\nLes étapes viennent du fichier, mais vos ajouts sur les étapes communes sont GARDÉS (choix de rechange, notes, adresses).\n\nUne copie de votre voyage actuel sera aussi gardée sous le nom :\n« ${backup} » (🗺 Gestion des voyages).\n\nContinuer ?`)) return false;
     layersFor(addTrip('copy', backup), { copy: true });
     const r = importTrip(text);   // v2.39 : fusion
     renderMarkers(); recompute(); fitRoute(); renderTrips();
@@ -4125,11 +4125,7 @@ $('aiPrep').onclick = async () => {
     msg.textContent = '';
   }
 };
-$('aiPaste').onclick = () => aiShow('Collez ici toute la réponse de l’IA (le texte autour du JSON est ignoré), puis touchez Importer.', '', '📥 Importer', async () => {
-  const raw = $('aiText').value, m = raw.match(/```(?:json)?\s*([\s\S]*?)```/), body = m ? m[1] : raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
-  if (!body.trim()) { $('dataMsg').textContent = '✖ Aucun itinéraire trouvé dans le texte collé : il doit contenir le bloc JSON de l’IA.'; return; }
-  if (await importText(body, 'la réponse de l’IA')) { $('aiBox').hidden = true; $('aiText').value = ''; }
-});
+$('aiPaste').onclick = () => aiDlgOpen();
 // v3.07 : bouton 🤖 IA de l'en-tête (à côté de ☁ Sauvegardé) : petit menu qui mène aux mêmes boutons de 💾 Données
 const aiGoto = el => { openView('params', true); openParam('dataBox'); setTimeout(() => $(el).scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); };
 // v3.08 : « Préparer » depuis le menu : on reste sur l'écran ouvert, message vert en bulle sous le bouton 🤖
@@ -4153,8 +4149,77 @@ window.aiMenu = async what => {
     try { await navigator.clipboard.writeText(aiPrompt()); showAiTip(aiOkText()); return; }
     catch {}   // copie refusée : zone de texte à copier dans 💾 Données
   }
-  aiGoto(what === 'prep' ? 'aiPrep' : 'aiPaste');
-  (what === 'prep' ? $('aiPrep') : $('aiPaste')).click();
+  if (what === 'paste') { aiDlgOpen(); return; }
+  aiGoto('aiPrep'); $('aiPrep').click();
+};
+// v3.11 : fenêtre « Coller la réponse de l'IA » : bouton Coller, aperçu des changements, ✔ Appliquer
+function aiBody(raw) {
+  const m = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+  return m ? m[1] : raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+}
+function aiDiff(steps) {
+  const key = s => String(s.name || '').trim().toLowerCase();
+  const left = trip.steps.slice(), pairs = [];
+  steps.forEach((s, i) => {
+    let k = left.findIndex(c => s.id && c.id === s.id);
+    if (k < 0) k = left.findIndex(c => key(c) === key(s));
+    pairs.push(k < 0 ? null : left.splice(k, 1)[0]);
+    void i;
+  });
+  const added = [], nightsCh = [], renamed = [], posCh = [], moved = [];
+  steps.forEach((s, i) => {
+    const o = pairs[i];
+    if (!o) { added.push(`${s.name}${i ? ` <small>(après ${esc(steps[i - 1].name)})</small>` : ''}`.replace(s.name, esc(s.name))); return; }
+    if ((+s.nights || 0) !== (o.nights || 0)) nightsCh.push(`${esc(s.name)} : ${o.nights || 0} → ${+s.nights || 0}`);
+    if (s.name !== o.name) renamed.push(`${esc(o.name)} → ${esc(s.name)}`);
+    else if (hav({ lat: +s.lat, lng: +s.lng }, o) > 0.5) posCh.push(esc(s.name));
+  });
+  // déplacées : hors de la plus longue sous-suite commune (ordre d'avant / ordre de l'IA)
+  const seq = pairs.map(o => o ? trip.steps.indexOf(o) : -1), idx = seq.map((v, i) => i).filter(i => seq[i] >= 0);
+  const L = idx.map(() => 1), P = idx.map(() => -1);
+  for (let a = 0; a < idx.length; a++) for (let b = 0; b < a; b++) if (seq[idx[b]] < seq[idx[a]] && L[b] + 1 > L[a]) { L[a] = L[b] + 1; P[a] = b; }
+  const keep = new Set(); let e = L.indexOf(Math.max(0, ...L)); while (e >= 0) { keep.add(idx[e]); e = P[e]; }
+  idx.forEach(i => { if (!keep.has(i)) moved.push(esc(steps[i].name)); });
+  const removed = left.map(o => esc(o.name));
+  const list = (icon, title, a) => a.length ? `<div><b>${icon} ${title} (${a.length})</b><ul style="margin:2px 0 6px;padding-left:20px">${a.slice(0, 8).map(x => `<li>${x}</li>`).join('')}${a.length > 8 ? `<li>… et ${a.length - 8} autre(s)</li>` : ''}</ul></div>` : '';
+  const html = list('➕', 'Étape ajoutée', added) + list('➖', 'Étape retirée', removed) + list('↕', 'Étape déplacée', moved)
+    + list('🌙', 'Nuits changées', nightsCh) + list('✏', 'Renommée', renamed) + list('📍', 'Position changée', posCh);
+  return { html, n: added.length + removed.length + moved.length + nightsCh.length + renamed.length + posCh.length };
+}
+const aiDlgShow = (ok, html) => { const d = $('aiDlgDiff'); d.hidden = false; d.className = 'mt ' + (ok ? 'aiOk' : 'aiErr'); d.innerHTML = html; };
+function aiDlgCheck() {
+  const raw = $('aiDlgText').value.trim();
+  $('aiDlgGo').disabled = true;
+  if (!raw) { $('aiDlgDiff').hidden = true; return; }
+  try {
+    const body = aiBody(raw);
+    if (!body.trim() && raw.includes('{')) throw new Error('La réponse copiée est incomplète (coupée avant la fin). Dans l’IA, utilisez l’icône ⧉ copier du bloc de code, puis réessayez.');
+    if (!body.trim()) throw new Error('Aucun itinéraire dans ce texte : copiez le bloc de code (JSON) de la réponse de l’IA.');
+    let data; try { data = JSON.parse(body); } catch { throw new Error('Le bloc copié est incomplet ou abîmé. Dans l’IA, utilisez l’icône ⧉ copier du bloc de code, puis réessayez.'); }
+    const t = data.trip || data;
+    if (!Array.isArray(t.steps) || t.steps.length < 2) throw new Error('Aucune étape dans la réponse de l’IA.');
+    const bad = t.steps.findIndex(s => !s || !s.name || !isFinite(+s.lat) || !isFinite(+s.lng) || Math.abs(+s.lat) > 90 || Math.abs(+s.lng) > 180);
+    if (bad >= 0) throw new Error(`Étape ${bad + 1} sans nom ou sans position GPS valable : demandez à l’IA de la corriger.`);
+    const d = aiDiff(t.steps);
+    aiDlgShow(true, `<div>✔ Réponse lue : <b>${t.steps.length} étapes</b>.${d.n ? ' Changements :' : ' <b>Aucun changement</b> par rapport à votre voyage.'}</div>${d.html}`
+      + `<div class="src">Vos notes, choix de rechange et adresses sont gardés. Une copie de votre voyage actuel est faite avant (🗺 Gestion des voyages).</div>`);
+    $('aiDlgGo').disabled = !d.n;
+  } catch (err) { aiDlgShow(false, '✖ ' + esc(err.message)); }
+}
+function aiDlgOpen() {
+  $('aiDlgText').value = ''; $('aiDlgDiff').hidden = true; $('aiDlgGo').disabled = true;
+  $('aiDlg').showModal();
+}
+$('aiDlgText').addEventListener('input', aiDlgCheck);
+$('aiDlgPaste').onclick = async () => {
+  try { $('aiDlgText').value = await navigator.clipboard.readText(); aiDlgCheck(); }
+  catch { $('aiDlgText').focus(); aiDlgShow(false, '✖ Le navigateur ne permet pas de lire le presse-papiers ici : faites Ctrl+V (ou appui long › Coller) dans la zone ci-dessus.'); }
+};
+$('aiDlgCancel').onclick = () => $('aiDlg').close();
+$('aiDlgGo').onclick = async () => {
+  const ok = await importText(aiBody($('aiDlgText').value), 'la réponse de l’IA', true);
+  if (ok) { $('aiDlg').close(); undoToast($('dataMsg').textContent, false); }
+  else aiDlgShow(false, esc($('dataMsg').textContent));
 };
 $('aiBtn').onclick = e => {
   e.stopPropagation();
