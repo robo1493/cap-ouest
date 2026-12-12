@@ -1173,6 +1173,7 @@ function favCtxHtml(f) {
     <div class="mi has" onclick="ctxSub(this, event)" onmouseenter="ctxSub(this)">🎨 Couleur de l’étoile <span class="arr">▸</span><div class="sub">${colors}</div></div>
     <div class="sep"></div>
     <div class="mi" onclick="hideStepCtx(); window.open('https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}', '_blank', 'noopener')">🧭 Y aller (Google Maps)</div>
+    <div class="mi" onclick="hideStepCtx(); window.open('https://www.google.com/maps/search/?api=1&query=${f.lat},${f.lng}', '_blank', 'noopener')">🗺 Voir dans Google Maps <small>(photos, avis)</small></div>
     <div class="mi" onclick="hideStepCtx(); viewAt(${f.lat}, ${f.lng}, 17)">🛰 Vue satellite</div>
     <div class="mi" onclick="hideStepCtx(); navigator.clipboard?.writeText('${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}').then(() => undoToast('📋 GPS copié : ${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}', false))">📋 Copier le GPS</div>
     <div class="mi" onclick="hideStepCtx(); lieuFromFav('${f.id}')">📍 Partager avec la communauté</div>
