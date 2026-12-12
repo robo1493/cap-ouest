@@ -3824,6 +3824,39 @@ const setCompact = on => {
 };
 setCompact(localStorage.getItem('capouest.stepsCompact') === '1');
 $('stepsCompact').addEventListener('click', () => setCompact(!document.querySelector('.steps').classList.contains('compact')));
+// v3.09 : 📋 Copier la liste des étapes. Texte lisible (courriel, texto) + tableau HTML : collé dans Excel,
+// Google Sheets ou Word, chaque information va dans sa propre case.
+function stepsTable() {
+  const kind = (s, i) => i === 0 ? 'Départ' : i === trip.steps.length - 1 ? 'Arrivée' : !s.nights ? 'Arrêt de visite' : s.type === 'c' ? 'Camping' : 'Relais / boondock';
+  const rows = trip.steps.map((s, i) => {
+    const leg = i ? legs[i - 1] : null, ferry = leg?.provider === 'ferry', est = leg && (leg.pending || leg.provider === 'estimate');
+    const d = arrival(i);
+    return { n: i, date: d.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' }), name: s.name, kind: kind(s, i),
+      nights: s.nights || 0, km: leg ? Math.round(leg.km) : '', h: leg?.h ? fmtH(leg.h) : '', note: ferry ? 'traversier' : est ? 'distance estimée' : '',
+      gps: `${(+s.lat).toFixed(5)}, ${(+s.lng).toFixed(5)}` };
+  });
+  const km = legs.reduce((t, l) => t + (l?.km || 0), 0), nights = trip.steps.reduce((t, s) => t + (s.nights || 0), 0);
+  return { rows, km: Math.round(km), nights };
+}
+$('stepsCopy').onclick = async () => {
+  if (isBlankTrip()) { undoToast('✖ Aucune étape à copier : choisissez d’abord le départ et la destination.', false); return; }
+  const { rows, km, nights } = stepsTable(), title = `${trip.name || 'Mon voyage'} · départ ${shortDate(parseIso(trip.startIso))} ${trip.startIso.slice(0, 4)}`;
+  const text = [title, '', ...rows.map(r => `${r.n ? r.n + '. ' : ''}${r.date} · ${r.name}${r.nights ? ` · ${r.nights} nuit${r.nights > 1 ? 's' : ''}` : r.n && r.n < rows.length - 1 ? ' · arrêt' : ''}${r.km !== '' ? ` · ${fmt(r.km)} km` : ''}${r.h ? ' · ' + r.h : ''}${r.note ? ` (${r.note})` : ''}`),
+    '', `Total : ${fmt(km)} km · ${nights} nuits · ${rows.length} étapes`].join('\n');
+  const th = ['N°', 'Arrivée', 'Étape', 'Type', 'Nuits', 'Km depuis l’étape précédente', 'Durée', 'Remarque', 'GPS'];
+  const html = `<table><tr><th colspan="9">${esc(title)}</th></tr><tr>${th.map(h => `<th>${h}</th>`).join('')}</tr>`
+    + rows.map(r => `<tr><td>${r.n}</td><td>${esc(r.date)}</td><td>${esc(r.name)}</td><td>${r.kind}</td><td>${r.nights}</td><td>${r.km}</td><td>${r.h}</td><td>${r.note}</td><td>${r.gps}</td></tr>`).join('')
+    + `<tr><td></td><td></td><td><b>Total</b></td><td></td><td><b>${nights}</b></td><td><b>${km}</b></td><td></td><td></td><td></td></tr></table>`;
+  try {
+    if (window.ClipboardItem && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) })]);
+    } else await navigator.clipboard.writeText(text);
+    const b = $('stepsCopy'), was = b.innerHTML; b.innerHTML = '✔<span class="fbTxt"> Copié</span>'; setTimeout(() => { b.innerHTML = was; }, 2500);
+    undoToast(`✔ ${rows.length} étapes copiées. Collez-les (Ctrl+V ou appui long › Coller) dans un courriel, un texto, Word, Excel ou Google Sheets.`, false);
+  } catch {
+    undoToast('✖ Copie refusée par le navigateur. Essayez de nouveau, ou utilisez ⚙ Paramètres › 💾 Données › Exporter l’itinéraire.', false);
+  }
+};
 $('orgSteps').addEventListener('click', () => { openView('map'); showSteps(true); });
 
 // ---------- Largeur des panneaux (glisser la poignée) ----------
